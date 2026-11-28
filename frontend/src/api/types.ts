@@ -1,6 +1,6 @@
 // Mirrors backend schemas (backend/app/schemas/*). Keep in sync when the API changes.
 
-export type User = { id: string; email: string; created_at: string };
+export type User = { id: string; email: string; created_at: string; role: "admin" | "customer" };
 
 export type ModelSettings = { model: string; temperature: number; max_tokens: number };
 
