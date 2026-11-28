@@ -104,7 +104,7 @@ Interactive docs: http://localhost:8000/docs (local dev). Every error uses `{"er
 | GET/PUT | `/api/admin/settings` | **Admin.** Runtime settings incl. the token budget; `version` for conflict detection |
 | GET · PATCH | `/api/admin/users` · `/api/admin/users/{id}` | **Admin.** List and search · `role`, `disabled` |
 | GET | `/api/admin/audit` | **Admin.** Read-only audit log |
-| GET | `/api/admin/usage?from=&to=&group_by=day|model|user` | **Admin.** Tokens, requests, errors, latency (P95), daily-limit hits; numbers only |
+| GET | `/api/admin/usage?from=&to=&group_by=day\|model\|user` | **Admin.** Tokens, requests, errors, latency (P95), daily-limit hits; numbers only |
 
 SSE events: `user_message` → `assistant_started` → `delta`* → `usage` → `done`. On failure the stream ends with `error {code, message, retryable, retry_after, status}`.
 
