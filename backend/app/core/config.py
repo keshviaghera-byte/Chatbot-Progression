@@ -120,6 +120,25 @@ class Settings(BaseSettings):
     search_playground_rate_per_minute: int = Field(default=30, ge=1)
     attachment_wait_max_s: int = Field(default=120, ge=0)
 
+    # --- V2 ingestion (§7) ------------------------------------------------------------------
+    ingest_enabled: bool = True
+    ingest_concurrency: int = Field(default=1, ge=1, le=4)
+    ingest_poll_s: float = Field(default=5.0, gt=0)
+    ingest_max_attempts: int = Field(default=3, ge=1, le=10)
+    extract_timeout_s: float = Field(default=60.0, gt=0)
+    extract_memory_mb: int = Field(default=1024, ge=128)
+    chunk_target_tokens: int = Field(default=350, ge=50, le=480)
+    chunk_overlap_tokens: int = Field(default=50, ge=0, le=200)
+    chunk_max_tokens: int = Field(default=480, ge=64, le=510)
+
+    # --- V2 embeddings (§8) -------------------------------------------------------------------
+    embedder: Literal["fastembed", "fake"] = "fastembed"
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    embedding_models_bundled: str = "BAAI/bge-small-en-v1.5"
+    embedding_threads: int = Field(default=2, ge=1, le=16)
+    # fastembed's model folder (baked into the image at /models; FASTEMBED_CACHE_PATH)
+    fastembed_cache_path: str = "/models"
+
     @property
     def admin_email_set(self) -> frozenset[str]:
         return frozenset(e.strip().lower() for e in self.admin_emails.split(",") if e.strip())
