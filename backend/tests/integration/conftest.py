@@ -67,6 +67,8 @@ def test_settings(**overrides: object) -> Settings:
         "login_rate_per_minute": 1000,
         "register_rate_per_minute": 1000,
         "chat_rate_per_minute": 1000,
+        "embedder": "fake",
+        "ingest_enabled": False,
     }
     return Settings(**{**base, **overrides})
 
@@ -141,6 +143,14 @@ async def bob(make_client: Callable[[], httpx.AsyncClient]) -> httpx.AsyncClient
     c = make_client()
     await signup(c, "bob@example.com")
     return c
+
+
+@pytest.fixture(scope="session")
+def fixture_files(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
+    """Synthetic PDFs and text files (tests/fixture_files.py), generated once per session."""
+    from tests.fixture_files import build
+
+    return build(tmp_path_factory.mktemp("fixtures"))
 
 
 async def make_admin(app: FastAPI, email: str, source: str = "admin") -> None:

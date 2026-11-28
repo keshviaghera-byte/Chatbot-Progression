@@ -2,8 +2,9 @@
 # Backend images, built from one multi-stage file (docs/v2-architecture.md §3.2):
 #   base     python + uv + locked production dependencies (venv in /opt/venv, outside /app,
 #            so mounting the source over /app in dev and tests never hides the venv)
-#   dev      base + dev dependencies (pytest, respx, ruff); used by the `tests` service and dev mode
-#   runtime  base + application code; the production image (`api` service)
+#   models   downloads the embedding model(s) once
+#   dev      base + model + dev dependencies (pytest, respx, ruff); used by the `tests` service and dev mode
+#   runtime  base + model + application code; the production image (`api` service)
 
 FROM python:3.12-slim AS base
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -21,15 +22,28 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --no-install-project
 
+# ---------------------------------------------------------------------------- embedding model
+# Downloaded once at build time; dev and runtime load it offline from /models (read-only).
+# EMBEDDING_MODELS_BUNDLED lists every model the image carries (needed for a model switch, §8.4).
+FROM base AS models
+ARG EMBEDDING_MODELS_BUNDLED="BAAI/bge-small-en-v1.5"
+RUN python -c "import sys; from fastembed import TextEmbedding; [TextEmbedding(m, cache_dir='/models') for m in sys.argv[1].split(',') if m]" "$EMBEDDING_MODELS_BUNDLED" \
+    && chmod -R a+rX /models
+
+FROM base AS base-with-models
+COPY --from=models /models /models
+ENV FASTEMBED_CACHE_PATH=/models \
+    HF_HUB_OFFLINE=1
+
 # ---------------------------------------------------------------------------- dev / tests
-FROM base AS dev
+FROM base-with-models AS dev
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-install-project
 # The source is normally mounted at /app (tests, dev mode); a copy keeps the image usable on its own.
 COPY . .
 CMD ["pytest"]
 
 # ---------------------------------------------------------------------------- runtime
-FROM base AS runtime
+FROM base-with-models AS runtime
 # Application code: owned by root and read-only for the runtime user.
 COPY alembic.ini ./
 COPY migrations ./migrations

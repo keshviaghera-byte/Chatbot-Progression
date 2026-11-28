@@ -56,6 +56,7 @@ services:
     expose:
       - "8000"   # reachable only by the web container
     stop_grace_period: 20s   # let in-flight replies finish and be saved
+    mem_limit: 2g            # model + embedding peak + extractor cap (docs/embeddings.md)
     volumes:
       - uploads:/data/uploads   # uploaded documents (back up together with pgdata)
 

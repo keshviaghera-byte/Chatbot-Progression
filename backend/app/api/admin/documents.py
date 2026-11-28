@@ -12,11 +12,14 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Request, Response, status
 from sqlalchemy import func, select
 
+from app.admin.audit import record
 from app.api.deps import AdminUser, AppSettings, DbSession
 from app.api.files import download_response, storage_of, wake_ingestion
+from app.core.errors import AppError
 from app.db.models import Document, DocumentChunk, DocumentPage, User
 from app.documents import service
 from app.documents.upload import receive_upload
+from app.ingestion.runner import requeue
 from app.schemas.documents import (
     KnowledgeDocumentList,
     KnowledgeDocumentOut,
@@ -158,3 +161,69 @@ async def document_chunks(
         .limit(limit)
     )
     return PagedChunks(items=list(rows), total=total or 0)
+
+
+def _runner(request: Request):
+    return request.app.state.runner
+
+
+@router.post("/reindex-outdated")
+async def reindex_outdated(request: Request, admin: AdminUser, db: DbSession) -> dict[str, int]:
+    """Queue every document (company and customer) whose index settings are out of date (§7.3)."""
+    runner = _runner(request)
+    queued = 0
+    rows = await db.scalars(
+        select(Document).where(Document.status.in_(("indexed", "failed"))).with_for_update(skip_locked=True)
+    )
+    for doc in rows:
+        if runner.is_outdated(doc):  # indexed with settings that differ from the current ones
+            await requeue(db, doc)
+            queued += 1
+    await record(db, "documents.reindex_outdated", admin.id, "documents", None, {"queued": queued})
+    await db.commit()
+    wake_ingestion(request)
+    return {"queued": queued}
+
+
+@router.post(
+    "/{document_id}/reindex", response_model=KnowledgeDocumentOut, status_code=status.HTTP_202_ACCEPTED
+)
+async def reindex_document(
+    document_id: uuid.UUID, request: Request, admin: AdminUser, db: DbSession
+) -> KnowledgeDocumentOut:
+    doc = await service.get_kb_document(db, document_id, for_update=True)
+    if doc.status in ("queued", "processing"):
+        raise AppError(
+            "already_processing", "This document is already being processed.", status_code=409, retryable=True
+        )
+    await requeue(db, doc)
+    await record(db, "document.reindex", admin.id, "document", doc.id, {"title": doc.title})
+    await db.commit()
+    await db.refresh(doc)
+    wake_ingestion(request)
+    return _out(doc, request)
+
+
+@router.post(
+    "/{document_id}/replace", response_model=KnowledgeDocumentOut, status_code=status.HTTP_202_ACCEPTED
+)
+async def replace_document(
+    document_id: uuid.UUID, request: Request, admin: UploadAdmin, db: DbSession, settings: AppSettings
+) -> KnowledgeDocumentOut:
+    """Upload a new version. The old one keeps answering until the new one is indexed, then both are
+    swapped in one transaction; a failed new version leaves the old one untouched (§11.2)."""
+    old = await service.get_kb_document(db, document_id)
+    storage = storage_of(request)
+    limits = service.limits_for(service.KB, settings)
+    received = await receive_upload(request, storage.new_temp(), limit_bytes=limits.max_file_bytes)
+    doc = await service.create_document(
+        db,
+        settings,
+        storage,
+        received,
+        kind=service.KB,
+        user_id=admin.id,
+        replaces=old,
+        wake=lambda: wake_ingestion(request),
+    )
+    return _out(doc, request)

@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+import anyio
 from fastapi import FastAPI
 
 from app.admin.ids import DEFAULT_ORG_ID
@@ -24,6 +25,8 @@ from app.core.middleware import RequestContextMiddleware
 from app.core.ratelimit import RateLimiter
 from app.db.session import Database
 from app.documents.storage import Storage
+from app.embeddings import build_embedder
+from app.ingestion.runner import IngestionRunner
 from app.providers.base import ProviderAdapter
 from app.providers.registry import ModelRegistry, build_provider
 
@@ -47,6 +50,16 @@ async def _startup_db(app: FastAPI, settings: Settings) -> None:
         await app.state.runtime.ensure_loaded(sessionmaker)  # starts the retry backoff
 
 
+async def _load_embedder(settings: Settings):
+    """Load the embedding model once (offline, from the image). On failure the app still serves chat;
+    /health/ready reports it, retrieval answers `retrieval_unavailable` and ingestion waits."""
+    try:
+        return await anyio.to_thread.run_sync(build_embedder, settings)
+    except Exception as exc:
+        log.error("embedder.load_failed", error_type=type(exc).__name__, model=settings.embedding_model)
+        return None
+
+
 def create_app(settings: Settings | None = None, provider: ProviderAdapter | None = None) -> FastAPI:
     """Build the app. Tests may inject `settings` and a ready-made `provider`."""
     settings = settings or get_settings()
@@ -59,15 +72,29 @@ def create_app(settings: Settings | None = None, provider: ProviderAdapter | Non
         app.state.provider = provider if provider is not None else build_provider(settings)
         if app.state.provider is None:
             log.warning("provider.not_configured", provider=settings.provider)
+        app.state.embedder = await _load_embedder(settings)
+        runner = IngestionRunner(
+            settings=settings,
+            sessionmaker=app.state.db.sessionmaker,
+            storage=app.state.storage,
+            embedder=app.state.embedder,
+        )
+        app.state.runner = runner
+        app.state.ingest_wakeup = runner.wakeup
+        app.state.is_outdated = runner.is_outdated
+        await runner.start()
         log.info(
             "app.started",
             env=settings.env,
             provider=getattr(app.state.provider, "name", None),
             default_model=app.state.runtime.current.default_model,
+            embedder=getattr(app.state.embedder, "name", None),
+            ingestion=runner.state,
         )
         try:
             yield
         finally:
+            await runner.stop()
             await drain_background_tasks()
             if app.state.provider is not None:
                 await app.state.provider.aclose()
@@ -79,6 +106,8 @@ def create_app(settings: Settings | None = None, provider: ProviderAdapter | Non
     app.state.runtime = RuntimeSettingsStore(settings, app.state.registry, DEFAULT_ORG_ID)
     app.state.generations = GenerationRegistry()
     app.state.provider = None
+    app.state.embedder = None
+    app.state.runner = None
     app.state.login_limiter = RateLimiter(settings.login_rate_per_minute, 60)
     app.state.register_limiter = RateLimiter(settings.register_rate_per_minute, 60)
     app.state.chat_limiter = RateLimiter(settings.chat_rate_per_minute, 60)

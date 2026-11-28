@@ -13,9 +13,11 @@ from sqlalchemy import select
 
 from app.api.deps import AppSettings, CurrentUser, DbSession
 from app.api.files import storage_of, wake_ingestion
+from app.core.errors import AppError
 from app.db.models import Conversation, Document, User
 from app.documents import service
 from app.documents.upload import receive_upload
+from app.ingestion.runner import requeue
 from app.schemas.documents import AttachmentOut, MyFileOut
 
 router = APIRouter(tags=["attachments"])
@@ -114,3 +116,29 @@ async def my_files(user: CurrentUser, db: DbSession) -> list[MyFileOut]:
         )
         out.append(item)
     return out
+
+
+@router.post(
+    "/api/conversations/{conversation_id}/attachments/{document_id}/retry",
+    response_model=AttachmentOut,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def retry_attachment(
+    conversation_id: uuid.UUID, document_id: uuid.UUID, request: Request, user: CurrentUser, db: DbSession
+) -> AttachmentOut:
+    """Process a failed file again (§7.4)."""
+    await service.owned_conversation(db, user.id, conversation_id)
+    doc = await service.get_attachment(
+        db, owner_user_id=user.id, conversation_id=conversation_id, document_id=document_id, for_update=True
+    )
+    if doc.status in ("queued", "processing"):
+        raise AppError(
+            "already_processing", "This file is already being processed.", status_code=409, retryable=True
+        )
+    if doc.status != "failed":
+        raise AppError("not_retryable", "Only files that failed can be retried.", status_code=409)
+    await requeue(db, doc, job_kind="index")
+    await db.commit()
+    await db.refresh(doc)
+    wake_ingestion(request)
+    return AttachmentOut.model_validate(doc)
