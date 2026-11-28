@@ -56,6 +56,8 @@ services:
     expose:
       - "8000"   # reachable only by the web container
     stop_grace_period: 20s   # let in-flight replies finish and be saved
+    volumes:
+      - uploads:/data/uploads   # uploaded documents (back up together with pgdata)
 
   web:
     build: ./frontend
@@ -92,3 +94,4 @@ services:
 
 volumes:
   pgdata:
+  uploads:
