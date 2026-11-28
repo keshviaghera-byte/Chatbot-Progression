@@ -15,7 +15,7 @@ from typing import Annotated
 import structlog
 from fastapi import APIRouter, Depends, Request
 
-from app.api.deps import AppSettings, CurrentUser, DbSession, Registry, get_provider
+from app.api.deps import AppSettings, CurrentUser, DbSession, Generations, Registry, Runtime, get_provider
 from app.api.sse import SSEResponse
 from app.chat.service import ChatService
 from app.providers.base import ProviderAdapter
@@ -26,12 +26,15 @@ router = APIRouter(prefix="/api/conversations", tags=["chat"])
 Provider = Annotated[ProviderAdapter, Depends(get_provider)]
 
 
-def _service(request: Request, settings: AppSettings, registry: Registry, provider: Provider) -> ChatService:
+def _service(
+    request: Request, settings: AppSettings, registry: Registry, provider: Provider, runtime: Runtime
+) -> ChatService:
     return ChatService(
         settings=settings,
         registry=registry,
         provider=provider,
         sessionmaker=request.app.state.db.sessionmaker,
+        runtime=runtime,
     )
 
 
@@ -50,6 +53,7 @@ async def send_message(
     user: CurrentUser,
     db: DbSession,
     chat: Service,
+    generations: Generations,
 ) -> SSEResponse:
     structlog.contextvars.bind_contextvars(conversation_id=str(conversation_id))
     request.app.state.chat_limiter.check(
@@ -57,7 +61,7 @@ async def send_message(
     )
     turn = await chat.prepare_new_turn(db, user.id, conversation_id, body.client_message_id, body.content)
     await db.close()  # return the connection to the pool; generation uses its own short sessions
-    return SSEResponse(chat.generate(turn))
+    return SSEResponse(chat.generate(turn), registry=generations, owner=user.id)
 
 
 @router.post(
@@ -74,6 +78,7 @@ async def retry_message(
     user: CurrentUser,
     db: DbSession,
     chat: Service,
+    generations: Generations,
 ) -> SSEResponse:
     structlog.contextvars.bind_contextvars(conversation_id=str(conversation_id))
     request.app.state.chat_limiter.check(
@@ -81,4 +86,4 @@ async def retry_message(
     )
     turn = await chat.prepare_retry(db, user.id, conversation_id, message_id)
     await db.close()
-    return SSEResponse(chat.generate(turn))
+    return SSEResponse(chat.generate(turn), registry=generations, owner=user.id)

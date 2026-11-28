@@ -376,6 +376,7 @@ async def _prepare_slow_turn(app: FastAPI, client: httpx.AsyncClient) -> tuple[C
         registry=app.state.registry,
         provider=provider,
         sessionmaker=app.state.db.sessionmaker,
+        runtime=app.state.runtime.current,
     )
     me = (await client.get("/api/auth/me")).json()
     async with app.state.db.sessionmaker() as db:
