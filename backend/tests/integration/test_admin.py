@@ -13,11 +13,11 @@ from collections.abc import Awaitable, Callable
 import httpx
 import pytest
 from fastapi import FastAPI
-from sqlalchemy import select, update
+from sqlalchemy import select
 
 from app import cli
 from app.db.models import AuditEvent, AuthSession, Membership, Message, User
-from tests.integration.conftest import signup
+from tests.integration.conftest import make_admin, signup
 from tests.integration.conftest import test_settings as settings_for_test
 
 ADMIN_ROUTES = [
@@ -26,24 +26,8 @@ ADMIN_ROUTES = [
     ("GET", "/api/admin/users", None),
     ("PATCH", f"/api/admin/users/{uuid.uuid4()}", {"role": "admin"}),
     ("GET", "/api/admin/audit", None),
+    ("GET", "/api/admin/usage", None),
 ]
-
-
-async def make_admin(app: FastAPI, email: str, source: str = "admin") -> None:
-    async with app.state.db.sessionmaker() as db:
-        user_id = await db.scalar(select(User.id).where(User.email == email))
-        await db.execute(
-            update(Membership).where(Membership.user_id == user_id).values(role="admin", role_source=source)
-        )
-        await db.commit()
-
-
-@pytest.fixture
-async def admin(app: FastAPI, make_client: Callable[[], httpx.AsyncClient]) -> httpx.AsyncClient:
-    c = make_client()
-    await signup(c, "admin@example.com")
-    await make_admin(app, "admin@example.com")
-    return c
 
 
 async def user_id(app: FastAPI, email: str) -> uuid.UUID:

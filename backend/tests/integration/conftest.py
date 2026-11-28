@@ -138,3 +138,36 @@ async def bob(make_client: Callable[[], httpx.AsyncClient]) -> httpx.AsyncClient
     c = make_client()
     await signup(c, "bob@example.com")
     return c
+
+
+async def make_admin(app: FastAPI, email: str, source: str = "admin") -> None:
+    """Promote an existing account directly in the database (tests only)."""
+    from sqlalchemy import select, update
+
+    from app.db.models import Membership, User
+
+    async with app.state.db.sessionmaker() as db:
+        user_id = await db.scalar(select(User.id).where(User.email == email))
+        await db.execute(
+            update(Membership).where(Membership.user_id == user_id).values(role="admin", role_source=source)
+        )
+        await db.commit()
+
+
+@pytest.fixture
+async def admin(app: FastAPI, make_client: Callable[[], httpx.AsyncClient]) -> httpx.AsyncClient:
+    c = make_client()
+    await signup(c, "admin@example.com")
+    await make_admin(app, "admin@example.com")
+    return c
+
+
+async def update_settings(admin_client: httpx.AsyncClient, **changes: object) -> dict:
+    """Change runtime settings through the admin API; fails the test if the save is rejected."""
+    current = (await admin_client.get("/api/admin/settings")).json()
+    resp = await admin_client.put(
+        "/api/admin/settings",
+        json={"version": current["version"], "settings": {**current["settings"], **changes}},
+    )
+    assert resp.status_code == 200, resp.text
+    return resp.json()
