@@ -114,6 +114,7 @@ def create_app(settings: Settings | None = None, provider: ProviderAdapter | Non
     app.state.upload_limiter_admin = RateLimiter(settings.upload_rate_per_minute_admin, 60)
     app.state.upload_limiter_customer = RateLimiter(settings.upload_rate_per_minute_customer, 60)
     app.state.storage = Storage(settings.storage_dir, settings.uploads_min_free_mb)
+    app.state.playground_limiter = RateLimiter(settings.search_playground_rate_per_minute, 60)
 
     # Added last = outermost: request IDs exist even for CSRF rejections.
     app.add_middleware(OriginCheckMiddleware, allowed_origins=settings.allowed_origin_set)

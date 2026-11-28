@@ -25,6 +25,7 @@ export type Message = {
   client_message_id: string | null;
   reply_to_id: string | null;
   created_at: string;
+  citations?: Citation[];
 };
 
 export type ModelInfo = {
@@ -62,5 +63,192 @@ export type StreamEvent =
   | { event: "assistant_started"; data: { id: string; seq: number; model: string } }
   | { event: "delta"; data: { text: string } }
   | { event: "usage"; data: Record<string, number | null> }
+  | { event: "citations"; data: { citations: Citation[] } }
   | { event: "done"; data: { id: string; status: "complete"; finish_reason: string | null } }
   | { event: "error"; data: StreamErrorData };
+
+// --- V2: documents, citations, admin (backend/app/schemas/{documents,admin,conversations}.py) ---
+
+export type DocumentStatus = "queued" | "processing" | "indexed" | "failed";
+
+export type KnowledgeDocument = {
+  id: string;
+  title: string;
+  filename: string;
+  media_type: string;
+  size_bytes: number;
+  category: string | null;
+  enabled: boolean;
+  status: DocumentStatus;
+  stage: string | null;
+  error_code: string | null;
+  warnings: Record<string, unknown>;
+  page_count: number | null;
+  chunk_count: number | null;
+  indexed_at: string | null;
+  outdated: boolean;
+  replaces_document_id: string | null;
+  uploaded_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Attachment = {
+  id: string;
+  conversation_id: string;
+  title: string;
+  media_type: string;
+  size_bytes: number;
+  status: DocumentStatus;
+  error_code: string | null;
+  warnings: Record<string, unknown>;
+  page_count: number | null;
+  indexed_at: string | null;
+  created_at: string;
+};
+
+export type MyFile = Attachment & { conversation_title: string };
+
+export type Citation = {
+  label: string;
+  kind: "knowledge_base" | "attachment";
+  title: string;
+  page_start: number | null;
+  page_end: number | null;
+  heading: string | null;
+  excerpt: string | null;
+  status: "available" | "document_updated" | "document_removed" | "file_deleted";
+};
+
+export type PageText = { page_no: number | null; text: string };
+export type ChunkText = {
+  ordinal: number;
+  page_start: number | null;
+  page_end: number | null;
+  heading: string | null;
+  text: string;
+  token_count: number;
+  embedding_model: string;
+};
+
+export type RuntimeSettings = {
+  business_name: string;
+  instructions: string;
+  support_contact: string;
+  welcome_message: string;
+  general_answers_enabled: boolean;
+  default_model: string;
+  allowed_models: string[];
+  default_temperature: number;
+  default_max_tokens: number;
+  summarization_enabled: boolean;
+  context_budget_tokens: number;
+  evidence_budget_tokens: number;
+  evidence_min_tokens: number;
+  attachment_evidence_tokens: number;
+  attachment_inline_max_tokens: number;
+  retrieval_top_k: number;
+  retrieval_min_score: number;
+  customer_instructions_max_chars: number;
+  registration_open: boolean;
+  daily_token_limit_per_user: number;
+  usage_day_timezone: string;
+  knowledge_gap_log_enabled: boolean;
+};
+
+export type BudgetPreview = {
+  system_tokens: number;
+  evidence_tokens: number;
+  min_message_tokens: number;
+  history_tokens: number;
+  request_tokens: number;
+  messages_per_minute: number | null;
+};
+
+export type SettingsResponse = {
+  version: number;
+  settings: RuntimeSettings;
+  problems: { field: string; message: string }[];
+  budget: BudgetPreview;
+};
+
+export type AdminUser = {
+  id: string;
+  email: string;
+  role: "admin" | "customer";
+  role_source: "env" | "cli" | "admin" | "signup";
+  disabled: boolean;
+  created_at: string;
+  last_active_at: string | null;
+};
+
+export type AuditEvent = {
+  id: string;
+  actor_user_id: string | null;
+  actor_email: string | null;
+  action: string;
+  target_type: string | null;
+  target_id: string | null;
+  details: Record<string, unknown>;
+  created_at: string;
+};
+
+export type UsageMetrics = {
+  requests: number;
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  errors: number;
+  cancelled: number;
+  limit_hits: number;
+  avg_latency_ms: number | null;
+  p95_latency_ms: number | null;
+  avg_ttft_ms: number | null;
+};
+
+export type UsageReport = {
+  from: string;
+  to: string;
+  timezone: string;
+  group_by: "day" | "model" | "user";
+  totals: UsageMetrics & { errors_by_code: Record<string, number> };
+  rows: (UsageMetrics & { key: string; label: string | null })[];
+  daily_limit: { limit_per_user: number; today_started_at: string; resets_at: string };
+  free_tier: {
+    model: string;
+    tokens_per_minute: number | null;
+    last_seen: Record<string, string | null> | null;
+  };
+};
+
+export type KnowledgeGap = {
+  id: string;
+  question_masked: string;
+  occurrences: number;
+  best_score: number | null;
+  status: "open" | "resolved";
+  first_seen_at: string;
+  last_seen_at: string;
+};
+
+export type SearchHit = {
+  rank: number;
+  label: string | null;
+  title: string;
+  page_start: number | null;
+  page_end: number | null;
+  heading: string | null;
+  text: string;
+  score: number;
+  passes_threshold: boolean;
+  included: boolean;
+};
+
+export type SearchResult = { query: string; min_score: number; evidence_budget_tokens: number; hits: SearchHit[] };
+
+export type AssistantInfo = {
+  business_name: string;
+  welcome_message: string;
+  allowed_models: string[];
+  customer_instructions_max_chars: number;
+};

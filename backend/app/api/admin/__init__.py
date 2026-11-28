@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from app.api.admin import audit, documents, settings, usage, users
+from app.api.admin import audit, documents, knowledge, settings, usage, users
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 router.include_router(settings.router)
@@ -10,3 +10,4 @@ router.include_router(users.router)
 router.include_router(audit.router)
 router.include_router(usage.router)
 router.include_router(documents.router)
+router.include_router(knowledge.router)

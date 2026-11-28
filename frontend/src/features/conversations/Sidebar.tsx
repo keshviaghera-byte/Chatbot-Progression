@@ -1,4 +1,4 @@
-import { Check, LogOut, MessageSquarePlus, Pencil, Trash2, X } from "lucide-react";
+import { Check, LogOut, Shield, MessageSquarePlus, Pencil, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { NavLink, useNavigate, useParams } from "react-router";
 import { Button } from "../../components/ui/button";
@@ -41,6 +41,19 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           ))}
         </ul>
       </div>
+      {session.data?.role === "admin" && (
+        <div className="border-t px-3 py-2">
+          <NavLink
+            to="/admin"
+            onClick={onNavigate}
+            className={({ isActive }) =>
+              cn("flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent", isActive && "bg-accent font-medium")
+            }
+          >
+            <Shield className="size-4" /> Admin
+          </NavLink>
+        </div>
+      )}
       <div className="flex items-center gap-2 border-t p-3">
         <span className="flex-1 truncate text-sm text-muted-foreground" title={session.data?.email}>
           {session.data?.email}

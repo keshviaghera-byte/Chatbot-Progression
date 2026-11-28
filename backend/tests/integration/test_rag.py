@@ -346,3 +346,41 @@ async def test_admins_get_the_same_answers(
     resp = await ask(admin, await new_chat(admin), "[fake:cite] Are damaged items refunded?")
     assert dict(parse_sse(resp.text))["citations"]["citations"][0]["title"] == "Refund policy"
     await make_admin(app, "admin@example.com")
+
+
+# ------------------------------------------------------------------ admin playground and gap log
+
+
+async def test_search_playground_shows_what_the_bot_would_use(
+    app: FastAPI, admin: httpx.AsyncClient, alice: httpx.AsyncClient, fixture_files: dict[str, Path]
+) -> None:
+    await knowledge_base(app, admin, fixture_files, "refund-policy.md", "privacy-policy.md")
+    calls_before = len(app.state.provider.requests)
+    resp = await admin.post("/api/admin/search", json={"query": "refund for items damaged in transit"})
+    assert resp.status_code == 200
+    body = resp.json()
+    top = body["hits"][0]
+    assert (
+        top["title"] == "Refund policy"
+        and top["passes_threshold"]
+        and top["included"]
+        and top["label"] == "S1"
+    )
+    assert len(app.state.provider.requests) == calls_before  # no LLM call
+    assert (await alice.post("/api/admin/search", json={"query": "x"})).status_code == 403
+
+
+async def test_admins_resolve_and_delete_gaps(
+    app: FastAPI, admin: httpx.AsyncClient, alice: httpx.AsyncClient
+) -> None:
+    await ask(alice, await new_chat(alice), "[fake:general] Do you ship to Iceland by sea?")
+    gaps = (await admin.get("/api/admin/knowledge-gaps")).json()
+    assert len(gaps) == 1 and gaps[0]["status"] == "open" and "Iceland" in gaps[0]["question_masked"]
+    gap_id = gaps[0]["id"]
+    assert (await admin.patch(f"/api/admin/knowledge-gaps/{gap_id}", json={"status": "resolved"})).json()[
+        "status"
+    ] == "resolved"
+    assert (await admin.get("/api/admin/knowledge-gaps", params={"status": "open"})).json() == []
+    assert (await alice.get("/api/admin/knowledge-gaps")).status_code == 403
+    assert (await admin.delete(f"/api/admin/knowledge-gaps/{gap_id}")).status_code == 204
+    assert (await admin.get("/api/admin/knowledge-gaps")).json() == []

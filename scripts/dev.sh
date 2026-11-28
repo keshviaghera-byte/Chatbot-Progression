@@ -36,7 +36,10 @@ case "$cmd" in
   live)     docker compose --profile test run --rm --build tests pytest -m live "$@" ;;
   e2e)
     status=0
-    docker compose "${E2E[@]}" up --build --abort-on-container-exit --exit-code-from runner || status=$?
+    docker compose "${E2E[@]}" up --build --detach --wait web \
+      && docker compose "${E2E[@]}" run --rm seed \
+      && docker compose "${E2E[@]}" run --rm runner || status=$?
+    if [ "$status" -ne 0 ]; then docker compose "${E2E[@]}" logs --tail 80 api; fi
     docker compose "${E2E[@]}" down -v
     exit "$status"
     ;;
