@@ -4,10 +4,17 @@ from __future__ import annotations
 
 from dataclasses import asdict
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, status
+from pydantic import BaseModel, Field
 
 from app.admin.audit import record
-from app.admin.runtime import RuntimeSettingsStore, SettingsConflict, budget_preview, problems
+from app.admin.runtime import (
+    RuntimeSettings,
+    RuntimeSettingsStore,
+    SettingsConflict,
+    budget_preview,
+    problems,
+)
 from app.api.deps import AdminUser, DbSession, Registry, Runtime
 from app.core.errors import AppError
 from app.schemas.admin import BudgetPreviewOut, SettingsIn, SettingsOut
@@ -16,6 +23,14 @@ router = APIRouter()
 
 # Long free-text fields: the audit log records that they changed, not their contents.
 _LONG_TEXT = {"instructions", "welcome_message", "support_contact"}
+
+
+_SERVER_OWNED = ("embedding_model_active", "embedding_model_target")
+
+
+def _keep_server_owned(new: RuntimeSettings, store: RuntimeSettingsStore) -> RuntimeSettings:
+    """The embedding-model fields change only through the switch endpoints (§8.4), never by a save."""
+    return new.model_copy(update={k: getattr(store.current, k) for k in _SERVER_OWNED})
 
 
 def _out(store: RuntimeSettingsStore, registry) -> SettingsOut:
@@ -42,7 +57,8 @@ async def put_settings(
     body: SettingsIn, request: Request, admin: AdminUser, db: DbSession, registry: Registry
 ) -> SettingsOut:
     store: RuntimeSettingsStore = request.app.state.runtime
-    new = body.settings
+    await store.load(db)
+    new = _keep_server_owned(body.settings, store)
     found = problems(new, registry)
     if found:
         raise AppError(
@@ -51,7 +67,6 @@ async def put_settings(
             status_code=422,
             details={"problems": found},
         )
-    await store.load(db)
     before = store.current.model_dump()
     try:
         version = await store.save(db, new, expected_version=body.version, actor_id=admin.id)
@@ -91,3 +106,64 @@ async def preview_settings(body: SettingsIn, _: AdminUser, registry: Registry) -
         problems=problems(body.settings, registry),
         budget=BudgetPreviewOut(**asdict(budget_preview(body.settings, registry))),
     )
+
+
+# ------------------------------------------------------------------ embedding model (§8.4)
+
+
+class EmbeddingModelIn(BaseModel):
+    model: str = Field(min_length=1, max_length=200)
+
+
+class SwitchProgressOut(BaseModel):
+    total: int
+    done: int
+    failed: int
+    retrying: int
+
+
+class EmbeddingStatusOut(BaseModel):
+    active: str | None
+    target: str | None
+    bundled: list[str]
+    target_loaded: bool
+    progress: SwitchProgressOut | None
+
+
+def _switcher(request: Request):
+    switcher = request.app.state.model_switch
+    if switcher is None:
+        raise AppError(
+            "model_not_available", "Embeddings are not available.", status_code=503, retryable=True
+        )
+    return switcher
+
+
+@router.get("/settings/embedding-model", response_model=EmbeddingStatusOut)
+async def embedding_status(request: Request, _: AdminUser, db: DbSession) -> EmbeddingStatusOut:
+    return EmbeddingStatusOut(**await _switcher(request).status(db))
+
+
+@router.post(
+    "/settings/embedding-model", response_model=EmbeddingStatusOut, status_code=status.HTTP_202_ACCEPTED
+)
+async def start_switch(
+    body: EmbeddingModelIn, request: Request, admin: AdminUser, db: DbSession
+) -> EmbeddingStatusOut:
+    switcher = _switcher(request)
+    await switcher.start(db, body.model, admin.id)
+    return EmbeddingStatusOut(**await switcher.status(db))
+
+
+@router.post("/settings/embedding-model/cancel", response_model=EmbeddingStatusOut)
+async def cancel_switch(request: Request, admin: AdminUser, db: DbSession) -> EmbeddingStatusOut:
+    switcher = _switcher(request)
+    await switcher.cancel(db, admin.id)
+    return EmbeddingStatusOut(**await switcher.status(db))
+
+
+@router.post("/settings/embedding-model/retry", response_model=EmbeddingStatusOut)
+async def retry_switch(request: Request, _: AdminUser, db: DbSession) -> EmbeddingStatusOut:
+    switcher = _switcher(request)
+    await switcher.retry_failed(db)
+    return EmbeddingStatusOut(**await switcher.status(db))

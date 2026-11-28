@@ -68,6 +68,7 @@ def test_settings(**overrides: object) -> Settings:
         "register_rate_per_minute": 1000,
         "chat_rate_per_minute": 1000,
         "embedder": "fake",
+        "embedding_models_bundled": "fake-hash-384,fake-b",
         "ingest_enabled": False,
         # The fake embedder scores differently from bge (G31): its own threshold.
         "retrieval_min_score": 0.15,

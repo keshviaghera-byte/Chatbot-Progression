@@ -144,6 +144,11 @@ class Settings(BaseSettings):
         return frozenset(e.strip().lower() for e in self.admin_emails.split(",") if e.strip())
 
     @property
+    def bundled_embedding_models(self) -> list[str]:
+        """Models baked into the image (EMBEDDING_MODELS_BUNDLED); only these can be switched to (§8.4)."""
+        return [m.strip() for m in self.embedding_models_bundled.split(",") if m.strip()]
+
+    @property
     def allowed_origin_set(self) -> frozenset[str]:
         return frozenset(o.strip().rstrip("/") for o in self.allowed_origins.split(",") if o.strip())
 

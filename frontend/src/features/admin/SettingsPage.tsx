@@ -8,14 +8,16 @@ import { Input, Label, Textarea } from "../../components/ui/input";
 import { cn } from "../../lib/utils";
 import { useModels } from "../conversations/queries";
 import { Banner, ErrorText, PageTitle } from "./AdminLayout";
+import { EmbeddingsTab } from "./EmbeddingsTab";
 
 const settingsKey = ["admin", "settings"] as const;
-type Tab = "assistant" | "models" | "budget" | "access";
+type Tab = "assistant" | "models" | "budget" | "access" | "embeddings";
 const TABS: { id: Tab; label: string }[] = [
   { id: "assistant", label: "Assistant" },
   { id: "models", label: "Models" },
   { id: "budget", label: "Token budget & retrieval" },
   { id: "access", label: "Access & limits" },
+  { id: "embeddings", label: "Embeddings" },
 ];
 
 /** Runtime settings in five areas (§11.4): validated, versioned and audited by the backend. */
@@ -146,7 +148,9 @@ export function SettingsPage() {
         </div>
       )}
 
-      <div className="sticky bottom-0 mt-6 flex flex-wrap items-center gap-3 border-t bg-background py-3">
+      {tab === "embeddings" && <EmbeddingsTab />}
+
+      <div className={cn("sticky bottom-0 mt-6 flex flex-wrap items-center gap-3 border-t bg-background py-3", tab === "embeddings" && "hidden")}>
         <Button type="submit" disabled={!dirty || save.isPending || blocking}>
           {save.isPending ? "Saving…" : "Save settings"}
         </Button>

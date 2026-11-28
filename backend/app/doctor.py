@@ -14,6 +14,8 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
+import shutil
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -231,13 +233,209 @@ async def check_provider(settings: Settings, live: bool) -> list[Check]:
     return checks
 
 
+# --------------------------------------------------------------------- V2 (docs/v2-architecture.md §17)
+
+
+def check_process(settings: Settings) -> list[Check]:
+    checks: list[Check] = []
+    workers = os.environ.get("WEB_CONCURRENCY", "1")
+    if workers != "1":
+        checks.append(
+            _fail(
+                "v2.single_process",
+                f"WEB_CONCURRENCY={workers}: V2 needs exactly one API process (in-process ingestion, "
+                "settings cache, model switch; docs/decisions.md #8).",
+            )
+        )
+    else:
+        checks.append(_ok("v2.single_process", "one API process"))
+
+    root = Path(settings.storage_dir)
+    try:
+        root.mkdir(parents=True, exist_ok=True)
+        probe = root / "tmp" / ".doctor-probe"
+        probe.parent.mkdir(parents=True, exist_ok=True)
+        probe.write_bytes(b"ok")
+        probe.unlink()
+        free_mb = shutil.disk_usage(root).free // (1024 * 1024)
+        if free_mb < settings.uploads_min_free_mb:
+            checks.append(
+                _warn(
+                    "v2.storage",
+                    f"{root} is writable but has {free_mb} MB free (below UPLOADS_MIN_FREE_MB="
+                    f"{settings.uploads_min_free_mb}): uploads are refused.",
+                )
+            )
+        else:
+            checks.append(_ok("v2.storage", f"{root} writable, {free_mb} MB free"))
+    except OSError as exc:
+        checks.append(
+            _fail("v2.storage", f"{root} is not writable ({type(exc).__name__}). Check the uploads volume.")
+        )
+    return checks
+
+
+def check_embedder(settings: Settings, model: str) -> Check:
+    """Loads the model offline, as the API does at startup, and checks the dimension."""
+    os.environ.setdefault("HF_HUB_OFFLINE", "1")
+    try:
+        from app.db.models import EMBEDDING_DIM
+        from app.embeddings import build_embedder
+
+        embedder = build_embedder(settings, model)
+        dim = len(embedder.embed_query("doctor check"))
+    except Exception as exc:
+        return _fail(
+            "v2.embedder",
+            f"{model} could not be loaded offline ({type(exc).__name__}). Rebuild the image (models stage).",
+        )
+    if dim != EMBEDDING_DIM:
+        return _fail(
+            "v2.embedder", f"{model} returns {dim} dimensions; the database expects {EMBEDDING_DIM}."
+        )
+    return _ok("v2.embedder", f"{embedder.name} loads offline, {dim} dimensions")
+
+
+async def check_v2_database(settings: Settings) -> list[Check]:
+    engine = create_async_engine(
+        settings.database_url, connect_args={"timeout": settings.db_connect_timeout_s}
+    )
+    checks: list[Check] = []
+    try:
+        async with engine.connect() as conn:
+            q = lambda sql, **kw: conn.execute(text(sql), kw)  # noqa: E731
+
+            version = (await q("SELECT extversion FROM pg_extension WHERE extname = 'vector'")).scalar()
+            if version is None:
+                checks.append(
+                    _fail("v2.pgvector", "the vector extension is not installed. Run the migrations.")
+                )
+            elif tuple(int(p) for p in version.split(".")[:2]) < (0, 8):
+                checks.append(_fail("v2.pgvector", f"pgvector {version}; 0.8.0 or later is required"))
+            else:
+                checks.append(_ok("v2.pgvector", f"pgvector {version}"))
+            hnsw = (await q("SELECT to_regclass('public.ix_document_chunks_kb_hnsw') IS NOT NULL")).scalar()
+            checks.append(
+                _ok("v2.hnsw_index", "present")
+                if hnsw
+                else _fail("v2.hnsw_index", "missing. Run the migrations.")
+            )
+
+            admins = (
+                await q(
+                    "SELECT count(*) FROM memberships m JOIN users u ON u.id = m.user_id "
+                    "WHERE m.role = 'admin' AND u.disabled_at IS NULL"
+                )
+            ).scalar_one()
+            checks.append(
+                _ok("v2.admins", f"{admins} active admin(s)")
+                if admins
+                else _fail(
+                    "v2.admins",
+                    "no active admin. Create one: scripts/dev.sh create-admin you@example.com",
+                )
+            )
+            reserved = sorted(settings.admin_email_set)
+            if reserved:
+                existing = set(
+                    (
+                        await q(
+                            "SELECT lower(email::text) FROM users WHERE lower(email::text) = ANY(:e)",
+                            e=reserved,
+                        )
+                    )
+                    .scalars()
+                    .all()
+                )
+                missing = [e for e in reserved if e not in existing]
+                if missing:
+                    checks.append(
+                        _warn(
+                            "v2.admin_emails",
+                            f"ADMIN_EMAILS without an account: {', '.join(missing)}. "
+                            "Run create-admin for each.",
+                        )
+                    )
+                else:
+                    checks.append(_ok("v2.admin_emails", "every ADMIN_EMAILS address has an account"))
+
+            stored = (
+                await q("SELECT data FROM app_settings ORDER BY updated_at DESC NULLS LAST LIMIT 1")
+            ).scalar()
+            stored = stored or {}
+            active = stored.get("embedding_model_active") or settings.embedding_model
+            target = stored.get("embedding_model_target")
+
+            stuck = (
+                await q(
+                    "SELECT count(*) FROM documents WHERE status = 'processing' "
+                    "AND updated_at < now() - interval '15 minutes'"
+                )
+            ).scalar_one()
+            oldest = (
+                await q(
+                    "SELECT extract(epoch FROM now() - min(created_at)) "
+                    "FROM documents WHERE status = 'queued'"
+                )
+            ).scalar()
+            missing_files = (
+                await q(
+                    "SELECT count(*) FROM documents "
+                    "WHERE warnings ? 'file_missing' OR error_code = 'file_missing'"
+                )
+            ).scalar_one()
+            from app.ingestion.runner import index_config
+
+            current = json.dumps(index_config(settings, _model_name(settings, active)))
+            outdated = (
+                await q(
+                    "SELECT count(*) FROM documents WHERE index_config IS NOT NULL "
+                    "AND index_config <> CAST(:c AS jsonb)",
+                    c=current,
+                )
+            ).scalar_one()
+            detail = (
+                f"stuck in processing: {stuck}; oldest queued: "
+                f"{f'{int(oldest)} s' if oldest is not None else 'none'}; outdated: {outdated}; "
+                f"file_missing: {missing_files}"
+            )
+            bad = stuck or missing_files or (oldest is not None and oldest > 600)
+            checks.append(_warn("v2.documents", detail) if bad else _ok("v2.documents", detail))
+            if target:
+                checks.append(
+                    _warn(
+                        "v2.model_switch", f"switch in progress: {active} → {target} (see Admin → Settings)"
+                    )
+                )
+    except Exception as exc:
+        checks.append(_fail("v2.database", f"V2 checks could not run ({type(exc).__name__})"))
+        return checks
+    finally:
+        await engine.dispose()
+    checks.append(check_embedder(settings, active))
+    return checks
+
+
+def _model_name(settings: Settings, model: str) -> str:
+    """The name chunks are tagged with (the fake embedder has its own name)."""
+    if settings.embedder == "fake" and model == settings.embedding_model:
+        from app.embeddings.fake import FakeEmbedder
+
+        return FakeEmbedder.DEFAULT_NAME
+    return model
+
+
 # --------------------------------------------------------------------- runner
 
 
 async def run(live: bool = False, settings: Settings | None = None) -> list[Check]:
     settings = settings or get_settings()
     checks = check_config(settings)
-    checks += await check_database(settings)
+    db_checks = await check_database(settings)
+    checks += db_checks
+    checks += check_process(settings)
+    if not any(c.status == "fail" for c in db_checks):
+        checks += await check_v2_database(settings)
     checks += await check_provider(settings, live)
     return checks
 

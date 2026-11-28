@@ -18,6 +18,7 @@ import hashlib
 import json
 import time
 import uuid
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -93,6 +94,11 @@ class IngestionRunner:
         self.sessionmaker = sessionmaker
         self.storage = storage
         self.embedder = embedder
+        # During an embedding-model switch (§8.4): the target model. `model_switch` jobs add its chunks;
+        # index jobs write both models' chunks so nothing indexed meanwhile is missing afterwards.
+        self.target_embedder: Embedder | None = None
+        # Called after every job (the switcher finishes a switch once nothing is pending).
+        self.after_job: Callable[[], Awaitable[None]] | None = None
         self.wakeup = asyncio.Event()
         self.state = "disabled"
         self._task: asyncio.Task[None] | None = None
@@ -283,6 +289,11 @@ class IngestionRunner:
                 raise
             finally:
                 self._current = None
+            if self.after_job is not None:
+                try:
+                    await self.after_job()
+                except Exception as exc:
+                    log.warning("ingest.after_job_failed", error_type=type(exc).__name__)
             return True
 
     async def _process(self, claim: Claim) -> None:
@@ -291,6 +302,12 @@ class IngestionRunner:
         if doc is None:
             raise Fenced
         log.info("ingest.claimed", document_id=str(doc.id), kind=doc.kind, attempt=claim.run_attempts)
+        if claim.job_kind == "model_switch":
+            try:
+                await self._process_switch(claim, doc)
+            except ExtractionError as exc:
+                await self._fail(claim, exc.code)
+            return
         limits = limits_for(doc.kind, self.settings)
         started = time.perf_counter()
         try:
@@ -311,32 +328,14 @@ class IngestionRunner:
                 raise ExtractionError("no_extractable_text")
             await self._fenced_update(claim, stage="chunking")
             assert self.embedder is not None
-            embedder = self.embedder
-            chunks = await anyio.to_thread.run_sync(
-                lambda: chunk_pages(
-                    [(p.page, p.text) for p in cleaned.pages if p.text],
-                    count=embedder.count_tokens,
-                    target=self.settings.chunk_target_tokens,
-                    overlap=self.settings.chunk_overlap_tokens,
-                    max_tokens=self.settings.chunk_max_tokens,
-                )
-            )
-            if not chunks:
-                raise ExtractionError("no_extractable_text")
-            if len(chunks) > limits.max_chunks:
-                raise ExtractionError("too_much_content")
-            await self._fenced_update(claim, stage="embedding")
-            texts = [
-                f"{c.heading}\n{c.text}" if c.heading and not c.text.startswith(c.heading) else c.text
-                for c in chunks
-            ]
-            try:
-                vectors = await anyio.to_thread.run_sync(embedder.embed_documents, texts)
-            except Exception as exc:
-                log.warning("ingest.embedding_error", error_type=type(exc).__name__)
-                raise ExtractionError("embedding_failed") from None
+            pages = [(p.page, p.text) for p in cleaned.pages if p.text]
+            chunks, vectors = await self._chunk_and_embed(claim, self.embedder, pages, limits.max_chunks)
+            extra = None
+            target = self.target_embedder
+            if target is not None and target.name != self.embedder.name:
+                extra = (target.name, *await self._chunk_and_embed(claim, target, pages, limits.max_chunks))
             await self._fenced_update(claim, stage="saving")
-            await self._save(claim, doc, cleaned, chunks, vectors)
+            await self._save(claim, doc, cleaned, chunks, vectors, extra=extra)
             log.info(
                 "ingest.indexed",
                 document_id=str(doc.id),
@@ -347,6 +346,108 @@ class IngestionRunner:
         except ExtractionError as exc:
             await self._fail(claim, exc.code)
 
+    async def _chunk_and_embed(
+        self, claim: Claim, embedder: Embedder, pages: list[tuple[int | None, str]], max_chunks: int
+    ) -> tuple[list[Any], list[list[float]]]:
+        """Chunk with this model's tokenizer and embed (in a thread, so chat keeps streaming)."""
+        chunks = await anyio.to_thread.run_sync(
+            lambda: chunk_pages(
+                pages,
+                count=embedder.count_tokens,
+                target=self.settings.chunk_target_tokens,
+                overlap=self.settings.chunk_overlap_tokens,
+                max_tokens=self.settings.chunk_max_tokens,
+            )
+        )
+        if not chunks:
+            raise ExtractionError("no_extractable_text")
+        if len(chunks) > max_chunks:
+            raise ExtractionError("too_much_content")
+        await self._fenced_update(claim, stage="embedding")
+        texts = [
+            f"{c.heading}\n{c.text}" if c.heading and not c.text.startswith(c.heading) else c.text
+            for c in chunks
+        ]
+        try:
+            vectors = await anyio.to_thread.run_sync(embedder.embed_documents, texts)
+        except Exception as exc:
+            log.warning("ingest.embedding_error", error_type=type(exc).__name__, model=embedder.name)
+            raise ExtractionError("embedding_failed") from None
+        return chunks, vectors
+
+    async def _process_switch(self, claim: Claim, doc: Document) -> None:
+        """A `model_switch` job (§8.4): chunks for the target model from the stored pages, added next to
+        the active model's chunks, which keep answering until the switch completes."""
+        target = self.target_embedder
+        if target is None:  # the switch was cancelled, or the target model isn't loaded
+            await self._fenced_update(claim, status="indexed", stage=None, error_code=None, run_attempts=0)
+            return
+        async with self.sessionmaker() as db:
+            rows = (
+                await db.execute(
+                    select(DocumentPage.page_no, DocumentPage.text)
+                    .where(DocumentPage.document_id == doc.id)
+                    .order_by(DocumentPage.page_no)
+                )
+            ).all()
+        pages = [(r.page_no, r.text) for r in rows if r.text]
+        if not pages:
+            raise ExtractionError("no_extractable_text")
+        await self._fenced_update(claim, stage="chunking")
+        chunks, vectors = await self._chunk_and_embed(
+            claim, target, pages, limits_for(doc.kind, self.settings).max_chunks
+        )
+        await self._fenced_update(claim, stage="saving")
+        async with self.sessionmaker() as db:
+            locked = await self._lock_claim(db, claim)
+            await db.execute(
+                delete(DocumentChunk).where(
+                    DocumentChunk.document_id == locked.id, DocumentChunk.embedding_model == target.name
+                )
+            )
+            db.add_all(self._chunk_rows(locked, chunks, vectors, target.name))
+            locked.status, locked.stage, locked.error_code, locked.run_attempts = "indexed", None, None, 0
+            await db.commit()
+        log.info("ingest.model_switch_saved", document_id=str(doc.id), model=target.name, chunks=len(chunks))
+
+    async def _lock_claim(self, db: AsyncSession, claim: Claim) -> Document:
+        locked = await db.scalar(
+            select(Document)
+            .where(
+                Document.id == claim.id,
+                Document.claim_token == claim.token,
+                Document.status == "processing",
+            )
+            .with_for_update()
+        )
+        if locked is None:
+            raise Fenced
+        return locked
+
+    def _chunk_rows(
+        self, doc: Document, chunks: list[Any], vectors: list[list[float]], model: str
+    ) -> list[DocumentChunk]:
+        version = index_version(index_config(self.settings, model))
+        return [
+            DocumentChunk(
+                document_id=doc.id,
+                organization_id=doc.organization_id,
+                kind=doc.kind,
+                conversation_id=doc.conversation_id,
+                owner_user_id=doc.owner_user_id,
+                ordinal=c.ordinal,
+                page_start=c.page_start,
+                page_end=c.page_end,
+                heading=c.heading,
+                text=c.text,
+                token_count=c.token_count,
+                embedding=v,
+                embedding_model=model,
+                index_version=version,
+            )
+            for c, v in zip(chunks, vectors, strict=True)
+        ]
+
     def _stage_done(self, doc: Document, stage: str, started: float) -> None:
         log.info(
             "ingest.stage_done",
@@ -355,53 +456,28 @@ class IngestionRunner:
             duration_ms=round((time.perf_counter() - started) * 1000),
         )
 
-    async def _save(self, claim: Claim, doc: Document, cleaned, chunks, vectors) -> None:
-        """One fenced transaction: replace pages and chunks, mark indexed, complete a replacement (§7.3)."""
+    async def _save(self, claim: Claim, doc: Document, cleaned, chunks, vectors, *, extra=None) -> None:
+        """One fenced transaction: replace pages and chunks, mark indexed, complete a replacement (§7.3).
+        `extra` = (model, chunks, vectors) for the switch target, saved alongside (§8.4)."""
         assert self.embedder is not None
         model = self.embedder.name
         config = index_config(self.settings, model)
-        version = index_version(config)
+        models = [model] + ([extra[0]] if extra else [])
         old_file: str | None = None
         async with self.sessionmaker() as db:
-            locked = await db.scalar(
-                select(Document)
-                .where(
-                    Document.id == claim.id,
-                    Document.claim_token == claim.token,
-                    Document.status == "processing",
-                )
-                .with_for_update()
-            )
-            if locked is None:
-                raise Fenced
+            locked = await self._lock_claim(db, claim)
             await db.execute(
                 delete(DocumentChunk).where(
-                    DocumentChunk.document_id == locked.id, DocumentChunk.embedding_model == model
+                    DocumentChunk.document_id == locked.id, DocumentChunk.embedding_model.in_(models)
                 )
             )
             await db.execute(delete(DocumentPage).where(DocumentPage.document_id == locked.id))
             db.add_all(
                 DocumentPage(document_id=locked.id, page_no=p.page, text=p.text) for p in cleaned.pages
             )
-            db.add_all(
-                DocumentChunk(
-                    document_id=locked.id,
-                    organization_id=locked.organization_id,
-                    kind=locked.kind,
-                    conversation_id=locked.conversation_id,
-                    owner_user_id=locked.owner_user_id,
-                    ordinal=c.ordinal,
-                    page_start=c.page_start,
-                    page_end=c.page_end,
-                    heading=c.heading,
-                    text=c.text,
-                    token_count=c.token_count,
-                    embedding=v,
-                    embedding_model=model,
-                    index_version=version,
-                )
-                for c, v in zip(chunks, vectors, strict=True)
-            )
+            db.add_all(self._chunk_rows(locked, chunks, vectors, model))
+            if extra:
+                db.add_all(self._chunk_rows(locked, extra[1], extra[2], extra[0]))
             locked.status, locked.stage, locked.error_code = "indexed", None, None
             locked.indexed_at = func.now()
             locked.index_config = config

@@ -26,6 +26,7 @@ from app.core.ratelimit import RateLimiter
 from app.db.session import Database
 from app.documents.storage import Storage
 from app.embeddings import build_embedder
+from app.ingestion.model_switch import ModelSwitcher
 from app.ingestion.runner import IngestionRunner
 from app.providers.base import ProviderAdapter
 from app.providers.registry import ModelRegistry, build_provider
@@ -50,13 +51,13 @@ async def _startup_db(app: FastAPI, settings: Settings) -> None:
         await app.state.runtime.ensure_loaded(sessionmaker)  # starts the retry backoff
 
 
-async def _load_embedder(settings: Settings):
+async def _load_embedder(settings: Settings, model: str):
     """Load the embedding model once (offline, from the image). On failure the app still serves chat;
     /health/ready reports it, retrieval answers `retrieval_unavailable` and ingestion waits."""
     try:
-        return await anyio.to_thread.run_sync(build_embedder, settings)
+        return await anyio.to_thread.run_sync(build_embedder, settings, model)
     except Exception as exc:
-        log.error("embedder.load_failed", error_type=type(exc).__name__, model=settings.embedding_model)
+        log.error("embedder.load_failed", error_type=type(exc).__name__, model=model)
         return None
 
 
@@ -72,7 +73,9 @@ def create_app(settings: Settings | None = None, provider: ProviderAdapter | Non
         app.state.provider = provider if provider is not None else build_provider(settings)
         if app.state.provider is None:
             log.warning("provider.not_configured", provider=settings.provider)
-        app.state.embedder = await _load_embedder(settings)
+        # The active model is stored with the settings once a switch has happened (§8.4).
+        active_model = app.state.runtime.current.embedding_model_active or settings.embedding_model
+        app.state.embedder = await _load_embedder(settings, active_model)
         runner = IngestionRunner(
             settings=settings,
             sessionmaker=app.state.db.sessionmaker,
@@ -82,6 +85,10 @@ def create_app(settings: Settings | None = None, provider: ProviderAdapter | Non
         app.state.runner = runner
         app.state.ingest_wakeup = runner.wakeup
         app.state.is_outdated = runner.is_outdated
+        switcher = ModelSwitcher(app)
+        app.state.model_switch = switcher
+        runner.after_job = switcher.maybe_finish
+        await switcher.resume()
         await runner.start()
         log.info(
             "app.started",
@@ -107,6 +114,7 @@ def create_app(settings: Settings | None = None, provider: ProviderAdapter | Non
     app.state.generations = GenerationRegistry()
     app.state.provider = None
     app.state.embedder = None
+    app.state.model_switch = None
     app.state.runner = None
     app.state.login_limiter = RateLimiter(settings.login_rate_per_minute, 60)
     app.state.register_limiter = RateLimiter(settings.register_rate_per_minute, 60)

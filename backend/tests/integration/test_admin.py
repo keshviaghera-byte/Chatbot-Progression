@@ -23,6 +23,10 @@ from tests.integration.conftest import test_settings as settings_for_test
 ADMIN_ROUTES = [
     ("POST", "/api/admin/settings/preview", {"version": 1, "settings": {}}),
     ("GET", "/api/admin/settings", None),
+    ("GET", "/api/admin/settings/embedding-model", None),
+    ("POST", "/api/admin/settings/embedding-model", {"model": "fake-b"}),
+    ("POST", "/api/admin/settings/embedding-model/cancel", None),
+    ("POST", "/api/admin/settings/embedding-model/retry", None),
     ("PUT", "/api/admin/settings", {"version": 1, "settings": {}}),
     ("GET", "/api/admin/users", None),
     ("PATCH", f"/api/admin/users/{uuid.uuid4()}", {"role": "admin"}),

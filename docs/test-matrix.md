@@ -1,4 +1,6 @@
-# V1 test matrix
+# Test matrix (V1 and V2)
+
+## V1
 
 Maps each scenario from roadmap §9 to the automated tests that cover it.
 
@@ -24,10 +26,63 @@ Maps each scenario from roadmap §9 to the automated tests that cover it.
 | 15 | Missing provider configuration | `test_ready_reports_missing_provider_config`, `test_build_provider_variants` | `test_provider_not_configured_returns_503` | `python -m app.doctor` (`config.groq_api_key`) |
 | 16 | Database unavailable | — | `test_db_down_reports_unready_and_api_returns_db_unavailable` | `python -m app.doctor` (`db.connection`); container entrypoint waits for the DB |
 
-## Running them
+### Running them
 ```sh
 docker compose up -d db                            # tests need the database container
 cd backend  && python -m uv run pytest              # unit + integration
 python -m uv run pytest -m live                    # opt-in, uses Groq quota
 cd frontend && npm run test:e2e                     # starts its own backend + UI
+```
+
+---
+
+## V2
+
+Maps each scenario from roadmap §17 (and the V2 security and UX requirements) to the automated tests.
+
+- **Paths:** `backend/tests/integration/test_{documents,ingestion,rag,model_switch,admin,usage,doctor}.py`, `backend/tests/unit/test_{document_validation,ingestion_units,retrieval_units,runtime_settings,usage_window}.py`, and the Playwright specs `frontend/e2e/{chat,admin,customer}.spec.ts`.
+- **Totals (2026-11-28):**
+  - 249 backend tests (3 more are live-only) and 20 e2e browser tests, all passing.
+  - Every e2e test also fails on any Content-Security-Policy violation (`frontend/e2e/fixtures.ts`).
+- **Fixtures:** `backend/tests/fixture_files.py` generates the PDFs with PyMuPDF: clean, multipage, table, form, scanned, mixed, encrypted, corrupt, many-pages and an invoice.
+- **Real-model checks:** the unit test `test_fastembed_bge_offline_prefix_and_tokens` and `docs/embeddings.md` (benchmark and calibration) use the real bge model. Live Groq RAG runs are in `docs/v2-live-checks.md`.
+
+| # | Scenario (§17) | Unit | Integration (API + DB + ingestion) | E2E / other |
+|---|---|---|---|---|
+| 1 | Clean text PDF | `test_extractor_extracts_text_and_reports_limits` | `test_a_pdf_is_extracted_chunked_embedded_and_indexed` | `admin uploads a document, previews it…` (TXT, real fastembed) |
+| 2 | Multi-page PDF | `test_chunks_respect_the_cap_overlap_and_page_ranges` | `test_a_pdf_is_extracted_chunked_embedded_and_indexed` (page ranges), `test_customer_file_is_included_whole_with_page_citations` | — |
+| 3 | Tables or awkward layouts, forms | `test_cleaning_rejoins_hyphenation…`, `test_cleaning_drops_repeated_headers_and_footers` | `test_text_markdown_and_tables`, `test_filled_form_fields_are_extracted` | — |
+| 4 | Scanned PDF (no OCR in V2; handled clearly) | — | `test_failures_get_clear_codes` (`no_extractable_text`), `test_partly_scanned_pdf_is_indexed_with_a_warning` | attachment chip / KB status text ("looks like a scanned document") |
+| 5 | Empty or corrupt file | `test_sniff_requires_content_and_extension_to_agree` | `test_validation_by_content`, `test_failures_get_clear_codes` (`corrupt_file`, `encrypted_pdf`, `too_many_pages`) | — |
+| 6 | Unsupported file type | `test_sniff_requires_content_and_extension_to_agree`, `test_text_encodings` | `test_validation_by_content`, `test_text_encodings_that_are_accepted` | `files the server can't use are explained…` (browser-side check) |
+| 7 | Duplicate upload | — | `test_knowledge_base_duplicates`, `test_duplicates_never_cross_owners_or_chats` | — |
+| 8 | Answer clearly in one chunk | `test_evidence_message_structure` | `test_answer_cites_a_company_document` | `attach on the new-chat screen…` (cited answer, source panel) |
+| 9 | Answer across several chunks | `test_selection_respects_the_budget_and_the_file_share` | `test_answer_across_several_chunks_cites_each` | `company and customer sources together…` |
+| 10 | No answer in the documents | — | `test_without_documents_nothing_is_searched`, `test_strict_mode_changes_the_rules`, `test_unanswered_questions_go_to_the_anonymised_gap_log` | `general answers are a labelled callout…` |
+| 11 | Similar but irrelevant content | `test_selection_puts_files_first_filters_low_scores…` | `test_similar_but_irrelevant_content_is_filtered` | calibration in `docs/embeddings.md` (min score 0.55) |
+| 12 | Cross-user / cross-chat retrieval attempt | — | `test_files_are_only_used_in_their_own_chat_and_by_their_owner`, `test_files_are_private_to_their_owner_and_chat`, `test_only_admins_can_use_the_knowledge_base` | `admin sees users and usage; customers can't open the admin area` (403) |
+| 13 | Delete a document and ask again | — | `test_disabled_and_deleted_documents_are_never_used`, `test_deleting_a_file_wipes_it_everywhere`, `test_deleting_a_chat_permanently_deletes_its_files` | `My files lists attachments; deleting one…` ("File deleted") |
+| 14 | Re-index after changing chunking or embedding config | — | `test_reindex_outdated_queues_documents_with_old_settings`, `test_reindex_keeps_the_old_chunks_answering…`, `test_model_switch.py` (6 tests: switch, both models meanwhile, cancel, failure waits, settings can't change it) | Admin → Settings → Embeddings |
+
+**V2 security and robustness (beyond §17)**
+
+| Area | Tests |
+|---|---|
+| Upload hardening | `test_filenames_are_cleaned_and_never_used_as_paths`, `test_file_over_the_limit_is_refused_while_streaming`, `test_unauthenticated_upload_is_rejected_before_the_body_is_read`, `test_low_disk_space_refuses_uploads`, `test_per_customer_quota_holds_under_parallel_uploads` |
+| Sandboxed extraction | `test_extractor_runs_with_an_empty_environment`, `test_extractor_timeout_kills_the_process` |
+| Job safety | `test_a_stale_claim_cannot_save`, `test_a_document_deleted_during_processing_is_discarded`, `test_startup_recovery_requeues_or_fails_interrupted_jobs`, `test_replace_swaps_atomically…` |
+| Prompt injection | `test_injected_tags_are_escaped_everywhere`, `test_escaping_neutralises_our_tags_only` |
+| Citations can't be invented | `test_invented_citation_numbers_are_removed`, `test_invalid_markers_are_removed_and_valid_ones_kept`, `test_old_citation_markers_are_removed_from_history` |
+| Privacy of the gap log | `test_masking`, `test_unanswered_questions_go_to_the_anonymised_gap_log` |
+| Roles and admin | `test_admin.py` (403 on every admin route, env admins, last admin, disable cuts sessions), `admin sees users…` (e2e) |
+| Usage limits | `test_usage.py`, `test_usage_window.py` |
+| Rendering | `general answers… markdown can't load images or run script links` (e2e), CSP header test, CSP-violation guard on every test |
+| Operations | `test_doctor.py` (pgvector, HNSW, admins, ADMIN_EMAILS, storage, embedder, single process) |
+
+### Running them (V2)
+```sh
+scripts/dev.sh test        # backend unit + integration (Docker, fake provider and fake embedder)
+scripts/dev.sh e2e         # browser tests on a throw-away stack (real ingestion, fake LLM)
+scripts/dev.sh live        # real Groq (uses quota)
+scripts/dev.sh doctor      # self-check of the running stack
 ```
