@@ -91,3 +91,12 @@ async def test_v2_problems_are_reported(
         checks["v2.admin_emails"].status == "warn" and "boss@example.com" in checks["v2.admin_emails"].detail
     )
     assert checks["v2.single_process"].status == "fail"
+
+
+def test_source_url_is_reported_and_must_be_http() -> None:
+    empty = _by_name(check_config(Settings(_env_file=None, provider="fake")))
+    assert empty["config.source_url"].status == "warn" and "AGPL" in empty["config.source_url"].detail
+    s = Settings(_env_file=None, provider="fake", source_url="https://example.com/src")
+    assert _by_name(check_config(s))["config.source_url"].status == "ok"
+    with pytest.raises(ValueError):
+        Settings(_env_file=None, provider="fake", source_url="javascript:alert(1)")

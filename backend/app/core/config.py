@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -81,6 +81,8 @@ class Settings(BaseSettings):
     # Comma-separated. These accounts are admins (synced at startup and login); public sign-up refuses
     # them, so create them with: scripts/dev.ps1 create-admin <email>
     admin_emails: str = ""
+    # AGPL-3.0 (PyMuPDF): where users of a shared instance can get the source code. Shown in the UI footer.
+    source_url: str = Field(default="", max_length=500)
 
     # --- Seeds for runtime settings (first start only; then edited in the admin panel, §11.4) ---
     business_name: str = "Our company"
@@ -138,6 +140,14 @@ class Settings(BaseSettings):
     embedding_threads: int = Field(default=2, ge=1, le=16)
     # fastembed's model folder (baked into the image at /models; FASTEMBED_CACHE_PATH)
     fastembed_cache_path: str = "/models"
+
+    @field_validator("source_url")
+    @classmethod
+    def _http_source_url(cls, v: str) -> str:
+        v = v.strip()
+        if v and not v.lower().startswith(("https://", "http://")):
+            raise ValueError("SOURCE_URL must start with https:// or http://")
+        return v
 
     @property
     def admin_email_set(self) -> frozenset[str]:

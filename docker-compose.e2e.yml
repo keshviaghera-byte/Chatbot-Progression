@@ -47,6 +47,7 @@ services:
       CHAT_RATE_PER_MINUTE: "1000"
       LOGIN_RATE_PER_MINUTE: "1000"
       REGISTER_RATE_PER_MINUTE: "1000"
+      SOURCE_URL: https://example.com/source
     depends_on:
       db:
         condition: service_healthy

@@ -20,4 +20,5 @@ async def assistant_info(_: CurrentUser, runtime: Runtime, settings: AppSettings
         # For the browser-side checks and the "waiting for your file" hold (§7.4, §12.1).
         attachment_max_bytes=settings.att_max_file_mb * 1024 * 1024,
         attachment_wait_max_s=settings.attachment_wait_max_s,
+        source_url=settings.source_url,
     )

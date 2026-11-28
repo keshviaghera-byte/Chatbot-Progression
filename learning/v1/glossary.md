@@ -77,16 +77,5 @@
 | **uv** | Fast Python package, environment and version manager | 02 |
 | **uvicorn** | The ASGI server that runs FastAPI | 06 |
 | **Vite** | Frontend dev server and bundler | 02, 11 |
-| **Chunk** | A small piece of a document (~350 tokens) that is embedded and searched on its own | 16 |
-| **Citation marker** | `[S1]` in a reply: points to a source block that was actually sent; invented numbers are removed | 16 |
-| **Claim token / fencing** | A counter bumped on every job claim; saves check it, so a stale job can't overwrite newer work | 16 |
-| **Content-Security-Policy (CSP)** | A response header telling the browser which scripts, styles, images and connections a page may use | 16 |
-| **Cosine similarity** | How closely two vectors point the same way (1 = same meaning, ~0 = unrelated) | 16 |
-| **Embedding** | A list of numbers representing a text's meaning; similar texts get nearby vectors | 16 |
-| **Evidence** | The source blocks put into the prompt for one answer | 16 |
-| **HNSW** | A graph index for fast approximate nearest-neighbour search over vectors (pgvector) | 16 |
-| **Ingestion** | Upload → extract → clean → chunk → embed → store; runs in the background | 16 |
-| **pgvector** | Postgres extension that adds a vector column type and similarity search | 16 |
-| **Prompt injection** | Text in a document or message that tries to give the model instructions; we escape our tags and treat documents as data | 16 |
-| **RAG** | Retrieval-Augmented Generation: find relevant passages first, then let the model answer from them | 16 |
-| **Relevance threshold** | Minimum similarity score for a passage to be used (0.55 for bge, measured) | 16 |
+
+**Next:** the V2 guide, [`../v2/`](../v2/README.md): documents and RAG, the admin area, and what changed since V1.

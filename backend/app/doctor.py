@@ -90,6 +90,16 @@ def check_config(settings: Settings) -> list[Check]:
                 "COOKIE_SECURE=false: fine for http://localhost; use HTTPS when sharing publicly.",
             )
         )
+    if not settings.source_url:
+        checks.append(
+            _warn(
+                "config.source_url",
+                "SOURCE_URL is empty: fine for your own use; set it before others use this instance "
+                "(AGPL-3.0, docs/sharing.md).",
+            )
+        )
+    else:
+        checks.append(_ok("config.source_url", settings.source_url))
     if settings.context_budget_tokens + 800 > 8000 and settings.provider == "groq":
         checks.append(
             _warn(

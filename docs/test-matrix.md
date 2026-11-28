@@ -42,7 +42,7 @@ Maps each scenario from roadmap §17 (and the V2 security and UX requirements) t
 
 - **Paths:** `backend/tests/integration/test_{documents,ingestion,rag,model_switch,admin,usage,doctor}.py`, `backend/tests/unit/test_{document_validation,ingestion_units,retrieval_units,runtime_settings,usage_window}.py`, and the Playwright specs `frontend/e2e/{chat,admin,customer}.spec.ts`.
 - **Totals (2026-11-28):**
-  - 249 backend tests (3 more are live-only) and 20 e2e browser tests, all passing.
+  - 250 backend tests (3 more are live-only) and 21 e2e browser tests, all passing.
   - Every e2e test also fails on any Content-Security-Policy violation (`frontend/e2e/fixtures.ts`).
 - **Fixtures:** `backend/tests/fixture_files.py` generates the PDFs with PyMuPDF: clean, multipage, table, form, scanned, mixed, encrypted, corrupt, many-pages and an invoice.
 - **Real-model checks:** the unit test `test_fastembed_bge_offline_prefix_and_tokens` and `docs/embeddings.md` (benchmark and calibration) use the real bge model. Live Groq RAG runs are in `docs/v2-live-checks.md`.

@@ -94,10 +94,25 @@ export function Thread({
           <Composer onFiles={composer.onFiles} />
           <p className="mt-2 text-center text-xs text-muted-foreground">
             AI answers can be wrong. Verify important details.
+            <SourceCodeLink />
           </p>
         </ThreadPrimitive.ViewportFooter>
       </ThreadPrimitive.Viewport>
     </ThreadPrimitive.Root>
+  );
+}
+
+/** AGPL-3.0: users of a shared instance can get the source (SOURCE_URL; docs/sharing.md). */
+function SourceCodeLink() {
+  const url = useAssistantInfo().data?.source_url;
+  if (!url) return null;
+  return (
+    <>
+      {" · "}
+      <a href={url} target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">
+        Source code (AGPL-3.0)
+      </a>
+    </>
   );
 }
 

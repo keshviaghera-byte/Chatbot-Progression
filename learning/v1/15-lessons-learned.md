@@ -130,29 +130,7 @@ A first fix (deferring the abort to survive StrictMode's simulated unmount) wasn
 
 **Lesson:** every input that can grow needs a ceiling, especially ones produced by the AI.
 
-## 12. The message that vanished on plain HTTP (V2, step 0)
-
-**Symptom:** after moving the browser tests into Docker, **all 10** failed. The screenshot showed a created conversation with no message and no error.
-
-**Investigation:** everything worked on `http://localhost`. In Docker the browser opens `http://web`. The only thing that differs is the **origin**.
-
-**Root cause:** `crypto.randomUUID()` exists only in **secure contexts** (HTTPS, or `localhost`). On `http://web`, or a LAN address like `http://192.168.1.23:8080`, it is `undefined`, so calling it threw before the request was sent, inside a `void` promise nobody awaited.
-
-**Fix:** a small `newUuid()` that falls back to `crypto.getRandomValues()` (available everywhere).
-
-**Lesson:** test from the origin your users actually use. "Works on localhost" hides a whole class of browser rules (secure contexts, cookies, mixed content). And never fire-and-forget a promise that can fail silently.
-
-## 13. The security headers that never reached the page (V2, step 0)
-
-**Symptom (found in an architecture review):** `index.html` had no `X-Frame-Options` or `nosniff`, although `nginx.conf` set them.
-
-**Root cause:** nginx copies server-level `add_header` into a `location` **only if that location has no `add_header` of its own**. Adding `Cache-Control` to `location /` silently removed every security header from the page.
-
-**Fix:** one `security-headers.conf` snippet, included in every location, checked with `curl -D -` on `/`, `/c/<id>`, `/assets/` and `/health/live`.
-
-**Lesson:** configuration inheritance rules are surprising. Verify the response, not the config file.
-
-## 14. Smaller things worth remembering
+## 12. Smaller things worth remembering
 
 | Problem | Lesson |
 |---|---|

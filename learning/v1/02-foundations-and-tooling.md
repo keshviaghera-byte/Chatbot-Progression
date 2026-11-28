@@ -37,10 +37,10 @@ flowchart TB
 
 ### Two files work together
 
-- [`backend/pyproject.toml`](../backend/pyproject.toml) states **what you want**, e.g. "FastAPI, at least version X". It also holds tool settings: pytest options, lint rules.
-- [`backend/uv.lock`](../backend/uv.lock) records **exactly what was installed**: every package, including dependencies of dependencies, pinned to an exact version and checksum.
+- [`backend/pyproject.toml`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/pyproject.toml) states **what you want**, e.g. "FastAPI, at least version X". It also holds tool settings: pytest options, lint rules.
+- [`backend/uv.lock`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/uv.lock) records **exactly what was installed**: every package, including dependencies of dependencies, pinned to an exact version and checksum.
 
-**Why a lockfile?** Without it, installing next month could pull newer versions and behave differently. With it, your machine, a teammate's machine and the Docker image all get *byte-identical* dependencies. The Docker build uses `--frozen`, which means "fail if the lock doesn't match" ([`Dockerfile:17`](../backend/Dockerfile#L17)).
+**Why a lockfile?** Without it, installing next month could pull newer versions and behave differently. With it, your machine, a teammate's machine and the Docker image all get *byte-identical* dependencies. The Docker build uses `--frozen`, which means "fail if the lock doesn't match" ([`Dockerfile:17`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/Dockerfile#L17)).
 
 ### The virtual environment
 
@@ -61,12 +61,12 @@ The frontend is TypeScript/React, which browsers can't run directly. It has to b
 | Tool | Role |
 |---|---|
 | **Node.js** | Runs JavaScript tooling on your machine (not in the browser) |
-| **npm** | Installs packages listed in [`frontend/package.json`](../frontend/package.json) and locks them in `package-lock.json` (same idea as uv.lock) |
+| **npm** | Installs packages listed in [`frontend/package.json`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/package.json) and locks them in `package-lock.json` (same idea as uv.lock) |
 | **Vite** | **Dev mode:** serves the app with instant reload, and *proxies* API calls to the backend. **Build mode:** produces optimised static files in `dist/` |
 | **TypeScript** | JavaScript plus types; catches mistakes before running (`npm run typecheck`) |
 | **oxlint** | Finds suspicious code patterns (`npm run lint`) |
 
-The **Vite proxy** is important; see [`vite.config.ts:14`](../frontend/vite.config.ts#L14) and [chapter 08](08-auth-and-security.md#why-same-origin-matters):
+The **Vite proxy** is important; see [`vite.config.ts:14`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/vite.config.ts#L14) and [chapter 08](08-auth-and-security.md#why-same-origin-matters):
 
 ```mermaid
 flowchart LR
@@ -94,8 +94,8 @@ gitGraph
 **Learning tip:** run `git log --stat` to see which files each step added, and `git show <commit>` to read one step in isolation. Reading the project commit by commit is the closest thing to watching it being built.
 
 Two Git files matter:
-- [`.gitignore`](../.gitignore) lists what must **never** be committed: `.env` (secrets), `.venv/`, `node_modules/`, test output, probe results (which contain an account ID).
-- [`.gitattributes`](../.gitattributes) forces **LF line endings**. On Windows, Git may otherwise convert files to CRLF, and a shell script with CRLF endings breaks inside a Linux container: `/bin/sh^M: not found`. This one line prevents a nasty Docker bug.
+- [`.gitignore`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/.gitignore) lists what must **never** be committed: `.env` (secrets), `.venv/`, `node_modules/`, test output, probe results (which contain an account ID).
+- [`.gitattributes`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/.gitattributes) forces **LF line endings**. On Windows, Git may otherwise convert files to CRLF, and a shell script with CRLF endings breaks inside a Linux container: `/bin/sh^M: not found`. This one line prevents a nasty Docker bug.
 
 ## Configuration: environment variables and `.env`
 
@@ -109,9 +109,9 @@ flowchart LR
     S --> APP[the app reads settings.xyz]
 ```
 
-- [`.env.example`](../.env.example) is the documented template. It's committed and contains **no real secrets**.
+- [`.env.example`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/.env.example) is the documented template. It's committed and contains **no real secrets**.
 - `.env` holds your real values. It's git-ignored.
-- [`config.py:15` `Settings`](../backend/app/core/config.py#L15) reads both, **validates** them (a port must be a number, the retry count must be 1–5…), and gives typed access. A typo or a missing value fails at startup with a clear message, not later in the middle of a request.
+- [`config.py:15` `Settings`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/core/config.py#L15) reads both, **validates** them (a port must be a number, the retry count must be 1–5…), and gives typed access. A typo or a missing value fails at startup with a clear message, not later in the middle of a request.
 
 **Priority:** real environment variables beat `.env`. Docker uses this to override the database address inside containers ([chapter 13](13-docker-and-operations.md)).
 
@@ -132,9 +132,9 @@ flowchart LR
     INIT[infra/postgres/init/01-databases.sql<br/>runs once on first start] -.-> DB
 ```
 
-- **One container, three databases:** `assistant` (development), `assistant_test` (wiped by every pytest run) and `assistant_e2e` (browser tests). They're created by [`infra/postgres/init/01-databases.sql`](../infra/postgres/init/01-databases.sql), which Postgres runs only when the volume is new.
+- **One container, three databases:** `assistant` (development), `assistant_test` (wiped by every pytest run) and `assistant_e2e` (browser tests). They're created by [`infra/postgres/init/01-databases.sql`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/infra/postgres/init/01-databases.sql), which Postgres runs only when the volume is new.
 - **Port 5433, bound to 127.0.0.1:** it avoids clashing with any Postgres already on 5432, and nobody else on the network can reach it.
-- **Why the pgvector image?** V2 (document search) needs vector similarity search. Using this image from day one means no migration later. ([`docs/decisions.md`](../docs/decisions.md) #2, #10.)
+- **Why the pgvector image?** V2 (document search) needs vector similarity search. Using this image from day one means no migration later. ([`docs/decisions.md`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/docs/decisions.md) #2, #10.)
 - **Why local instead of hosted (Supabase)?** It was planned as hosted, then switched: a hosted service needs manual account setup and pauses when idle, while a local container is one command and fully scriptable.
 
 > 💡 **Use `127.0.0.1`, not `localhost`.** On this Windows machine `localhost` tries IPv6 first and wastes 2 seconds per connection. The test suite went from 109 s to 12.6 s after this one change. See [chapter 15](15-lessons-learned.md).
@@ -148,7 +148,7 @@ flowchart LR
 | **tsc** | `npm run typecheck` | Type errors in the frontend |
 | **oxlint** | `npm run lint` | React mistakes, e.g. reading refs during render |
 
-Their rules live in [`pyproject.toml`](../backend/pyproject.toml) (the `[tool.ruff]` section).
+Their rules live in [`pyproject.toml`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/pyproject.toml) (the `[tool.ruff]` section).
 
 ## Recreating the workshop yourself (conceptually)
 

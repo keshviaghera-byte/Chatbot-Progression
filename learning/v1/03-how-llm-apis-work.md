@@ -46,13 +46,13 @@ Almost every provider uses the "chat completions" shape popularised by OpenAI. A
 
 | Field | Meaning |
 |---|---|
-| `role: system` | Instructions for the model's behaviour. The user doesn't see it. Our default support prompt is in [`config.py` `default_system_prompt`](../backend/app/core/config.py#L43). |
+| `role: system` | Instructions for the model's behaviour. The user doesn't see it. Our default support prompt is in [`config.py` `default_system_prompt`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/core/config.py#L43). |
 | `role: user` / `assistant` | The conversation so far, oldest first |
 | `temperature` | Randomness. 0 is focused and repeatable; 1 and above is creative and varied. We default to 0.3 for support answers. |
 | `max_tokens` | The **maximum length of the reply**. If it's reached, the reply is cut off and `finish_reason` is `"length"`. |
 | `stream` | `true` means "send words as you generate them" ([chapter 04](04-streaming-and-sse.md)) |
 
-Our code builds this payload in exactly one place: [`groq.py:232` `build_payload`](../backend/app/providers/groq.py#L232). It translates *our* internal request type into Groq's JSON.
+Our code builds this payload in exactly one place: [`groq.py:232` `build_payload`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/groq.py#L232). It translates *our* internal request type into Groq's JSON.
 
 ## Tokens: the unit of everything
 
@@ -78,7 +78,7 @@ After each request the provider reports **usage**: `prompt_tokens` (what you sen
 
 ## Rate limits: the real constraint
 
-Providers limit how much you can use per minute. Our measured Groq free-tier limits (in [`docs/providers.md`](../docs/providers.md)):
+Providers limit how much you can use per minute. Our measured Groq free-tier limits (in [`docs/providers.md`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/docs/providers.md)):
 
 | Limit | Value | Meaning |
 |---|---|---|
@@ -92,7 +92,7 @@ The models advertise a **131 072-token** context window, yet a single request ov
 
 Some models (gpt-oss here) "think" before answering. They emit hidden **reasoning tokens** that:
 - count against `max_tokens`: in testing, a 20-token limit produced an *empty* answer because the thinking used it all
-- arrive in the stream as separate `reasoning` fields, which we **ignore** ([`groq.py:140`](../backend/app/providers/groq.py#L140))
+- arrive in the stream as separate `reasoning` fields, which we **ignore** ([`groq.py:140`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/groq.py#L140))
 - can be reduced with `reasoning_effort: "low"`, which we only send to models marked `reasoning = true`
 
 ## Probe first, trust later
@@ -114,8 +114,8 @@ flowchart TB
     R --> TOML[providers/models.toml<br/>machine-readable allowlist]
 ```
 
-- Script: [`backend/scripts/probe_groq.py`](../backend/scripts/probe_groq.py) (read `main()` at the bottom first).
-- Results became [`docs/providers.md`](../docs/providers.md) and [`models.toml`](../backend/app/providers/models.toml).
+- Script: [`backend/scripts/probe_groq.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/scripts/probe_groq.py) (read `main()` at the bottom first).
+- Results became [`docs/providers.md`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/docs/providers.md) and [`models.toml`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/models.toml).
 
 **What the probe discovered, which no documentation told us:**
 1. A request bigger than the TPM limit returns **413 with a `retry-after` header**, but retrying can *never* succeed. So 413 must not be retried.
@@ -128,7 +128,7 @@ flowchart TB
 
 ## The model registry
 
-[`models.toml`](../backend/app/providers/models.toml) is the **allowlist**: only models listed there can be used, each with its *verified* capabilities. [`registry.py:47` `ModelRegistry`](../backend/app/providers/registry.py#L47) loads it and validates every field (via the `ModelInfo` Pydantic model at [`registry.py:19`](../backend/app/providers/registry.py#L19)). The frontend's model dropdown comes from `/api/models` ([`api/models.py:22`](../backend/app/api/models.py#L22)), so the UI can only offer what the backend permits.
+[`models.toml`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/models.toml) is the **allowlist**: only models listed there can be used, each with its *verified* capabilities. [`registry.py:47` `ModelRegistry`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/registry.py#L47) loads it and validates every field (via the `ModelInfo` Pydantic model at [`registry.py:19`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/registry.py#L19)). The frontend's model dropdown comes from `/api/models` ([`api/models.py:22`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/api/models.py#L22)), so the UI can only offer what the backend permits.
 
 ## Plain HTTP instead of an SDK
 

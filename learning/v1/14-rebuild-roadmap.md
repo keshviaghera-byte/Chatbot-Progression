@@ -36,7 +36,7 @@ flowchart TB
 - a `docker-compose.yml` with only Postgres (pgvector image, port bound to 127.0.0.1)
 - `.env.example` plus your own `.env`
 
-**Reference:** [`docker-compose.yml`](../docker-compose.yml) (the `db` service only), [`infra/postgres/init/`](../infra/postgres/init/)
+**Reference:** [`docker-compose.yml`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/docker-compose.yml) (the `db` service only), [`infra/postgres/init/`](https://github.com/keshviaghera-byte/Chatbot-Progression/tree/v1.0/infra/postgres/init/)
 
 **✅ Checkpoint:** `docker compose up -d db` reports healthy, and you can connect with `psql`.
 
@@ -51,7 +51,7 @@ flowchart TB
 
 Then try a wrong key and a huge prompt, and **write down what happens**.
 
-**Reference:** [`backend/scripts/probe_groq.py`](../backend/scripts/probe_groq.py)
+**Reference:** [`backend/scripts/probe_groq.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/scripts/probe_groq.py)
 
 **✅ Checkpoint:** you have your own `providers.md`-style notes with measured limits, and you can explain why 413 must not be retried.
 
@@ -65,9 +65,9 @@ Then try a wrong key and a huge prompt, and **write down what happens**.
 4. a fake provider with markers
 5. a model allowlist file
 
-**Reference:** [`app/providers/`](../backend/app/providers/), [`tests/unit/test_groq_provider.py`](../backend/tests/unit/test_groq_provider.py)
+**Reference:** [`app/providers/`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/), [`tests/unit/test_groq_provider.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/tests/unit/test_groq_provider.py)
 
-**✅ Checkpoint:** unit tests with respx cover 401, 413, 429 (short and long Retry-After), 503 ×3, timeout, a stream cut mid-way, and malformed JSON. A small terminal chat script works ([`scripts/chat_cli.py`](../backend/scripts/chat_cli.py) is the reference).
+**✅ Checkpoint:** unit tests with respx cover 401, 413, 429 (short and long Retry-After), 503 ×3, timeout, a stream cut mid-way, and malformed JSON. A small terminal chat script works ([`scripts/chat_cli.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/scripts/chat_cli.py) is the reference).
 
 ## Stage 3: Web server skeleton
 **Learn:** [06](06-backend-skeleton.md)
@@ -80,7 +80,7 @@ Then try a wrong key and a huge prompt, and **write down what happens**.
 - an app factory with lifespan
 - `/health/live`, `/health/ready` and `/api/models`
 
-**Reference:** [`app/main.py`](../backend/app/main.py), [`app/core/`](../backend/app/core/)
+**Reference:** [`app/main.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/main.py), [`app/core/`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/core/)
 
 **✅ Checkpoint:** every error, including 404 and 422, returns the envelope with a `request_id` that matches the `X-Request-ID` header.
 
@@ -93,7 +93,7 @@ Then try a wrong key and a huge prompt, and **write down what happens**.
 - Alembic with async `env.py`; autogenerate the first migration and **review it**: add the citext extension and the partial unique index by hand
 - `alembic check`
 
-**Reference:** [`app/db/`](../backend/app/db/), [`migrations/`](../backend/migrations/)
+**Reference:** [`app/db/`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/db/), [`migrations/`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/migrations/)
 
 **✅ Checkpoint:** `\d messages` in psql shows all the constraints; `alembic check` reports no drift; `/health/ready` checks the DB.
 
@@ -109,7 +109,7 @@ Then try a wrong key and a huge prompt, and **write down what happens**.
 - the Origin-check middleware
 - a token-bucket rate limiter on login and register
 
-**Reference:** [`app/auth/service.py`](../backend/app/auth/service.py), [`app/api/deps.py`](../backend/app/api/deps.py), [`app/core/security.py`](../backend/app/core/security.py), [`csrf.py`](../backend/app/core/csrf.py), [`ratelimit.py`](../backend/app/core/ratelimit.py)
+**Reference:** [`app/auth/service.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/auth/service.py), [`app/api/deps.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/api/deps.py), [`app/core/security.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/core/security.py), [`csrf.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/core/csrf.py), [`ratelimit.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/core/ratelimit.py)
 
 **✅ Checkpoint:** integration tests show that wrong-password and unknown-email errors look identical, logout kills a copied token, a cross-origin POST gets 403, and the 6th login attempt gets 429.
 
@@ -121,7 +121,7 @@ Then try a wrong key and a huge prompt, and **write down what happens**.
 - *every* query filters by owner
 - model settings validated against the registry
 
-**Reference:** [`app/conversations/service.py`](../backend/app/conversations/service.py), [`app/api/conversations.py`](../backend/app/api/conversations.py)
+**Reference:** [`app/conversations/service.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/conversations/service.py), [`app/api/conversations.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/api/conversations.py)
 
 **✅ Checkpoint:** an `alice`/`bob` test shows Bob gets 404 on every Alice endpoint, identical to a random id.
 
@@ -134,7 +134,7 @@ Then try a wrong key and a huge prompt, and **write down what happens**.
 
 Also define the SSE event vocabulary.
 
-**Reference:** [`app/chat/service.py`](../backend/app/chat/service.py) (`prepare_new_turn`, `generate`, `_finalise`), [`app/api/chat.py`](../backend/app/api/chat.py)
+**Reference:** [`app/chat/service.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/chat/service.py) (`prepare_new_turn`, `generate`, `_finalise`), [`app/api/chat.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/api/chat.py)
 
 **✅ Checkpoint:** `curl -N` shows `user_message → assistant_started → delta… → usage → done`, and the DB holds both messages plus an `llm_calls` row.
 
@@ -153,9 +153,9 @@ Also define the SSE event vocabulary.
 - the chat rate limit
 - auto-title
 
-**Reference:** the rest of `chat/service.py`, [`app/api/sse.py`](../backend/app/api/sse.py)
+**Reference:** the rest of `chat/service.py`, [`app/api/sse.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/api/sse.py)
 
-**✅ Checkpoint:** the integration tests in [`test_chat.py`](../backend/tests/integration/test_chat.py) pass *with your implementation*. Copy the test file into your project; it's a ready-made specification. Then kill curl mid-reply and confirm `cancelled` is saved.
+**✅ Checkpoint:** the integration tests in [`test_chat.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/tests/integration/test_chat.py) pass *with your implementation*. Copy the test file into your project; it's a ready-made specification. Then kill curl mid-reply and confirm `cancelled` is saved.
 
 ## Stage 9: Context budget
 **Learn:** [10](10-context-and-memory.md)
@@ -168,9 +168,9 @@ Also define the SSE event vocabulary.
 
 Calibrate the estimator against real usage. Optionally, background summaries.
 
-**Reference:** [`app/conversations/context.py`](../backend/app/conversations/context.py), [`tokens.py`](../backend/app/conversations/tokens.py)
+**Reference:** [`app/conversations/context.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/conversations/context.py), [`tokens.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/conversations/tokens.py)
 
-**✅ Checkpoint:** [`test_context.py`](../backend/tests/unit/test_context.py) passes; a long conversation with a budget of 300 never exceeds it.
+**✅ Checkpoint:** [`test_context.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/tests/unit/test_context.py) passes; a long conversation with a budget of 300 never exceeds it.
 
 ## Stage 10: Frontend
 **Learn:** [11](11-frontend.md)
@@ -187,7 +187,7 @@ Calibrate the estimator against real usage. Optionally, background summaries.
 9. settings panel
 10. mobile drawer
 
-**Reference:** [`frontend/src/`](../frontend/src/)
+**Reference:** [`frontend/src/`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/src/)
 
 **✅ Checkpoint:** a manual run-through: register, chat, Stop, Retry after `[fake:fail_once]`, reload, a second user is isolated, and it works on a phone-sized window.
 
@@ -199,7 +199,7 @@ Calibrate the estimator against real usage. Optionally, background summaries.
 - specs for each user journey
 - condition-based waits
 
-**Reference:** [`frontend/playwright.config.ts`](../frontend/playwright.config.ts), [`frontend/e2e/chat.spec.ts`](../frontend/e2e/chat.spec.ts)
+**Reference:** [`frontend/playwright.config.ts`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/playwright.config.ts), [`frontend/e2e/chat.spec.ts`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/e2e/chat.spec.ts)
 
 **✅ Checkpoint:** the suite passes three times in a row (proving it's not flaky).
 
@@ -213,7 +213,7 @@ Calibrate the estimator against real usage. Optionally, background summaries.
 - the doctor
 - the setup scripts, with a `--check` mode
 
-**Reference:** [`backend/Dockerfile`](../backend/Dockerfile), [`frontend/Dockerfile`](../frontend/Dockerfile), [`frontend/nginx.conf`](../frontend/nginx.conf), [`app/doctor.py`](../backend/app/doctor.py), [`scripts/`](../scripts/)
+**Reference:** [`backend/Dockerfile`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/Dockerfile), [`frontend/Dockerfile`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/Dockerfile), [`frontend/nginx.conf`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/nginx.conf), [`app/doctor.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/doctor.py), [`scripts/`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/scripts/)
 
 **✅ Checkpoint:** a fresh clone or zip with no `.env` reaches "Ready!" with one command, and replies still stream word by word through nginx.
 

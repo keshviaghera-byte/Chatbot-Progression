@@ -117,3 +117,4 @@ class AssistantInfo(BaseModel):
     customer_instructions_max_chars: int
     attachment_max_bytes: int
     attachment_wait_max_s: int
+    source_url: str
