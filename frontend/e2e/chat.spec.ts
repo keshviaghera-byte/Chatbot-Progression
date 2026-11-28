@@ -148,7 +148,10 @@ test("users cannot see each other's conversations", async ({ browser }) => {
   const alice = await browser.newPage();
   await register(alice, uniqueEmail("alice"));
   await sendMessage(alice, "Alice private question");
-  await expect(alice.getByTestId("assistant-message")).toHaveCount(1);
+  // Wait for the conversation URL itself: the typing placeholder can appear while the page is still
+  // on "/" creating the conversation, and capturing the URL then would test nothing.
+  await expect(alice).toHaveURL(/\/c\/[0-9a-f-]{36}$/);
+  await waitForReply(alice, 1);
   const aliceUrl = alice.url();
 
   const bobContext = await browser.newContext();
