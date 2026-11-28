@@ -37,4 +37,12 @@ async def ready(request: Request) -> JSONResponse:
         },
     }
     ok = all(c["ok"] for c in checks.values())
+    # V2 (§17): reported, but they don't make the app unready: chat without documents still works.
+    embedder = getattr(request.app.state, "embedder", None)
+    runner = getattr(request.app.state, "runner", None)
+    checks["embeddings"] = {"ok": embedder is not None, "model": getattr(embedder, "name", None)}
+    checks["ingestion"] = {
+        "ok": runner is not None and runner.state in ("ok", "disabled"),
+        "state": getattr(runner, "state", None),
+    }
     return JSONResponse({"status": "ok" if ok else "unavailable", "checks": checks}, 200 if ok else 503)
