@@ -27,6 +27,9 @@ MESSAGE_STATUSES = ("complete", "streaming", "partial", "failed", "cancelled")
 MEMBER_ROLES = ("admin", "customer")
 # Where a role came from: ADMIN_EMAILS (env), the CLI, an admin in the UI, or self sign-up.
 ROLE_SOURCES = ("env", "cli", "admin", "signup")
+LLM_CALL_KINDS = ("chat", "summary")
+# llm_calls.status for a request refused locally by the daily token limit (no provider call made).
+STATUS_LIMIT_REJECTED = "rejected"
 
 
 class Base(DeclarativeBase):
@@ -200,7 +203,10 @@ class LlmCall(Base):
     """Usage accounting: one row per generation attempt sequence (roadmap §6.6)."""
 
     __tablename__ = "llm_calls"
-    __table_args__ = (Index("ix_llm_calls_user_created", "user_id", "created_at"),)
+    __table_args__ = (
+        Index("ix_llm_calls_user_created", "user_id", "created_at"),
+        CheckConstraint(f"kind IN {LLM_CALL_KINDS}", name="ck_llm_calls_kind"),
+    )
 
     id: Mapped[uuid.UUID] = _uuid_pk()
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
@@ -221,4 +227,6 @@ class LlmCall(Base):
     status: Mapped[str] = mapped_column(String(16), nullable=False)
     error_code: Mapped[str | None] = mapped_column(String(64))
     request_id: Mapped[str | None] = mapped_column(String(64))
+    # V2: what the call was for (usage dashboard and daily limit, docs/v2-architecture.md §5.1).
+    kind: Mapped[str] = mapped_column(String(16), nullable=False, default="chat", server_default="chat")
     created_at: Mapped[datetime] = _created_at()
