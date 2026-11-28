@@ -14,8 +14,13 @@
 #   ./scripts/dev.sh shell              shell inside the api container
 #   ./scripts/dev.sh logs [service]     follow logs (default: api)
 #   ./scripts/dev.sh doctor [--live]    self-check of configuration, database and provider
+#   ./scripts/dev.sh create-admin EMAIL create an admin account (prompts for a password)
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Git Bash on Windows rewrites arguments that look like paths (e.g. `-w /app` becomes
+# `C:/Program Files/Git/app`). Turn that off, and give Docker a Windows-style host path.
+export MSYS_NO_PATHCONV=1
+HOST_ROOT="$(pwd -W 2>/dev/null || pwd)"
 
 DEV_FILES=(-f docker-compose.yml -f docker-compose.dev.yml)
 E2E=(-p ai-assistant-e2e -f docker-compose.e2e.yml)
@@ -37,7 +42,7 @@ case "$cmd" in
     ;;
   check)
     docker compose --profile test run --rm --build tests sh -c "ruff check . && ruff format --check ."
-    docker run --rm -v "$(pwd)/frontend:/app" -v ai-assistant-check-node-modules:/app/node_modules -w /app \
+    docker run --rm -v "$HOST_ROOT/frontend:/app" -v ai-assistant-check-node-modules:/app/node_modules -w /app \
       node:22-alpine sh -c "npm ci --no-audit --no-fund --loglevel=error && npm run typecheck && npm run lint && npm run build"
     ;;
   migrate)  docker compose exec api alembic upgrade head ;;
@@ -48,6 +53,10 @@ case "$cmd" in
   shell)    docker compose exec api sh ;;
   logs)     docker compose logs -f "${1:-api}" ;;
   doctor)   docker compose exec api python -m app.doctor "$@" ;;
-  help|-h|--help) sed -n '2,17p' "$0" ;;
-  *) echo "Unknown command: $cmd"; sed -n '2,17p' "$0"; exit 2 ;;
+  create-admin)
+    [ $# -ge 1 ] || { echo "usage: $0 create-admin <email>"; exit 2; }
+    docker compose exec api python -m app.cli create-admin --email "$1"
+    ;;
+  help|-h|--help) sed -n '2,18p' "$0" ;;
+  *) echo "Unknown command: $cmd"; sed -n '2,18p' "$0"; exit 2 ;;
 esac
