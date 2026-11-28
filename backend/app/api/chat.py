@@ -59,7 +59,9 @@ async def send_message(
     request.app.state.chat_limiter.check(
         f"chat:{user.id}", "You are sending messages too quickly. Please wait."
     )
-    turn = await chat.prepare_new_turn(db, user.id, conversation_id, body.client_message_id, body.content)
+    turn = await chat.prepare_new_turn(
+        db, user.id, conversation_id, body.client_message_id, body.content, limit_exempt=user.is_admin
+    )
     await db.close()  # return the connection to the pool; generation uses its own short sessions
     return SSEResponse(chat.generate(turn), registry=generations, owner=user.id)
 
@@ -84,6 +86,6 @@ async def retry_message(
     request.app.state.chat_limiter.check(
         f"chat:{user.id}", "You are sending messages too quickly. Please wait."
     )
-    turn = await chat.prepare_retry(db, user.id, conversation_id, message_id)
+    turn = await chat.prepare_retry(db, user.id, conversation_id, message_id, limit_exempt=user.is_admin)
     await db.close()
     return SSEResponse(chat.generate(turn), registry=generations, owner=user.id)

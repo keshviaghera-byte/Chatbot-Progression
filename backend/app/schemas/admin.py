@@ -73,6 +73,41 @@ class AuditList(BaseModel):
     next_cursor: str | None
 
 
+class UsageMetrics(BaseModel):
+    requests: int
+    input_tokens: int
+    output_tokens: int
+    total_tokens: int
+    errors: int
+    cancelled: int
+    limit_hits: int
+    avg_latency_ms: int | None
+    p95_latency_ms: int | None
+    avg_ttft_ms: int | None
+
+
+class UsageRow(UsageMetrics):
+    key: str
+    label: str | None
+
+
+class UsageTotals(UsageMetrics):
+    errors_by_code: dict[str, int]
+
+
+class UsageReport(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    from_: str = Field(alias="from")
+    to: str
+    timezone: str
+    group_by: Literal["day", "model", "user"]
+    totals: UsageTotals
+    rows: list[UsageRow]
+    daily_limit: dict[str, Any]
+    free_tier: dict[str, Any]
+
+
 class AssistantInfo(BaseModel):
     """The public subset of the settings, for every signed-in user (§5.4)."""
 

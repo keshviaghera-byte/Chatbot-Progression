@@ -28,6 +28,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.admin import usage
 from app.admin.runtime import RuntimeSettings
 from app.conversations import service as conversations
 from app.conversations.context import build_context, compute_budget
@@ -122,6 +123,8 @@ class ChatService:
         conversation_id: uuid.UUID,
         client_message_id: uuid.UUID,
         content: str,
+        *,
+        limit_exempt: bool = False,
     ) -> Turn:
         text = content.strip()
         if not text:
@@ -139,6 +142,7 @@ class ChatService:
 
         history = await self._history(db, conversation_id)
         model, request, built = self._build_request(conversation, history, text)
+        await self._check_daily_limit(db, user_id, conversation_id, request, built, limit_exempt)
 
         next_seq = (history[-1].seq if history else 0) + 1
         user_msg = Message(
@@ -188,6 +192,8 @@ class ChatService:
         user_id: uuid.UUID,
         conversation_id: uuid.UUID,
         assistant_message_id: uuid.UUID,
+        *,
+        limit_exempt: bool = False,
     ) -> Turn:
         conversation = await conversations.get_owned(db, user_id, conversation_id, for_update=True)
         await self._reject_in_progress(db, conversation_id)
@@ -209,6 +215,7 @@ class ChatService:
 
         prior = [m for m in history if m.seq < question.seq]
         _, request, built = self._build_request(conversation, prior, question.content)
+        await self._check_daily_limit(db, user_id, conversation_id, request, built, limit_exempt)
 
         target.status = "streaming"
         target.content = ""
@@ -415,6 +422,7 @@ class ChatService:
                         latency_ms=_ms_since(start),
                         attempts=result.attempts,
                         status="summary",
+                        kind="summary",
                     )
                 )
                 await db.commit()
@@ -470,6 +478,27 @@ class ChatService:
             reasoning_effort=model.reasoning_effort if model.reasoning else None,
         )
         return model, request, built
+
+    async def _check_daily_limit(
+        self,
+        db: AsyncSession,
+        user_id: uuid.UUID,
+        conversation_id: uuid.UUID,
+        request: ChatRequest,
+        built: Any,
+        exempt: bool,
+    ) -> None:
+        """Daily token limit (docs/v2-architecture.md §10.1 step 7): before anything is saved or sent."""
+        await usage.check_daily_limit(
+            db,
+            self.runtime,
+            user_id=user_id,
+            exempt=exempt,
+            estimated_request_tokens=built.estimated_tokens + request.max_tokens,
+            conversation_id=conversation_id,
+            model=request.model,
+            provider=self.provider.name,
+        )
 
     async def _history(self, db: AsyncSession, conversation_id: uuid.UUID) -> list[Message]:
         return list(
@@ -663,9 +692,16 @@ def _ms_since(start: float) -> int:
 
 def _log_rate_limit(headers: dict[str, str]) -> None:
     if headers:
-        log.info(
-            "provider.rate_limit",
-            remaining_tokens=headers.get("x-ratelimit-remaining-tokens"),
-            remaining_requests=headers.get("x-ratelimit-remaining-requests"),
-            reset_tokens=headers.get("x-ratelimit-reset-tokens"),
-        )
+        snapshot = {
+            "remaining_tokens": headers.get("x-ratelimit-remaining-tokens"),
+            "remaining_requests": headers.get("x-ratelimit-remaining-requests"),
+            "reset_tokens": headers.get("x-ratelimit-reset-tokens"),
+            "limit_tokens": headers.get("x-ratelimit-limit-tokens"),
+        }
+        log.info("provider.rate_limit", **{k: v for k, v in snapshot.items() if k != "limit_tokens"})
+        # The usage dashboard shows the last values seen (single process; docs/v2-architecture.md §11.6).
+        LAST_RATE_LIMIT.clear()
+        LAST_RATE_LIMIT.update(snapshot, seen_at=datetime.now(UTC).isoformat())
+
+
+LAST_RATE_LIMIT: dict[str, str | None] = {}
