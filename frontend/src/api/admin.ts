@@ -6,6 +6,7 @@ import type {
   KnowledgeDocument,
   KnowledgeGap,
   PageText,
+  EmbeddingStatus,
   RuntimeSettings,
   SearchResult,
   SettingsResponse,
@@ -38,6 +39,10 @@ export const adminApi = {
     request<SettingsResponse>("POST", "/api/admin/settings/preview", { version, settings }),
   saveSettings: (version: number, settings: RuntimeSettings) =>
     request<SettingsResponse>("PUT", "/api/admin/settings", { version, settings }),
+  embeddingStatus: () => request<EmbeddingStatus>("GET", "/api/admin/settings/embedding-model"),
+  startSwitch: (model: string) => request<EmbeddingStatus>("POST", "/api/admin/settings/embedding-model", { model }),
+  cancelSwitch: () => request<EmbeddingStatus>("POST", "/api/admin/settings/embedding-model/cancel"),
+  retrySwitch: () => request<EmbeddingStatus>("POST", "/api/admin/settings/embedding-model/retry"),
   users: (p: { query?: string; cursor?: string } = {}) =>
     request<{ items: AdminUser[]; next_cursor: string | null }>("GET", `/api/admin/users${qs(p)}`),
   updateUser: (id: string, body: { role?: "admin" | "customer"; disabled?: boolean }) =>

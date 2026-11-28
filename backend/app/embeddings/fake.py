@@ -26,8 +26,12 @@ def _bucket(word: str) -> tuple[int, float]:
 
 
 class FakeEmbedder:
-    name = "fake-hash-384"
+    DEFAULT_NAME = "fake-hash-384"
     dim = EMBEDDING_DIM
+
+    def __init__(self, name: str = DEFAULT_NAME) -> None:
+        # Tests switch between fake "models" by name (§8.4); the vectors are the same for every name.
+        self.name = name
 
     def _vector(self, text: str) -> list[float]:
         vec = [0.0] * self.dim

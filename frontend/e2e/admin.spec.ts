@@ -78,6 +78,14 @@ test("admin changes settings: live budget check, save, conflict-free reload, aud
   await page.goto("/admin/audit");
   await expect(page.getByTestId("audit-list")).toContainText("settings.update");
   await expect(page.getByTestId("audit-list")).toContainText("business_name");
+
+  // Embeddings tab: the real bundled model is active; only one is bundled, so no switch is offered.
+  await page.goto("/admin/settings");
+  await page.getByRole("tab", { name: "Embeddings" }).click();
+  const tab = page.getByTestId("embeddings-tab");
+  await expect(tab).toContainText("BAAI/bge-small-en-v1.5");
+  await expect(tab).toContainText("No other embedding model is bundled");
+  await expect(page.getByRole("button", { name: "Save settings" })).toBeHidden();
 });
 
 test("admin sees users and usage; customers can't open the admin area", async ({ page, browser }) => {

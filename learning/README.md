@@ -45,6 +45,7 @@ The diagrams are written in **Mermaid**, a text format that renders as pictures.
 | 13 | [Docker and operations](13-docker-and-operations.md) | Images, compose, nginx, health checks, the self-check, setup scripts, sharing |
 | 14 | [Rebuild roadmap](14-rebuild-roadmap.md) | A step-by-step plan to rebuild it yourself, with checkpoints and exercises |
 | 15 | [Lessons learned](15-lessons-learned.md) | Real problems hit while building it, and how each was diagnosed |
+| 16 | [Documents and RAG (V2)](16-documents-and-rag.md) | Embeddings, ingestion, vector search, the evidence prompt, verified citations, the safe model switch, with a worked example |
 | — | [Glossary](glossary.md) | Every term used in this guide, in one place |
 
 ## Suggested reading order
@@ -65,6 +66,7 @@ flowchart LR
     L --> M[13 Docker]
     M --> N[14 Rebuild it]
     N --> O[15 Lessons]
+    O --> P[16 Documents & RAG]
 ```
 
 - **New to web development?** Read in order. Each chapter assumes only the ones before it.

@@ -2,7 +2,11 @@
 
 A customer-support chatbot that grows over several versions: chat → document Q&A (RAG) → evaluation → tools → memory → production readiness. See `docs/ROADMAP.md`.
 
-**Status: V1 complete** (all 14 acceptance criteria pass, `docs/v1-acceptance.md`). **V2 (documents and RAG) in progress** (`docs/v2-architecture.md`).
+**Status: V2 complete**: documents and RAG (`docs/v2-acceptance.md`; design in `docs/v2-architecture.md`). V1 acceptance: `docs/v1-acceptance.md`.
+- **Company knowledge base (admins):** upload PDF, TXT or Markdown; see processing status, the extracted text and chunks; enable, replace, re-index or delete. A search playground shows what the bot would use.
+- **Customer files:** attach a PDF or text file to a chat and ask about it. Files are private to their owner and chat, and deleted with the chat.
+- **Answers with sources:** numbered citation chips open the exact excerpt used (drawer on desktop, bottom sheet on mobile). When the documents don't answer, the bot says so, gives the support contact and, if allowed, adds a clearly labelled general answer.
+- **Admin area:** runtime settings (token budget with a live check, models, retrieval, access, embedding-model switch), users and roles, usage per day/user/model, unanswered-question log, audit log.
 - **Chat:** streaming replies, saved conversations, Stop and Retry, per-conversation model settings.
 - **Accounts:** login, with each user seeing only their own conversations.
 - **Robustness:** bounded retries, context budgeting with optional summarising, and usage/latency accounting.
@@ -26,7 +30,7 @@ The script:
 
 Then open **http://localhost:8080** and create an account.
 
-**Admin account (V2):** put your email in `ADMIN_EMAILS` in `.env`, run `.\scripts\dev.ps1 up`, then create the account with `.\scripts\dev.ps1 create-admin you@example.com`. It asks for a password. Public sign-up refuses emails listed in `ADMIN_EMAILS`, so nobody else can claim them. The admin API is under `/api/admin/*`; the admin pages arrive in a later V2 step.
+**Admin account (V2):** put your email in `ADMIN_EMAILS` in `.env`, run `.\scripts\dev.ps1 up`, then create the account with `.\scripts\dev.ps1 create-admin you@example.com`. It asks for a password. Public sign-up refuses emails listed in `ADMIN_EMAILS`, so nobody else can claim them. Sign in and open **Admin** in the sidebar: upload your company documents, then set the business name, support contact and instructions under Settings. The self-check fails until at least one admin exists.
 
 | | |
 |---|---|
@@ -40,7 +44,9 @@ The containers restart automatically whenever Docker runs. Sharing on your netwo
 ```
 browser ──► web (nginx :8080) ──/api──► api (FastAPI :8000) ──► Groq REST API
              serves the React app        │
-                                          └──► db (PostgreSQL 16 + pgvector)
+                                          ├──► db (PostgreSQL 16 + pgvector: data, chunks, vectors)
+                                          └──► uploads volume (stored files; extraction in a sandboxed subprocess,
+                                               embeddings with the bundled bge-small model, all in-process)
 ```
 
 ## Development (everything in Docker)
@@ -70,8 +76,9 @@ Developer tools use the dev image:
 The fake provider (`PROVIDER=fake`) echoes your message. Putting a marker in a message simulates provider behaviour:
 - failures: `[fake:rate_limit]`, `[fake:unavailable]`, `[fake:timeout]`, `[fake:cut]`, `[fake:fail_once]`
 - other behaviour: `[fake:slow]`, `[fake:length]`
+- V2 answers: `[fake:cite]` (cites source 1), `[fake:cite_all]`, `[fake:bad_cite]` (an invented number, removed by the check), `[fake:general]` (a labelled general answer)
 
-See `app/providers/fake.py` for the full list.
+See `app/providers/fake.py` for the full list. Tests also use a fake embedder (`EMBEDDER=fake`); the e2e stack runs the real bge model.
 
 ## Configuration
 All settings live in `.env`, and `.env.example` documents every variable. The most important ones:
@@ -84,7 +91,14 @@ All settings live in `.env`, and `.env.example` documents every variable. The mo
 | `DEFAULT_SYSTEM_PROMPT` | built-in support prompt | Used for new conversations |
 | `CONTEXT_BUDGET_TOKENS` | `3000` | Input-token budget per request (Groq free tier: 8000 tokens/min) |
 | `CONTEXT_SUMMARIZATION` | `false` | Summarise trimmed history in the background (extra LLM call) |
+| `ADMIN_EMAILS` | — | First admins (created with `create-admin`; sign-up refuses them) |
+| `KB_MAX_FILE_MB` · `ATT_MAX_FILE_MB` | `25` · `10` | Upload limits for company documents and customer files |
+| `ATTACHMENT_WAIT_MAX_S` | `120` | How long a message waits for a file that is still processing |
+| `EMBEDDING_MODEL` · `EMBEDDING_MODELS_BUNDLED` | `BAAI/bge-small-en-v1.5` | Embedding model, and the models baked into the image (switchable in Admin → Settings) |
+| `UPLOADS_MIN_FREE_MB` | `2048` | Uploads are refused below this free space |
 | `WEB_PORT` | `8080` | Port of the web UI (Docker) |
+
+Most behaviour (business name, instructions, support contact, models, token budget, retrieval threshold, sign-up, daily token limit) is set in **Admin → Settings** at runtime; `.env` only seeds the first values.
 | `COOKIE_SECURE` | `false` | Set `true` when serving over HTTPS |
 
 ## API overview
@@ -105,8 +119,18 @@ Interactive docs: http://localhost:8000/docs (local dev). Every error uses `{"er
 | GET · PATCH | `/api/admin/users` · `/api/admin/users/{id}` | **Admin.** List and search · `role`, `disabled` |
 | GET | `/api/admin/audit` | **Admin.** Read-only audit log |
 | GET | `/api/admin/usage?from=&to=&group_by=day\|model\|user` | **Admin.** Tokens, requests, errors, latency (P95), daily-limit hits; numbers only |
+| POST | `/api/admin/settings/preview` | **Admin.** Validate a settings draft and compute its budget, without saving |
+| GET/POST | `/api/admin/settings/embedding-model` (+ `/cancel`, `/retry`) | **Admin.** Status and the safe embedding-model switch |
+| GET/POST · GET/PATCH/DELETE | `/api/admin/documents` · `/api/admin/documents/{id}` | **Admin.** Knowledge base: upload (multipart), list, edit, enable, delete |
+| POST | `/api/admin/documents/{id}/replace` · `/reindex` · `/api/admin/documents/reindex-outdated` | **Admin.** Replace atomically, re-index |
+| GET | `/api/admin/documents/{id}/pages` · `/chunks` · `/file` | **Admin.** Extracted-text preview; download (always as an attachment) |
+| POST | `/api/admin/search` | **Admin.** Search playground (no AI call) |
+| GET · PATCH/DELETE | `/api/admin/knowledge-gaps` · `/api/admin/knowledge-gaps/{id}` | **Admin.** Unanswered questions (masked, anonymous) |
+| GET/POST | `/api/conversations/{id}/attachments` | Customer files of a chat (multipart upload) |
+| DELETE · POST | `/api/conversations/{id}/attachments/{doc}` · `…/retry` | Remove a file (permanent) · process a failed file again |
+| GET | `/api/attachments` | "My files": every file of the caller, with its chat |
 
-SSE events: `user_message` → `assistant_started` → `delta`* → `usage` → `done`. On failure the stream ends with `error {code, message, retryable, retry_after, status}`.
+SSE events: `user_message` → `assistant_started` → `delta`* → `citations` → `usage` → `done`. On failure the stream ends with `error {code, message, retryable, retry_after, status}`. Messages in the history carry their `citations` (with a status: available, document_updated, document_removed, file_deleted).
 
 ## License
 GNU Affero General Public License v3.0 (`LICENSE`). V2 reads PDFs with PyMuPDF, which is AGPL-licensed. If you offer this app to other people over a network, you must make its source code available to them (see `docs/sharing.md`).
@@ -114,7 +138,11 @@ GNU Affero General Public License v3.0 (`LICENSE`). V2 reads PDFs with PyMuPDF, 
 ## Documentation
 - `docs/ROADMAP.md`: the product roadmap (V1–V6)
 - `docs/v1-architecture.md`: V1 design
-- `docs/v2-architecture.md`: V2 design (documents and RAG, in progress) · `docs/v2-preflight.md`: verified assumptions
+- `docs/v2-architecture.md`: V2 design (documents and RAG) · `docs/v2-preflight.md`: verified assumptions
+- `docs/v2-acceptance.md`: V2 acceptance review and known limitations
+- `docs/embeddings.md`: embedding benchmark and retrieval calibration · `docs/v2-live-checks.md`: real-Groq RAG checks
+- `docs/test-matrix.md`: every V1 and V2 test scenario mapped to its tests
+- `learning/`: a guide to how it all works (chapter 16 covers RAG)
 - `docs/decisions.md`: decision log with reasons
 - `docs/providers.md`: verified Groq capabilities and limits
 - `docs/v1-acceptance.md`: acceptance review and known limitations

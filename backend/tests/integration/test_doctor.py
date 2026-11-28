@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+import pytest
 from sqlalchemy.engine import make_url
 
+from app import cli
 from app.core.config import Settings
 from app.doctor import check_config, run
 from tests.integration.conftest import TEST_DB_URL
@@ -11,14 +15,6 @@ from tests.integration.conftest import TEST_DB_URL
 
 def _by_name(checks):
     return {c.name: c for c in checks}
-
-
-async def test_healthy_setup_passes(migrated_db: str) -> None:
-    checks = _by_name(await run(settings=Settings(_env_file=None, provider="fake", database_url=migrated_db)))
-    assert checks["db.connection"].status == "ok"
-    assert checks["db.extensions"].status == "ok"
-    assert checks["db.migrations"].status == "ok"
-    assert not any(c.status == "fail" for c in checks.values())
 
 
 def test_missing_groq_key_fails_and_fake_provider_warns() -> None:
@@ -51,3 +47,47 @@ async def test_unreachable_database_fails_fast(migrated_db: str) -> None:
         )
     )
     assert checks["db.connection"].status == "fail" and "running" in checks["db.connection"].detail
+
+
+# ------------------------------------------------------------------ V2 checks (§17)
+
+
+def _v2_settings(db_url: str, storage: Path, **extra: object) -> Settings:
+    return Settings(
+        _env_file=None,
+        provider="fake",
+        embedder="fake",
+        database_url=db_url,
+        storage_dir=str(storage),
+        uploads_min_free_mb=0,
+        **extra,
+    )
+
+
+async def test_healthy_setup_passes(
+    migrated_db: str, make_app, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # make_app (unused) empties the tables first; then an admin is created the operator's way.
+    settings = _v2_settings(migrated_db, tmp_path)
+    monkeypatch.setattr(cli, "_read_password", lambda _stdin: "doctor-pass-1")
+    await cli.create_admin(settings, "owner@example.com", password_stdin=True)
+    checks = _by_name(await run(settings=settings))
+    assert checks["db.connection"].status == "ok"
+    assert checks["db.migrations"].status == "ok"
+    for name in ("v2.pgvector", "v2.hnsw_index", "v2.admins", "v2.storage", "v2.embedder", "v2.documents"):
+        assert checks[name].status == "ok", (name, checks[name].detail)
+    assert "384 dimensions" in checks["v2.embedder"].detail
+    assert not any(c.status == "fail" for c in checks.values())
+
+
+async def test_v2_problems_are_reported(
+    migrated_db: str, make_app, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("WEB_CONCURRENCY", "2")
+    settings = _v2_settings(migrated_db, tmp_path, admin_emails="boss@example.com")
+    checks = _by_name(await run(settings=settings))
+    assert checks["v2.admins"].status == "fail" and "create-admin" in checks["v2.admins"].detail
+    assert (
+        checks["v2.admin_emails"].status == "warn" and "boss@example.com" in checks["v2.admin_emails"].detail
+    )
+    assert checks["v2.single_process"].status == "fail"

@@ -156,6 +156,9 @@ export type RuntimeSettings = {
   daily_token_limit_per_user: number;
   usage_day_timezone: string;
   knowledge_gap_log_enabled: boolean;
+  // Server-owned (changed only by the embedding-model switch, §8.4).
+  embedding_model_active: string | null;
+  embedding_model_target: string | null;
 };
 
 export type BudgetPreview = {
@@ -255,4 +258,12 @@ export type AssistantInfo = {
   customer_instructions_max_chars: number;
   attachment_max_bytes: number;
   attachment_wait_max_s: number;
+};
+
+export type EmbeddingStatus = {
+  active: string | null;
+  target: string | null;
+  bundled: string[];
+  target_loaded: boolean;
+  progress: { total: number; done: number; failed: number; retrying: number } | null;
 };

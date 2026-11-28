@@ -72,6 +72,11 @@ class RuntimeSettings(BaseModel):
     usage_day_timezone: str = "UTC"
     knowledge_gap_log_enabled: bool = True
 
+    # Embedding model (§8.4). Server-owned: changed only through the switch endpoints, never by a
+    # settings save. None = the EMBEDDING_MODEL from .env (before the first switch).
+    embedding_model_active: str | None = Field(default=None, max_length=200)
+    embedding_model_target: str | None = Field(default=None, max_length=200)
+
     @field_validator("usage_day_timezone")
     @classmethod
     def _valid_timezone(cls, v: str) -> str:
