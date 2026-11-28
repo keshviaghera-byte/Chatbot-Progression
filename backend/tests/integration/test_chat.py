@@ -100,11 +100,16 @@ async def test_follow_up_includes_history_and_system_prompt(alice: httpx.AsyncCl
     await send(alice, cid, "first question")
     await send(alice, cid, "second question")
     sent = app.state.provider.requests[-1]
-    assert [(m.role, m.content.split(":")[0]) for m in sent.messages] == [
-        ("system", "You are Acme support."),
-        ("user", "first question"),
-        ("assistant", "(fake reply) You said"),
-        ("user", "second question"),
+    # V2 (§10.2): system message (business + customer preferences + platform rules), evidence, history.
+    assert [m.role for m in sent.messages] == ["system", "system", "user", "assistant", "user"]
+    system1, evidence = sent.messages[0].content, sent.messages[1].content
+    assert "Customer preferences" in system1 and "You are Acme support." in system1
+    assert system1.rstrip().splitlines()[-1].startswith("8.")  # platform rules come last
+    assert "<company_knowledge>" in evidence
+    assert [m.content.split(":")[0] for m in sent.messages[2:]] == [
+        "first question",
+        "(fake reply) You said",
+        "second question",
     ]
     assert sent.temperature == 0.3 and sent.max_tokens == 800
 
@@ -320,16 +325,16 @@ async def test_conversations_stay_separate(alice: httpx.AsyncClient, app: FastAP
 
 
 async def test_history_near_budget_is_trimmed(make_app: Callable[..., Awaitable[FastAPI]]) -> None:
-    app = await make_app(context_budget_tokens=300)
+    app = await make_app(context_budget_tokens=1000)
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as c:
         await c.post("/api/auth/register", json={"email": "t@example.com", "password": "password-123"})
         cid = await new_conversation(c)
         for i in range(6):
-            await send(c, cid, f"message {i} " + "padding " * 20)
+            await send(c, cid, f"message {i} " + "padding " * 40)
         sent = app.state.provider.requests[-1]
     assert sent.messages[-1].content.startswith("message 5")
     assert all(not m.content.startswith("message 0") for m in sent.messages)  # oldest trimmed
-    assert sum(len(m.content) // 4 + 7 for m in sent.messages) <= 300
+    assert sum(len(m.content) // 4 + 7 for m in sent.messages) <= 1000
 
 
 async def test_chat_is_rate_limited_per_user(make_app: Callable[..., Awaitable[FastAPI]]) -> None:
@@ -438,12 +443,12 @@ async def test_dropped_history_is_summarised_in_background_and_reused(
     from app.chat.service import BACKGROUND_TASKS
     from app.conversations.context import SUMMARY_PREFIX
 
-    app = await make_app(context_summarization=True, context_budget_tokens=400, summary_min_new_messages=2)
+    app = await make_app(context_summarization=True, context_budget_tokens=1100, summary_min_new_messages=2)
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as c:
         await c.post("/api/auth/register", json={"email": "s@example.com", "password": "password-123"})
         cid = await new_conversation(c, system_prompt=None)
         for i in range(6):
-            await send(c, cid, f"fact {i}: my order number is 10{i} " + "detail " * 25)
+            await send(c, cid, f"fact {i}: my order number is 10{i} " + "detail " * 60)
             if BACKGROUND_TASKS:
                 await asyncio.gather(*BACKGROUND_TASKS)
 
@@ -464,8 +469,9 @@ async def test_dropped_history_is_summarised_in_background_and_reused(
             if r.messages[-1].content == "what do you remember?"
         )
         summary_msgs = [m for m in sent.messages if m.content.startswith(SUMMARY_PREFIX)]
-        assert len(summary_msgs) == 1 and sent.messages[0] == summary_msgs[0]
-        assert sum(len(m.content) // 4 + 7 for m in sent.messages) <= 400  # still within budget
+        # V2 order: system message, then the summary, then the evidence block, then history.
+        assert len(summary_msgs) == 1 and sent.messages[1] == summary_msgs[0]
+        assert sum(len(m.content) // 4 + 7 for m in sent.messages) <= 1100  # still within budget
 
 
 async def test_summarisation_is_off_by_default(alice: httpx.AsyncClient, app: FastAPI) -> None:

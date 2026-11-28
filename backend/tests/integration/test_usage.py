@@ -61,8 +61,8 @@ async def test_no_limit_by_default(alice: httpx.AsyncClient) -> None:
 async def test_request_over_the_daily_limit_is_refused_before_anything_is_saved(
     app: FastAPI, admin: httpx.AsyncClient, alice: httpx.AsyncClient
 ) -> None:
-    # One request is about 130 tokens of input plus 800 max reply tokens.
-    await update_settings(admin, daily_token_limit_per_user=1000)
+    # One request is about 450 tokens of input (system message, evidence note) plus 800 max reply tokens.
+    await update_settings(admin, daily_token_limit_per_user=1500)
     cid = await new_chat(alice)
     assert (await send(alice, cid, "first question")).status_code == 200
 
@@ -79,7 +79,7 @@ async def test_request_over_the_daily_limit_is_refused_before_anything_is_saved(
 
 
 async def test_admins_are_exempt(admin: httpx.AsyncClient) -> None:
-    await update_settings(admin, daily_token_limit_per_user=1000)
+    await update_settings(admin, daily_token_limit_per_user=1500)
     cid = await new_chat(admin)
     for i in range(3):
         assert (await send(admin, cid, f"admin question {i}")).status_code == 200
@@ -112,7 +112,7 @@ async def test_summary_calls_and_interrupted_replies_count_toward_the_limit(
 async def test_failed_requests_without_output_are_not_charged(
     admin: httpx.AsyncClient, alice: httpx.AsyncClient
 ) -> None:
-    await update_settings(admin, daily_token_limit_per_user=1000)
+    await update_settings(admin, daily_token_limit_per_user=1500)
     cid = await new_chat(alice)
     for _ in range(3):  # each fails before any output: no tokens counted
         assert (await send(alice, cid, "[fake:unavailable] hi")).status_code == 200

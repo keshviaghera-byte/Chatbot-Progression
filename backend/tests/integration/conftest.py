@@ -69,6 +69,8 @@ def test_settings(**overrides: object) -> Settings:
         "chat_rate_per_minute": 1000,
         "embedder": "fake",
         "ingest_enabled": False,
+        # The fake embedder scores differently from bge (G31): its own threshold.
+        "retrieval_min_score": 0.15,
     }
     return Settings(**{**base, **overrides})
 
