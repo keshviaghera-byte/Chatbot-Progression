@@ -48,8 +48,24 @@ class ConversationOut(BaseModel):
     updated_at: datetime
 
 
+class CitationOut(BaseModel):
+    """A cited source as the customer sees it (§10.5, O7/O16). Never scores or document IDs."""
+
+    label: str
+    kind: str
+    title: str
+    page_start: int | None
+    page_end: int | None
+    heading: str | None
+    excerpt: str | None
+    # available | document_updated | document_removed | file_deleted
+    status: str
+
+
 class MessageOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
+
+    citations: list[CitationOut] = []
 
     id: uuid.UUID
     seq: int

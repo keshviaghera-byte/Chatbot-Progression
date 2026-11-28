@@ -13,6 +13,9 @@ by putting a marker anywhere in the last user message:
     [fake:slow]         -> streams with a longer per-chunk delay (for cancel tests)
     [fake:fail_once]    -> ProviderUnavailable the first time a given message is seen, then succeeds
     [fake:length]       -> completes with finish_reason "length" (reply cut off by max_tokens)
+    [fake:cite]         -> appends " [S1]" (V2)       [fake:cite_all] -> cites every source sent
+    [fake:bad_cite]     -> appends " [S9]" (a label that was never sent)
+    [fake:general]      -> answers with the "not found" + general-information form
 
 Tests can also queue one-shot failures: `provider.fail_next.append(ProviderUnavailable(...))`.
 """
@@ -72,8 +75,25 @@ class FakeProvider:
         return next((m.content for m in reversed(request.messages) if m.role == "user"), "")
 
     def _reply(self, request: ChatRequest) -> str:
-        text = _MARKER.sub("", self._last_user(request)).strip()
-        return f"(fake reply) You said: {text}" if text else "(fake reply) Hello!"
+        last = self._last_user(request)
+        markers = set(_MARKER.findall(last))
+        text = _MARKER.sub("", last).strip()
+        reply = f"(fake reply) You said: {text}" if text else "(fake reply) Hello!"
+        # V2 markers for citation tests (docs/v2-architecture.md §19).
+        if "general" in markers:
+            reply = (
+                "I couldn't find this in our documents.\nNot from our documents: some general information."
+            )
+        if "cite" in markers:
+            reply += " [S1]"
+        if "cite_all" in markers:
+            labels = sorted(
+                set(re.findall(r'label="(S\d+)"', "\n".join(m.content for m in request.messages)))
+            )
+            reply += " " + "".join(f"[{lb}]" for lb in labels)
+        if "bad_cite" in markers:
+            reply += " [S9]"
+        return reply
 
     def _usage(self, request: ChatRequest, reply: str) -> Usage:
         prompt = sum(len(m.content) for m in request.messages) // 4 + 4 * len(request.messages)

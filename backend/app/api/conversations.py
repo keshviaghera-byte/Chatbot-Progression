@@ -6,10 +6,18 @@ import uuid
 
 import structlog
 from fastapi import APIRouter, Request, status
+from sqlalchemy import select
 
 from app.api.deps import CurrentUser, DbSession, Registry, Runtime
 from app.conversations import service
-from app.schemas.conversations import ConversationCreate, ConversationOut, ConversationUpdate, MessageOut
+from app.db.models import MessageSource
+from app.schemas.conversations import (
+    CitationOut,
+    ConversationCreate,
+    ConversationOut,
+    ConversationUpdate,
+    MessageOut,
+)
 
 router = APIRouter(prefix="/api/conversations", tags=["conversations"])
 
@@ -32,7 +40,7 @@ async def create_conversation(
     runtime: Runtime,
 ) -> ConversationOut:
     conversation = await service.create(
-        db, registry, user.id, body, runtime.instructions, runtime=runtime, is_admin=user.is_admin
+        db, registry, user.id, body, None, runtime=runtime, is_admin=user.is_admin
     )
     _bind(conversation.id)
     return ConversationOut.model_validate(conversation)
@@ -71,4 +79,43 @@ async def delete_conversation(
 @router.get("/{conversation_id}/messages", response_model=list[MessageOut])
 async def list_messages(conversation_id: uuid.UUID, user: CurrentUser, db: DbSession) -> list[MessageOut]:
     _bind(conversation_id)
-    return [MessageOut.model_validate(m) for m in await service.list_messages(db, user.id, conversation_id)]
+    messages = await service.list_messages(db, user.id, conversation_id)
+    by_message = await _citations_for(db, [m.id for m in messages if m.role == "assistant"])
+    out = []
+    for m in messages:
+        item = MessageOut.model_validate(m)
+        item.citations = by_message.get(m.id, [])
+        out.append(item)
+    return out
+
+
+def _citation_status(src: MessageSource) -> str:
+    if src.document_id is None:
+        return "file_deleted" if src.kind == "attachment" else "document_removed"
+    if src.kind == "knowledge_base" and src.chunk_id is None:
+        return "document_updated"  # re-indexed or replaced since: the excerpt is what the answer used
+    return "available"
+
+
+async def _citations_for(db, message_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[CitationOut]]:
+    """Cited sources only, loaded in one query for the whole history (§10.6)."""
+    if not message_ids:
+        return {}
+    rows = await db.scalars(
+        select(MessageSource).where(MessageSource.message_id.in_(message_ids), MessageSource.cited.is_(True))
+    )
+    out: dict[uuid.UUID, list[CitationOut]] = {}
+    for src in sorted(rows, key=lambda s: int(s.label[1:])):
+        out.setdefault(src.message_id, []).append(
+            CitationOut(
+                label=src.label,
+                kind=src.kind,
+                title=src.document_title,
+                page_start=src.page_start,
+                page_end=src.page_end,
+                heading=src.heading,
+                excerpt=src.excerpt,
+                status=_citation_status(src),
+            )
+        )
+    return out

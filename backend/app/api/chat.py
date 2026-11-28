@@ -35,6 +35,7 @@ def _service(
         provider=provider,
         sessionmaker=request.app.state.db.sessionmaker,
         runtime=runtime,
+        embedder=request.app.state.embedder,
     )
 
 
