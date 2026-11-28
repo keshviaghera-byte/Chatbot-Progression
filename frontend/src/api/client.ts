@@ -31,7 +31,7 @@ export async function toApiError(resp: Response): Promise<ApiError> {
   return new ApiError(resp.status, body, retryAfter);
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let resp: Response;
   try {
     resp = await fetch(path, {

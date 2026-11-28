@@ -21,6 +21,7 @@ from tests.integration.conftest import make_admin, signup
 from tests.integration.conftest import test_settings as settings_for_test
 
 ADMIN_ROUTES = [
+    ("POST", "/api/admin/settings/preview", {"version": 1, "settings": {}}),
     ("GET", "/api/admin/settings", None),
     ("PUT", "/api/admin/settings", {"version": 1, "settings": {}}),
     ("GET", "/api/admin/users", None),
@@ -383,3 +384,16 @@ async def test_cli_rejects_short_password(
     monkeypatch.setattr("sys.stdin", io.StringIO("short\n"))
     with pytest.raises(SystemExit):
         await cli.create_admin(settings_for_test(), "x@example.com", password_stdin=True)
+
+
+async def test_settings_preview_validates_without_saving(admin: httpx.AsyncClient) -> None:
+    current = await get_settings(admin)
+    draft = {**current["settings"], "context_budget_tokens": 600}
+    payload = {"version": current["version"], "settings": draft}
+    resp = await admin.post("/api/admin/settings/preview", json=payload)
+    assert resp.status_code == 200
+    body = resp.json()
+    assert "context_budget_tokens" in {p["field"] for p in body["problems"]}
+    assert body["budget"]["request_tokens"] == 600 + draft["default_max_tokens"]
+    unchanged = (await get_settings(admin))["settings"]["context_budget_tokens"]
+    assert unchanged == current["settings"]["context_budget_tokens"]

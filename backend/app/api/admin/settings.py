@@ -80,3 +80,14 @@ async def put_settings(
     await db.commit()
     store.applied(new, version)
     return _out(store, registry)
+
+
+@router.post("/settings/preview", response_model=SettingsOut)
+async def preview_settings(body: SettingsIn, _: AdminUser, registry: Registry) -> SettingsOut:
+    """Validate a draft and compute its budget bar without saving (the settings page's live preview)."""
+    return SettingsOut(
+        version=body.version,
+        settings=body.settings,
+        problems=problems(body.settings, registry),
+        budget=BudgetPreviewOut(**asdict(budget_preview(body.settings, registry))),
+    )

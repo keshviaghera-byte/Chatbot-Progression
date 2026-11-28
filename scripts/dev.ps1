@@ -39,8 +39,11 @@ switch ($Command) {
     "test"    { docker compose --profile test run --rm --build tests pytest @Rest }
     "live"    { docker compose --profile test run --rm --build tests pytest -m live @Rest }
     "e2e" {
-        docker compose @e2e up --build --abort-on-container-exit --exit-code-from runner
+        docker compose @e2e up --build --detach --wait web
         $status = $LASTEXITCODE
+        if ($status -eq 0) { docker compose @e2e run --rm seed; $status = $LASTEXITCODE }
+        if ($status -eq 0) { docker compose @e2e run --rm runner; $status = $LASTEXITCODE }
+        if ($status -ne 0) { docker compose @e2e logs --tail 80 api }
         docker compose @e2e down -v
         exit $status
     }

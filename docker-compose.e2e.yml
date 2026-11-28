@@ -2,9 +2,11 @@
 #
 #   scripts/dev.ps1 e2e        (or: scripts/dev.sh e2e)
 #
-# which runs:
-#   docker compose -p ai-assistant-e2e -f docker-compose.e2e.yml up --build --abort-on-container-exit --exit-code-from runner
-#   docker compose -p ai-assistant-e2e -f docker-compose.e2e.yml down -v
+# which runs (with C = docker compose -p ai-assistant-e2e -f docker-compose.e2e.yml):
+#   C up --build --detach --wait web      # db, api (migrations), web; waits until healthy
+#   C run --rm seed                       # the e2e admin, created with the CLI
+#   C run --rm runner                     # Playwright; its exit code is the result
+#   C down -v
 #
 # Its own project name means its own network, containers and volumes: the service names (`api`, `web`)
 # and data never clash with the dev stack, and the database is thrown away after every run.
@@ -69,6 +71,19 @@ services:
     command: ["sh", "-c", "npm ci --no-audit --no-fund --loglevel=error && npx playwright test"]
     depends_on:
       web:
+        condition: service_healthy
+
+  seed:
+    # One-shot: the scripts run it before `runner` (a one-shot service inside `up --abort-on-container-exit`
+    # would stop the whole stack when it finishes).
+    # Creates the e2e admin the way an operator would: the CLI, password on stdin (never an argument).
+    image: ai-assistant-api:latest
+    environment:
+      ENV: test
+      DATABASE_URL: postgresql+asyncpg://assistant:e2e_only_pw@db:5432/assistant
+    command: ["sh", "-c", "echo 'e2e-admin-password-1' | python -m app.cli create-admin --email admin@example.com --password-stdin"]
+    depends_on:
+      api:
         condition: service_healthy
 
 volumes:
