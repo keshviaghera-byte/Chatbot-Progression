@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -17,3 +18,8 @@ class UserOut(BaseModel):
     id: uuid.UUID
     email: str
     created_at: datetime
+    role: Literal["admin", "customer"] = "customer"
+
+    @classmethod
+    def from_user(cls, user: Any) -> UserOut:
+        return cls(id=user.id, email=user.email, created_at=user.created_at, role=user.role)

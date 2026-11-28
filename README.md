@@ -26,6 +26,8 @@ The script:
 
 Then open **http://localhost:8080** and create an account.
 
+**Admin account (V2):** put your email in `ADMIN_EMAILS` in `.env`, run `.\scripts\dev.ps1 up`, then create the account with `.\scripts\dev.ps1 create-admin you@example.com`. It asks for a password. Public sign-up refuses emails listed in `ADMIN_EMAILS`, so nobody else can claim them. The admin API is under `/api/admin/*`; the admin pages arrive in a later V2 step.
+
 | | |
 |---|---|
 | Check everything is OK | `./scripts/setup.sh --check` · `.\scripts\setup.ps1 -Check` |
@@ -97,7 +99,11 @@ Interactive docs: http://localhost:8000/docs (local dev). Every error uses `{"er
 | GET | `/api/conversations/{id}/messages` | Ordered history |
 | POST | `/api/conversations/{id}/messages` | **SSE.** Body `{client_message_id, content}` |
 | POST | `/api/conversations/{id}/messages/{assistant_id}/retry` | **SSE.** Regenerates the latest failed, partial or cancelled reply |
-| GET | `/api/models` · `/health/live` · `/health/ready` | |
+| GET | `/api/models` · `/health/live` · `/health/ready` | Customers see only the models the admin allowed |
+| GET | `/api/assistant` | Business name, welcome message, allowed models, instruction limit |
+| GET/PUT | `/api/admin/settings` | **Admin.** Runtime settings incl. the token budget; `version` for conflict detection |
+| GET · PATCH | `/api/admin/users` · `/api/admin/users/{id}` | **Admin.** List and search · `role`, `disabled` |
+| GET | `/api/admin/audit` | **Admin.** Read-only audit log |
 
 SSE events: `user_message` → `assistant_started` → `delta`* → `usage` → `done`. On failure the stream ends with `error {code, message, retryable, retry_after, status}`.
 

@@ -7,7 +7,7 @@ import uuid
 import structlog
 from fastapi import APIRouter, status
 
-from app.api.deps import AppSettings, CurrentUser, DbSession, Registry
+from app.api.deps import CurrentUser, DbSession, Registry, Runtime
 from app.conversations import service
 from app.schemas.conversations import ConversationCreate, ConversationOut, ConversationUpdate, MessageOut
 
@@ -25,9 +25,15 @@ async def list_conversations(user: CurrentUser, db: DbSession) -> list[Conversat
 
 @router.post("", response_model=ConversationOut, status_code=status.HTTP_201_CREATED)
 async def create_conversation(
-    body: ConversationCreate, user: CurrentUser, db: DbSession, registry: Registry, settings: AppSettings
+    body: ConversationCreate,
+    user: CurrentUser,
+    db: DbSession,
+    registry: Registry,
+    runtime: Runtime,
 ) -> ConversationOut:
-    conversation = await service.create(db, registry, user.id, body, settings.default_system_prompt)
+    conversation = await service.create(
+        db, registry, user.id, body, runtime.instructions, runtime=runtime, is_admin=user.is_admin
+    )
     _bind(conversation.id)
     return ConversationOut.model_validate(conversation)
 
@@ -40,10 +46,18 @@ async def get_conversation(conversation_id: uuid.UUID, user: CurrentUser, db: Db
 
 @router.patch("/{conversation_id}", response_model=ConversationOut)
 async def update_conversation(
-    conversation_id: uuid.UUID, body: ConversationUpdate, user: CurrentUser, db: DbSession, registry: Registry
+    conversation_id: uuid.UUID,
+    body: ConversationUpdate,
+    user: CurrentUser,
+    db: DbSession,
+    registry: Registry,
+    runtime: Runtime,
 ) -> ConversationOut:
     _bind(conversation_id)
-    return ConversationOut.model_validate(await service.update(db, registry, user.id, conversation_id, body))
+    updated = await service.update(
+        db, registry, user.id, conversation_id, body, runtime=runtime, is_admin=user.is_admin
+    )
+    return ConversationOut.model_validate(updated)
 
 
 @router.delete("/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)

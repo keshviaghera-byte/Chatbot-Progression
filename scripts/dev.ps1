@@ -14,6 +14,7 @@ The host only needs Docker and git. First-time setup is still scripts\setup.ps1.
   .\scripts\dev.ps1 shell              shell inside the api container
   .\scripts\dev.ps1 logs [service]     follow logs (default: api)
   .\scripts\dev.ps1 doctor [--live]    self-check of configuration, database and provider
+  .\scripts\dev.ps1 create-admin EMAIL create an admin account (prompts for a password)
 
 If script execution is blocked:  powershell -ExecutionPolicy Bypass -File .\scripts\dev.ps1 <command>
 #>
@@ -29,7 +30,7 @@ Set-Location (Split-Path -Parent $PSScriptRoot)
 $devFiles = @("-f", "docker-compose.yml", "-f", "docker-compose.dev.yml")
 $e2e = @("-p", "ai-assistant-e2e", "-f", "docker-compose.e2e.yml")
 
-function Show-Help { Get-Content $PSCommandPath | Select-Object -Skip 1 -First 17 }
+function Show-Help { Get-Content $PSCommandPath | Select-Object -Skip 1 -First 18 }
 
 switch ($Command) {
     "up"      { docker compose up -d --build }
@@ -58,6 +59,10 @@ switch ($Command) {
     "shell"   { docker compose exec api sh }
     "logs"    { if ($Rest.Count -ge 1) { docker compose logs -f $Rest[0] } else { docker compose logs -f api } }
     "doctor"  { docker compose exec api python -m app.doctor @Rest }
+    "create-admin" {
+        if ($Rest.Count -lt 1) { Write-Host 'usage: .\scripts\dev.ps1 create-admin <email>'; exit 2 }
+        docker compose exec api python -m app.cli create-admin --email $Rest[0]
+    }
     default   { Show-Help; if ($Command -ne "help") { exit 2 } }
 }
 exit $LASTEXITCODE

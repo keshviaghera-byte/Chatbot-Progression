@@ -1,0 +1,10 @@
+"""Admin API (/api/admin/*). Every route requires the admin role (403 otherwise)."""
+
+from fastapi import APIRouter
+
+from app.api.admin import audit, settings, users
+
+router = APIRouter(prefix="/api/admin", tags=["admin"])
+router.include_router(settings.router)
+router.include_router(users.router)
+router.include_router(audit.router)

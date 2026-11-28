@@ -203,6 +203,8 @@ test("mobile layout: sidebar is a drawer", async ({ browser }) => {
 test("navigating away mid-reply does not lose it; coming back shows the finished reply", async ({ page }) => {
   await register(page);
   await sendMessage(page, "alpha beta gamma delta [fake:slow]");
+  // Stop is also shown while the conversation is still being created on "/": wait for its URL first.
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
   const url = page.url();
 

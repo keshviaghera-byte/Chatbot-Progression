@@ -28,6 +28,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.admin.runtime import RuntimeSettings
 from app.conversations import service as conversations
 from app.conversations.context import build_context, compute_budget
 from app.conversations.tokens import estimate_message_tokens
@@ -103,11 +104,14 @@ class ChatService:
         registry: ModelRegistry,
         provider: ProviderAdapter,
         sessionmaker: async_sessionmaker[AsyncSession],
+        runtime: RuntimeSettings,
     ) -> None:
         self.settings = settings
         self.registry = registry
         self.provider = provider
         self.sessionmaker = sessionmaker
+        # Admin-editable settings, snapshotted for this request (docs/v2-architecture.md §11.4).
+        self.runtime = runtime
 
     # ------------------------------------------------------------------ phase 1: prepare
 
@@ -319,7 +323,7 @@ class ChatService:
     # ------------------------------------------------------------------ summaries
 
     def _summary_target(self, built: Any) -> int | None:
-        if not self.settings.context_summarization:
+        if not self.runtime.summarization_enabled:
             return None
         if built.history_dropped < self.settings.summary_min_new_messages:
             return None
@@ -369,7 +373,7 @@ class ChatService:
                     if m.content
                 ]
                 # Keep the summarisation request itself within the context budget.
-                transcript = "\n".join(lines)[-max(1000, self.settings.context_budget_tokens * 3) :]
+                transcript = "\n".join(lines)[-max(1000, self.runtime.context_budget_tokens * 3) :]
                 model = self.registry.get(
                     (conversation.settings or {}).get("model") or self.registry.default_model
                 )
@@ -429,12 +433,12 @@ class ChatService:
         model: ModelInfo = self.registry.get(settings.get("model") or self.registry.default_model)
         max_tokens = int(settings.get("max_tokens") or model.default_max_tokens)
         budget = compute_budget(
-            configured_budget=self.settings.context_budget_tokens,
+            configured_budget=self.runtime.context_budget_tokens,
             context_window=model.context_window,
             max_output_tokens=max_tokens,
             safety_margin=self.settings.context_safety_margin_tokens,
         )
-        summary = conversation.summary if self.settings.context_summarization else None
+        summary = conversation.summary if self.runtime.summarization_enabled else None
         if summary:
             # A summary may never crowd out the current message: cap it at a third of the budget.
             max_chars = int(budget / 3 * 4)

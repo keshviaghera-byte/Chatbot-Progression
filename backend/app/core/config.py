@@ -77,6 +77,32 @@ class Settings(BaseSettings):
     login_rate_per_minute: int = Field(default=5, ge=1)
     register_rate_per_minute: int = Field(default=5, ge=1)
 
+    # --- V2 admin (docs/v2-architecture.md §4.1) --------------------------------
+    # Comma-separated. These accounts are admins (synced at startup and login); public sign-up refuses
+    # them, so create them with: scripts/dev.ps1 create-admin <email>
+    admin_emails: str = ""
+
+    # --- Seeds for runtime settings (first start only; then edited in the admin panel, §11.4) ---
+    business_name: str = "Our company"
+    support_contact: str = ""
+    welcome_message: str = "How can we help?"
+    registration_open: bool = True
+    general_answers_enabled: bool = True
+    knowledge_gap_log_enabled: bool = True
+    daily_token_limit_per_user: int = Field(default=0, ge=0)
+    usage_day_timezone: str = "UTC"
+    evidence_budget_tokens: int = Field(default=1200, ge=0)
+    evidence_min_tokens: int = Field(default=400, ge=0)
+    attachment_evidence_tokens: int = Field(default=700, ge=0)
+    attachment_inline_max_tokens: int = Field(default=700, ge=0)
+    retrieval_top_k: int = Field(default=8, ge=1, le=20)
+    retrieval_min_score: float = Field(default=0.5, ge=0.0, le=1.0)
+    customer_instructions_max_chars: int = Field(default=1000, ge=0, le=4000)
+
+    @property
+    def admin_email_set(self) -> frozenset[str]:
+        return frozenset(e.strip().lower() for e in self.admin_emails.split(",") if e.strip())
+
     @property
     def allowed_origin_set(self) -> frozenset[str]:
         return frozenset(o.strip().rstrip("/") for o in self.allowed_origins.split(",") if o.strip())
