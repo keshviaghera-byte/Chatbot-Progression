@@ -1,7 +1,7 @@
 # AI Business Assistant
 
 One evolving AI business-assistant app (customer-support chatbot first). Full roadmap: `docs/ROADMAP.md`.
-Current milestone: **V1 complete** (`docs/v1-acceptance.md`); next is V2 (RAG) — see `docs/v1-architecture.md` (approved plan) and `docs/decisions.md`.
+Current milestone: **V1 complete** (`docs/v1-acceptance.md`). **V2 (RAG) in progress**: design in `docs/v2-architecture.md` (follow it; its §21 lists the steps), preflight results in `docs/v2-preflight.md`, decisions in `docs/decisions.md`.
 
 ## Stack
 - Backend: Python 3.12 (uv) · FastAPI · Pydantic v2 · SQLAlchemy 2.0 async + asyncpg · Alembic · HTTPX · structlog
@@ -9,12 +9,15 @@ Current milestone: **V1 complete** (`docs/v1-acceptance.md`); next is V2 (RAG) �
 - Frontend: React + Vite + TypeScript + Tailwind + shadcn/ui + assistant-ui (ExternalStoreRuntime)
 - Tests: pytest + respx (provider mocks) · Playwright (e2e with `PROVIDER=fake`)
 
-## Commands
-- Full stack: `./scripts/setup.sh` (or `.\scripts\setup.ps1`); UI on :8080. Self-check: `docker compose exec api python -m app.doctor`.
-- DB only (local dev/tests): `docker compose up -d db`. Shell into it with `docker exec -it ai-assistant-db-1 psql -U assistant -d assistant`.
-- uv is invoked as `python -m uv` on this machine (not on PATH).
-- Backend (from `backend/`): `python -m uv run pytest` · `python -m uv run uvicorn app.main:app --reload`
-- Live provider tests are opt-in: `python -m uv run pytest -m live` (needs `GROQ_API_KEY`).
+## Commands (everything runs in Docker; the host only needs Docker and git)
+- First-time setup: `./scripts/setup.sh` (or `.\scripts\setup.ps1`); UI on :8080.
+- Everyday: `scripts/dev.ps1 <cmd>` (Windows) or `scripts/dev.sh <cmd>`:
+  - `up`, `dev` (hot reload, UI :5173), `down`
+  - `test [pytest args]`, `live` (real Groq, uses quota), `e2e` (separate throw-away stack), `check` (ruff, typecheck, lint, build)
+  - `migrate`, `revision "msg"`, `shell`, `logs [svc]`, `doctor [--live]`
+- Database shell: `docker exec -it ai-assistant-db-1 psql -U assistant -d assistant`.
+- Inside containers the DB host is `db:5432`. `127.0.0.1:5433` is only for connecting from the host.
+- Running Python on the host is no longer required. The host `python` is 3.14 without uv, so don't rely on it.
 
 ## Rules (from roadmap §3 and §43)
 - Call LLM providers with direct REST via HTTPX. No provider SDKs, and keep provider details inside `app/providers/`.

@@ -1,0 +1,74 @@
+# End-to-end browser tests in Docker, as a SEPARATE compose project (docs/v2-architecture.md §3.3).
+#
+#   scripts/dev.ps1 e2e        (or: scripts/dev.sh e2e)
+#
+# which runs:
+#   docker compose -p ai-assistant-e2e -f docker-compose.e2e.yml up --build --abort-on-container-exit --exit-code-from runner
+#   docker compose -p ai-assistant-e2e -f docker-compose.e2e.yml down -v
+#
+# Its own project name means its own network, containers and volumes: the service names (`api`, `web`)
+# and data never clash with the dev stack, and the database is thrown away after every run.
+# The backend uses the fake LLM provider, so no Groq quota is used.
+
+name: ai-assistant-e2e
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: assistant
+      POSTGRES_PASSWORD: e2e_only_pw
+      POSTGRES_DB: assistant
+    volumes:
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    tmpfs:
+      - /var/lib/postgresql/data   # fresh database on every run
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U assistant -d assistant"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: ./backend
+      target: runtime
+    image: ai-assistant-api:latest
+    environment:
+      ENV: test
+      PROVIDER: fake
+      DATABASE_URL: postgresql+asyncpg://assistant:e2e_only_pw@db:5432/assistant
+      ALLOWED_ORIGINS: http://web
+      COOKIE_SECURE: "false"
+      LOG_LEVEL: WARNING
+      CHAT_RATE_PER_MINUTE: "1000"
+      LOGIN_RATE_PER_MINUTE: "1000"
+      REGISTER_RATE_PER_MINUTE: "1000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    image: ai-assistant-web:latest
+    depends_on:
+      api:
+        condition: service_healthy
+
+  runner:
+    # Must match the exact @playwright/test version locked in frontend/package-lock.json.
+    image: mcr.microsoft.com/playwright:v1.65.1-noble
+    working_dir: /work
+    environment:
+      E2E_BASE_URL: http://web
+      CI: "1"
+    volumes:
+      - ./frontend:/work
+      - e2e_node_modules:/work/node_modules   # Linux node_modules; never the host's
+    command: ["sh", "-c", "npm ci --no-audit --no-fund --loglevel=error && npx playwright test"]
+    depends_on:
+      web:
+        condition: service_healthy
+
+volumes:
+  e2e_node_modules:

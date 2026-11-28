@@ -11,6 +11,9 @@ export default defineConfig({
   server: {
     port: Number(process.env.PORT ?? 5173),
     strictPort: true,
+    // Dev mode in Docker on Windows: file-change events from the Windows drive don't reach the
+    // container, so docker-compose.dev.yml sets VITE_USE_POLLING=true.
+    watch: process.env.VITE_USE_POLLING === "true" ? { usePolling: true, interval: 300 } : undefined,
     proxy: {
       "/api": { target: apiTarget, changeOrigin: false },
       "/health": { target: apiTarget, changeOrigin: false },

@@ -3,6 +3,5 @@ __pycache__
 *.pyc
 .pytest_cache
 .ruff_cache
-tests
 scripts/probe_results
 .env

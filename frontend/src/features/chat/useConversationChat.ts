@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, api } from "../../api/client";
 import { StreamInterruptedError, postSSE } from "../../api/sse";
 import type { Message, MessageStatus, StreamEvent } from "../../api/types";
+import { newUuid } from "../../lib/utils";
 import { conversationKey, conversationsKey } from "../conversations/queries";
 
 export type UiError = { code: string; message: string; retryable: boolean; retryAfter?: number | null };
@@ -188,7 +189,7 @@ export function useConversationChat(conversationId: string | undefined) {
   const send = useCallback(
     async (text: string) => {
       if (!conversationId || runningRef.current) return null;
-      const clientId = crypto.randomUUID();
+      const clientId = newUuid();
       const userTemp = `local-user-${clientId}`;
       const assistantTemp = `local-assistant-${clientId}`;
       setMessages((ms) => [
