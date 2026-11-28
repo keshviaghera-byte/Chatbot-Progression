@@ -72,7 +72,7 @@ def test_settings(**overrides: object) -> Settings:
 
 
 @pytest.fixture
-async def make_app(migrated_db: str) -> AsyncIterator[Callable[..., Awaitable[FastAPI]]]:
+async def make_app(migrated_db: str, tmp_path: Path) -> AsyncIterator[Callable[..., Awaitable[FastAPI]]]:
     """Factory: build an app (with lifespan started) using test settings and optional overrides."""
     engine = create_async_engine(migrated_db)
     async with engine.begin() as conn:
@@ -84,6 +84,9 @@ async def make_app(migrated_db: str) -> AsyncIterator[Callable[..., Awaitable[Fa
     async def _make(provider_obj: object = _DEFAULT, **overrides: object) -> FastAPI:
         """`provider_obj=None` lets the app build its provider from settings (e.g. unconfigured Groq)."""
         chosen = FakeProvider(chunk_delay_s=0) if provider_obj is _DEFAULT else provider_obj
+        # Uploaded files go to a temporary folder per test; no free-space floor on CI disks.
+        overrides.setdefault("storage_dir", str(tmp_path / "uploads"))
+        overrides.setdefault("uploads_min_free_mb", 0)
         app = create_app(test_settings(**overrides), provider=chosen)
         ctx = app.router.lifespan_context(app)
         await ctx.__aenter__()
