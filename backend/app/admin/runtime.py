@@ -34,9 +34,6 @@ from app.providers.registry import ModelRegistry
 log = get_logger(__name__)
 
 ADMIN_INSTRUCTIONS_MAX_CHARS = 2000
-# Space kept for the fixed platform rules in system message 1. The real rules arrive with the prompt
-# work (V2 step 5), which replaces this reserve with the estimate of the actual text.
-PLATFORM_RULES_RESERVE_TOKENS = 350
 # The smallest user message that must always fit next to the system message and minimum evidence.
 MIN_MESSAGE_RESERVE_TOKENS = 200
 DEFAULT_TEMPERATURE = 0.3
@@ -123,12 +120,18 @@ class RuntimeSettings(BaseModel):
 
 
 def worst_case_system_tokens(rs: RuntimeSettings) -> int:
-    """Largest system message 1 any chat can produce with these settings (§11.4, the value S)."""
-    return (
-        estimate_message_tokens(rs.instructions)
-        + estimate_message_tokens("x" * rs.customer_instructions_max_chars)
-        + estimate_message_tokens(rs.support_contact)
-        + PLATFORM_RULES_RESERVE_TOKENS
+    """Largest system message 1 any chat can produce with these settings (§11.4, the value S):
+    the real platform rules and business text, plus a full-length customer preferences section."""
+    from app.retrieval.prompt import system_message
+
+    return estimate_message_tokens(
+        system_message(
+            business_name=rs.business_name,
+            instructions=rs.instructions,
+            customer_preferences="x" * rs.customer_instructions_max_chars or None,
+            support_contact=rs.support_contact,
+            general_answers=True,
+        )
     )
 
 
