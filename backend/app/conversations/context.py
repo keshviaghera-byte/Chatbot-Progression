@@ -1,7 +1,7 @@
 """Build the model context within a deliberate token budget (roadmap §6.3).
 
 Order sent to the model:
-    system prompt -> [summary of older turns, later] -> recent history (chronological) -> new user message
+    system prompt -> [summary] -> [V2 evidence block] -> recent history (chronological) -> new message
 
 Policy:
 - The system prompt and the new user message are always included; if they alone exceed the
@@ -68,6 +68,7 @@ def build_context(
     user_message: str,
     budget_tokens: int,
     summary: str | None = None,
+    extra_system: Sequence[str] = (),
 ) -> BuiltContext:
     """`history` must already exclude messages covered by `summary` (see Conversation.summary_through_seq)."""
     fixed: list[ChatMessage] = []
@@ -75,6 +76,8 @@ def build_context(
         fixed.append(ChatMessage("system", system_prompt))
     if summary:
         fixed.append(ChatMessage("system", SUMMARY_PREFIX + summary))
+    # V2: the evidence block goes here, after the summary and before the history (O14).
+    fixed.extend(ChatMessage("system", extra) for extra in extra_system if extra)
     current = ChatMessage("user", user_message)
     used = sum(estimate_message_tokens(m.content) for m in fixed) + estimate_message_tokens(current.content)
     if used > budget_tokens:

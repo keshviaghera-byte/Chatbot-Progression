@@ -24,19 +24,23 @@ from typing import Any
 
 import anyio
 import structlog
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.admin import usage
+from app.admin.ids import DEFAULT_ORG_ID
 from app.admin.runtime import RuntimeSettings
+from app.chat import rag
 from app.conversations import service as conversations
-from app.conversations.context import build_context, compute_budget
+from app.conversations.context import SUMMARY_PREFIX, build_context, compute_budget
 from app.conversations.tokens import estimate_message_tokens
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.core.logging import get_logger
-from app.db.models import Conversation, LlmCall, Message
+from app.db.models import Conversation, KnowledgeGap, LlmCall, Message, MessageSource
+from app.embeddings.base import Embedder
 from app.providers.base import (
     ChatMessage,
     ChatRequest,
@@ -49,6 +53,7 @@ from app.providers.base import (
     UsageEvent,
 )
 from app.providers.registry import ModelInfo, ModelRegistry
+from app.retrieval import citations, masking, prompt, search
 
 log = get_logger(__name__)
 
@@ -95,6 +100,13 @@ class Turn:
     request_id: str | None = field(
         default_factory=lambda: structlog.contextvars.get_contextvars().get("request_id")
     )
+    # V2 retrieval (§10): the numbered sources sent with this request (customer-safe fields + excerpt).
+    sources: list[dict[str, Any]] = field(default_factory=list)
+    evidence_tokens: int = 0
+    retrieval_ms: int | None = None
+    # Set when this question could become a knowledge-gap entry (§10.6), with the best KB score seen.
+    gap_question: str | None = None
+    best_kb_score: float | None = None
 
 
 class ChatService:
@@ -106,6 +118,7 @@ class ChatService:
         provider: ProviderAdapter,
         sessionmaker: async_sessionmaker[AsyncSession],
         runtime: RuntimeSettings,
+        embedder: Embedder | None = None,
     ) -> None:
         self.settings = settings
         self.registry = registry
@@ -113,6 +126,7 @@ class ChatService:
         self.sessionmaker = sessionmaker
         # Admin-editable settings, snapshotted for this request (docs/v2-architecture.md §11.4).
         self.runtime = runtime
+        self.embedder = embedder
 
     # ------------------------------------------------------------------ phase 1: prepare
 
@@ -136,12 +150,19 @@ class ChatService:
                 status_code=413,
             )
 
+        # V2: decide whether to search and embed the question BEFORE taking the row lock (G47).
+        await conversations.get_owned(db, user_id, conversation_id)
+        plan = await rag.plan_and_embed(
+            db, embedder=self.embedder, user_id=user_id, conversation_id=conversation_id, text=text
+        )
+
         conversation = await conversations.get_owned(db, user_id, conversation_id, for_update=True)
         await self._reject_duplicate(db, conversation_id, client_message_id)
         await self._reject_in_progress(db, conversation_id)
+        gathered = await self._gather(db, plan, user_id, conversation_id)
 
         history = await self._history(db, conversation_id)
-        model, request, built = self._build_request(conversation, history, text)
+        model, request, built, evidence = self._build_request(conversation, history, text, plan, gathered)
         await self._check_daily_limit(db, user_id, conversation_id, request, built, limit_exempt)
 
         next_seq = (history[-1].seq if history else 0) + 1
@@ -165,6 +186,8 @@ class ChatService:
             reply_to_id=user_msg.id,
         )
         db.add(assistant)
+        await db.flush()
+        sources = self._add_sources(db, assistant.id, evidence)
         if next_seq == 1 and conversation.title == conversations.DEFAULT_TITLE:
             conversation.title = _title_from(text)
         conversation.updated_at = func.now()
@@ -184,6 +207,7 @@ class ChatService:
                 "seq": user_msg.seq,
                 "client_message_id": str(client_message_id),
             },
+            **self._turn_retrieval(text, evidence, sources, gathered),
         )
 
     async def prepare_retry(
@@ -195,6 +219,29 @@ class ChatService:
         *,
         limit_exempt: bool = False,
     ) -> Turn:
+        # The question of the reply being retried, embedded before the lock (retrieval runs again, §10.7).
+        await conversations.get_owned(db, user_id, conversation_id)
+        pre = await db.scalar(
+            select(Message).where(
+                Message.id == assistant_message_id, Message.conversation_id == conversation_id
+            )
+        )
+        pre_question = (
+            await db.scalar(select(Message).where(Message.id == pre.reply_to_id))
+            if pre and pre.reply_to_id
+            else None
+        )
+        plan = rag.Plan()
+        if pre_question is not None:
+            plan = await rag.plan_and_embed(
+                db,
+                embedder=self.embedder,
+                user_id=user_id,
+                conversation_id=conversation_id,
+                text=pre_question.content,
+                before_seq=pre_question.seq,
+            )
+
         conversation = await conversations.get_owned(db, user_id, conversation_id, for_update=True)
         await self._reject_in_progress(db, conversation_id)
         history = await self._history(db, conversation_id)
@@ -214,12 +261,17 @@ class ChatService:
             )
 
         prior = [m for m in history if m.seq < question.seq]
-        _, request, built = self._build_request(conversation, prior, question.content)
+        gathered = await self._gather(db, plan, user_id, conversation_id)
+        _, request, built, evidence = self._build_request(
+            conversation, prior, question.content, plan, gathered
+        )
         await self._check_daily_limit(db, user_id, conversation_id, request, built, limit_exempt)
 
         target.status = "streaming"
         target.content = ""
         target.error_code = None
+        await db.execute(delete(MessageSource).where(MessageSource.message_id == target.id))
+        sources = self._add_sources(db, target.id, evidence)
         conversation.updated_at = func.now()
         await self._commit_guarded(db)
 
@@ -232,7 +284,82 @@ class ChatService:
             estimated_input_tokens=built.estimated_tokens,
             history_dropped=built.history_dropped,
             summarize_through_seq=self._summary_target(built),
+            **self._turn_retrieval(question.content, evidence, sources, gathered),
         )
+
+    # ------------------------------------------------------------------ retrieval helpers
+
+    async def _gather(
+        self, db: AsyncSession, plan: rag.Plan, user_id: uuid.UUID, conversation_id: uuid.UUID
+    ) -> rag.Gathered:
+        return await rag.gather(
+            db,
+            plan=plan,
+            embedder=self.embedder,
+            runtime=self.runtime,
+            user_id=user_id,
+            conversation_id=conversation_id,
+            wait_max_s=self.settings.attachment_wait_max_s,
+        )
+
+    @staticmethod
+    def _add_sources(
+        db: AsyncSession, message_id: uuid.UUID, evidence: search.Evidence
+    ) -> list[dict[str, Any]]:
+        """One message_sources row per numbered source (cited is set when the reply is saved)."""
+        out: list[dict[str, Any]] = []
+        for s in evidence.sources:
+            c = s.candidate
+            db.add(
+                MessageSource(
+                    message_id=message_id,
+                    label=s.label,
+                    kind=c.kind,
+                    document_id=c.document_id,
+                    chunk_id=c.chunk_id,
+                    chunk_ordinal=c.ordinal,
+                    index_version=c.index_version,
+                    document_title=c.title[:200],
+                    page_start=c.page_start,
+                    page_end=c.page_end,
+                    heading=c.heading,
+                    excerpt=search.excerpt_of(c),
+                    score=c.score,
+                    rank=c.rank,
+                    cited=False,
+                )
+            )
+            out.append(
+                {
+                    "label": s.label,
+                    "kind": c.kind,
+                    "title": c.title,
+                    "page_start": c.page_start,
+                    "page_end": c.page_end,
+                    "heading": c.heading,
+                    "excerpt": search.excerpt_of(c),
+                    "status": "available",
+                }
+            )
+        return out
+
+    def _turn_retrieval(
+        self, text: str, evidence: search.Evidence, sources: list[dict[str, Any]], gathered: rag.Gathered
+    ) -> dict[str, Any]:
+        uses_files = any(s.candidate.kind == "attachment" for s in evidence.sources)
+        gap = (
+            self.runtime.knowledge_gap_log_enabled
+            and evidence.kb_hits == 0
+            and not uses_files
+            and len(text.split()) >= 4
+        )
+        return {
+            "sources": sources,
+            "evidence_tokens": evidence.tokens,
+            "retrieval_ms": gathered.retrieval_ms if evidence.searched else None,
+            "gap_question": text if gap else None,
+            "best_kb_score": evidence.best_kb_score,
+        }
 
     # ------------------------------------------------------------------ phase 2: generate
 
@@ -250,6 +377,7 @@ class ChatService:
         status = "cancelled"  # unless we reach a definite outcome below
         start = time.perf_counter()
         ttft_ms: int | None = None
+        content, cited, checked = "", [], False
 
         try:
             if turn.user_message:
@@ -287,6 +415,12 @@ class ChatService:
                 raise
 
             if status == "complete":
+                content, cited = _check_citations("".join(parts), turn.sources)
+                checked = True
+                yield {
+                    "event": "citations",
+                    "data": {"citations": [s for s in turn.sources if s["label"] in cited]},
+                }
                 yield {
                     "event": "usage",
                     "data": {
@@ -313,10 +447,13 @@ class ChatService:
         finally:
             # Runs on success, error, client disconnect (GeneratorExit) and task cancellation.
             # Shielded so a cancelled request still records what happened.
+            if not checked:  # partial, cancelled or failed replies get the same marker check (§10.4)
+                content, cited = _check_citations("".join(parts), turn.sources)
             with anyio.CancelScope(shield=True):
                 await self._finalise(
                     turn,
-                    content="".join(parts),
+                    content=content,
+                    cited=cited,
                     status=status,
                     error_code=_outcome_code(status, error, internal_failure, finish_reason),
                     usage=usage,
@@ -436,30 +573,100 @@ class ChatService:
 
     # ------------------------------------------------------------------ helpers
 
-    def _build_request(self, conversation: Conversation, history: list[Message], text: str):
+    def _customer_preferences(self, conversation: Conversation) -> str | None:
+        """The chat's own instructions (O18). Chats created before V2 step 5 copied the business
+        instructions into this field; those copies are not customer preferences."""
+        own = (conversation.system_prompt or "").strip()
+        if not own or own in {self.runtime.instructions.strip(), self.settings.default_system_prompt.strip()}:
+            return None
+        return own
+
+    def _model_for(self, conversation: Conversation) -> ModelInfo:
+        wanted = (conversation.settings or {}).get("model") or self.runtime.default_model
+        try:
+            return self.registry.get(wanted)
+        except ValueError:  # removed from models.toml: fall back to the default (G52)
+            log.warning("chat.model_fallback", model=wanted)
+            return self.registry.get(self.registry.default_model)
+
+    def _build_request(
+        self,
+        conversation: Conversation,
+        history: list[Message],
+        text: str,
+        plan: rag.Plan | None = None,
+        gathered: rag.Gathered | None = None,
+    ):
+        """Context with the V2 budget (§10.2): required = system message + new message; then evidence
+        (customer files first, down to the minimum); then the summary; then history. Dropped in reverse."""
+        plan = plan or rag.Plan()
+        gathered = gathered or rag.Gathered()
         settings = conversation.settings or {}
-        model: ModelInfo = self.registry.get(settings.get("model") or self.registry.default_model)
-        max_tokens = int(settings.get("max_tokens") or model.default_max_tokens)
+        model = self._model_for(conversation)
+        max_tokens = min(int(settings.get("max_tokens") or model.default_max_tokens), model.max_output_tokens)
         budget = compute_budget(
             configured_budget=self.runtime.context_budget_tokens,
             context_window=model.context_window,
             max_output_tokens=max_tokens,
             safety_margin=self.settings.context_safety_margin_tokens,
         )
+        system1 = prompt.system_message(
+            business_name=self.runtime.business_name,
+            instructions=self.runtime.instructions,
+            customer_preferences=self._customer_preferences(conversation),
+            support_contact=self.runtime.support_contact,
+            general_answers=self.runtime.general_answers_enabled,
+        )
+        user_text = prompt.escape_untrusted(text)
+        required = estimate_message_tokens(system1) + estimate_message_tokens(user_text)
+        if required > budget:
+            raise AppError(
+                "message_too_long",
+                "This message is too long for the assistant to process. Please shorten it.",
+                status_code=413,
+            )
+        header_tokens = estimate_message_tokens(
+            prompt.evidence_message([], searched=True, notes=gathered.notes)
+        )
+        if plan.searched:
+            evidence = search.select_evidence(
+                attachment_candidates=gathered.attachment_candidates,
+                kb_candidates=gathered.kb_candidates,
+                runtime=self.runtime,
+                available_tokens=budget - required - header_tokens,
+            )
+            minimum = min(self.runtime.evidence_min_tokens, evidence.relevant_tokens)
+            if evidence.relevant_tokens and evidence.tokens < minimum:
+                raise AppError(
+                    "message_too_long",
+                    "Please shorten your message so the assistant can use your documents.",
+                    status_code=413,
+                )
+        else:
+            evidence = search.Evidence(searched=False)
+        evidence_msg = prompt.evidence_message(
+            [s.block() for s in evidence.sources], searched=plan.searched, notes=gathered.notes
+        )
+        remaining = budget - required - estimate_message_tokens(evidence_msg)
+
         summary = conversation.summary if self.runtime.summarization_enabled else None
         if summary:
             # A summary may never crowd out the current message: cap it at a third of the budget.
             max_chars = int(budget / 3 * 4)
             if len(summary) > max_chars:
                 summary = summary[: max(0, max_chars - 1)].rstrip() + "…"
+            summary = prompt.escape_untrusted(summary)
+            if estimate_message_tokens(SUMMARY_PREFIX + summary) > remaining:
+                summary = None  # dropped before evidence (§10.2)
         if summary and conversation.summary_through_seq:
             history = [m for m in history if m.seq > conversation.summary_through_seq]
         built = build_context(
-            system_prompt=conversation.system_prompt,
-            history=history,
-            user_message=text,
+            system_prompt=system1,
+            history=[_clean_history(m) for m in history],
+            user_message=user_text,
             budget_tokens=budget,
             summary=summary,
+            extra_system=[evidence_msg],
         )
         # Free-tier guard: one request larger than the per-minute token limit can never succeed.
         ceiling = model.per_request_token_ceiling
@@ -477,7 +684,7 @@ class ChatService:
             temperature=settings.get("temperature"),
             reasoning_effort=model.reasoning_effort if model.reasoning else None,
         )
-        return model, request, built
+        return model, request, built, evidence
 
     async def _check_daily_limit(
         self,
@@ -575,9 +782,17 @@ class ChatService:
         attempts: int,
         ttft_ms: int | None,
         latency_ms: int,
+        cited: list[str] | None = None,
     ) -> None:
+        cited = cited or []
         try:
             async with self.sessionmaker() as db:
+                if turn.sources:
+                    await db.execute(
+                        update(MessageSource)
+                        .where(MessageSource.message_id == turn.assistant_message_id)
+                        .values(cited=MessageSource.label.in_(cited or [""]))
+                    )
                 await db.execute(
                     update(Message)
                     .where(Message.id == turn.assistant_message_id)
@@ -606,6 +821,9 @@ class ChatService:
                         status=status,
                         error_code=error_code,
                         request_id=turn.request_id,
+                        retrieval_ms=turn.retrieval_ms,
+                        evidence_tokens=turn.evidence_tokens or None,
+                        sources_count=len(turn.sources) if turn.retrieval_ms is not None else None,
                     )
                 )
                 await db.execute(
@@ -618,6 +836,10 @@ class ChatService:
             # The stale-stream release recovers the row later; never mask the original outcome.
             log.exception("chat.finalise_failed", message_id=str(turn.assistant_message_id))
             return
+        if turn.sources or turn.retrieval_ms is not None:
+            log.info("citations.checked", cited=len(cited), provided=len(turn.sources))
+        if status == "complete" and turn.gap_question and not cited:
+            await self._log_gap(turn)
 
         event: dict[str, Any] = {
             "status": status,
@@ -634,6 +856,43 @@ class ChatService:
         if self.settings.log_content:
             event["content"] = content
         (log.info if status == "complete" else log.warning)("chat.turn_finished", **event)
+
+    async def _log_gap(self, turn: Turn) -> None:
+        """Anonymised knowledge-gap entry (O8): masked question only, no user or chat. Best effort."""
+        masked = masking.mask(turn.gap_question or "")
+        if not masked.strip():
+            return
+        try:
+            async with self.sessionmaker() as db:
+                stmt = pg_insert(KnowledgeGap).values(
+                    organization_id=DEFAULT_ORG_ID,
+                    question_masked=masked,
+                    question_hash=masking.question_hash(masked),
+                    occurrences=1,
+                    best_score=turn.best_kb_score,
+                    status="open",
+                )
+                stmt = stmt.on_conflict_do_update(
+                    constraint="uq_knowledge_gaps_hash",
+                    set_={
+                        "occurrences": KnowledgeGap.occurrences + 1,
+                        "last_seen_at": func.now(),
+                        "status": "open",
+                        "best_score": func.greatest(KnowledgeGap.best_score, stmt.excluded.best_score),
+                    },
+                )
+                await db.execute(stmt)
+                await db.commit()
+            log.info("gap.logged")
+        except Exception as exc:
+            log.warning("gap.log_failed", error_type=type(exc).__name__)
+
+
+def _check_citations(text: str, sources: list[dict[str, Any]]) -> tuple[str, list[str]]:
+    """Keep only markers for sources that were sent; return the cleaned text and the cited labels."""
+    provided = {s["label"] for s in sources}
+    cleaned = citations.clean_markers(text, provided)
+    return cleaned, [label for label in citations.cited_labels(cleaned) if label in provided]
 
 
 async def release_abandoned_streams(sessionmaker: async_sessionmaker[AsyncSession]) -> int:
@@ -677,6 +936,23 @@ def _outcome_code(
     if status == "cancelled":
         return "client_disconnected"
     return None
+
+
+@dataclass(frozen=True)
+class _HistoryView:
+    """A history row as sent to the model: old [S#] markers removed (G25), our tags escaped (G48)."""
+
+    role: str
+    content: str
+    status: str
+    seq: int
+
+
+def _clean_history(m: Message) -> _HistoryView:
+    content = m.content
+    if m.role == "assistant":
+        content = citations.strip_all_markers(content)
+    return _HistoryView(m.role, prompt.escape_untrusted(content), m.status, m.seq)
 
 
 def _title_from(text: str) -> str:

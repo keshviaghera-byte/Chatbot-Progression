@@ -40,3 +40,16 @@ Process with the model loaded (~300 MB) + embedding peak (~100 MB) + extractor s
 
 ## Retrieval quality
 Measured on the seed evaluation set in step 5 (`docs/eval/v2-seed.yaml`), where `retrieval_min_score` is calibrated.
+
+## Retrieval threshold calibration (step 5)
+`backend/scripts/calibrate_retrieval.py` on `docs/eval/v2-seed.yaml` (14 knowledge-base questions over the four Acme documents, real bge model, same cleaning and chunking as the pipeline):
+
+| Measure | Result |
+|---|---|
+| Expected document ranked first (answerable questions) | **11 / 11 (100%)** |
+| Lowest best score of an answerable question | 0.571 ("duplicate invoice") |
+| Highest best score of an unanswerable question | 0.576 ("ship to Iceland", which is close to the shipping FAQ) |
+| Error-minimising threshold | 0.58 (1 miss: drops "duplicate invoice") |
+| **Chosen default `retrieval_min_score`** | **0.55** |
+
+**Why 0.55 rather than 0.58:** dropping a relevant passage produces a wrong "not found". Letting a borderline passage through is caught by the platform rules: the model only answers from what the passage says, and says "not found" otherwise. Admins can tune it at runtime in the settings, and the search playground shows the scores. The seed set is small (four short documents, one chunk each), so V3 re-measures on a larger set.

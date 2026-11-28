@@ -297,7 +297,12 @@ async def test_settings_save_applies_immediately_and_is_audited(
 
     conv = (await alice.post("/api/conversations", json={})).json()
     assert conv["settings"]["temperature"] == 1.1
-    assert conv["system_prompt"] == "Secret persona text"  # new chats start from the admin's instructions
+    assert conv["system_prompt"] is None  # the chat's own preferences start empty
+    await alice.post(
+        f"/api/conversations/{conv['id']}/messages",
+        json={"client_message_id": str(uuid.uuid4()), "content": "hello"},
+    )
+    assert "Secret persona text" in app.state.provider.requests[-1].messages[0].content  # applied at once
 
     async with app.state.db.sessionmaker() as db:
         event = await db.scalar(select(AuditEvent).where(AuditEvent.action == "settings.update"))

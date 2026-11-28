@@ -36,7 +36,8 @@ services:
     image: ai-assistant-api:latest
     environment:
       ENV: test
-      PROVIDER: fake
+      PROVIDER: ${E2E_PROVIDER:-fake}       # E2E_PROVIDER=groq for a live check (uses quota)
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
       DATABASE_URL: postgresql+asyncpg://assistant:e2e_only_pw@db:5432/assistant
       ALLOWED_ORIGINS: http://web
       COOKIE_SECURE: "false"

@@ -21,7 +21,7 @@ async def _create(client: httpx.AsyncClient, **body: object) -> dict:
 async def test_create_with_defaults(alice: httpx.AsyncClient) -> None:
     conv = await _create(alice)
     assert conv["title"] == "New conversation"
-    assert conv["system_prompt"].startswith("You are a friendly, professional customer-support assistant")
+    assert conv["system_prompt"] is None  # V2: the business instructions are composed on every turn
     assert conv["settings"] == {"model": "qwen/qwen3.8-27b", "temperature": 0.3, "max_tokens": 800}
 
 

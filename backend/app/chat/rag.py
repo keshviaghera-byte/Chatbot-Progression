@@ -1,0 +1,168 @@
+"""Retrieval for one chat turn (docs/v2-architecture.md §9, §10.1–10.2).
+
+Two halves, because the query is embedded BEFORE the conversation row is locked (G47):
+- `plan_and_embed` (no lock): decide whether there is anything to search, build the query text, embed it;
+- `gather` (under the lock): check customer-file readiness, run the scoped searches, collect candidates.
+`select_evidence` then fits whole sources into the token budget while the context is built.
+"""
+
+from __future__ import annotations
+
+import time
+import uuid
+from dataclasses import dataclass, field
+
+import anyio
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.admin.ids import DEFAULT_ORG_ID
+from app.admin.runtime import RuntimeSettings
+from app.core.errors import AppError
+from app.core.logging import get_logger
+from app.db.models import Message
+from app.embeddings.base import Embedder
+from app.retrieval import search
+
+log = get_logger(__name__)
+
+SHORT_QUERY_WORDS = 5
+
+
+def retrieval_unavailable() -> AppError:
+    return AppError(
+        "retrieval_unavailable",
+        "The document search is temporarily unavailable. Please try again in a moment.",
+        status_code=503,
+        retryable=True,
+    )
+
+
+def attachments_processing(titles: list[str]) -> AppError:
+    names = ", ".join(titles[:3])
+    return AppError(
+        "attachments_processing",
+        f"Waiting for {names} to finish processing. Please send your message in a moment.",
+        status_code=409,
+        retryable=True,
+        details={"files": titles},
+    )
+
+
+@dataclass
+class Plan:
+    searched: bool = False
+    kb: bool = False
+    files: bool = False
+    query_vec: list[float] | None = None
+    embed_ms: int = 0
+
+
+@dataclass
+class Gathered:
+    attachment_candidates: list[search.Candidate] = field(default_factory=list)
+    kb_candidates: list[search.Candidate] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
+    retrieval_ms: int = 0
+
+
+async def query_text(db: AsyncSession, conversation_id: uuid.UUID, text: str, before_seq: int | None) -> str:
+    """The current message; a very short follow-up gets the previous user message too (§9.1)."""
+    if len(text.split()) > SHORT_QUERY_WORDS:
+        return text
+    stmt = select(Message.content).where(Message.conversation_id == conversation_id, Message.role == "user")
+    if before_seq is not None:
+        stmt = stmt.where(Message.seq < before_seq)
+    previous = await db.scalar(stmt.order_by(Message.seq.desc()).limit(1))
+    return f"{previous}\n{text}" if previous else text
+
+
+async def plan_and_embed(
+    db: AsyncSession,
+    *,
+    embedder: Embedder | None,
+    user_id: uuid.UUID,
+    conversation_id: uuid.UUID,
+    text: str,
+    before_seq: int | None = None,
+) -> Plan:
+    plan = Plan()
+    model = embedder.name if embedder else None
+    files = await search.chat_files(db, owner_user_id=user_id, conversation_id=conversation_id)
+    plan.files = bool(files.ready)
+    if model is not None:
+        plan.kb = await search.kb_available(db, organization_id=DEFAULT_ORG_ID, model=model)
+    elif files.ready or await _any_kb(db):
+        raise retrieval_unavailable()  # documents exist but the embedder isn't loaded
+    if not (plan.kb or plan.files):
+        return plan
+    started = time.perf_counter()
+    q = await query_text(db, conversation_id, text, before_seq)
+    try:
+        plan.query_vec = await anyio.to_thread.run_sync(embedder.embed_query, q)  # type: ignore[union-attr]
+    except Exception as exc:
+        log.warning("retrieval.embed_failed", error_type=type(exc).__name__)
+        raise retrieval_unavailable() from None
+    plan.embed_ms = round((time.perf_counter() - started) * 1000)
+    plan.searched = True
+    return plan
+
+
+async def _any_kb(db: AsyncSession) -> bool:
+    from app.db.models import Document
+
+    return (
+        await db.scalar(
+            select(Document.id)
+            .where(Document.kind == "knowledge_base", Document.indexed_at.is_not(None))
+            .limit(1)
+        )
+    ) is not None
+
+
+async def gather(
+    db: AsyncSession,
+    *,
+    plan: Plan,
+    embedder: Embedder | None,
+    runtime: RuntimeSettings,
+    user_id: uuid.UUID,
+    conversation_id: uuid.UUID,
+    wait_max_s: int,
+) -> Gathered:
+    """Under the conversation lock: readiness rule (§7.4), then the two scoped searches (§9.2–9.3)."""
+    out = Gathered()
+    files = await search.chat_files(db, owner_user_id=user_id, conversation_id=conversation_id)
+    blocking = search.blocking_files(files, wait_max_s)
+    if blocking:
+        raise attachments_processing([d.title for d in blocking])
+    for doc in files.pending:  # waited long enough: answer anyway, and say so
+        out.notes.append(
+            f"The file {doc.title!r} is still being processed; its contents are not available yet."
+        )
+    if not plan.searched or plan.query_vec is None or embedder is None:
+        return out
+    started = time.perf_counter()
+    inline, inlined = await search.inline_pages(db, files.ready, runtime.attachment_inline_max_tokens)
+    out.attachment_candidates = inline
+    if files.ready and len(inlined) < len(files.ready):
+        out.attachment_candidates += await search.search_attachments(
+            db,
+            organization_id=DEFAULT_ORG_ID,
+            owner_user_id=user_id,
+            conversation_id=conversation_id,
+            query_vec=plan.query_vec,
+            model=embedder.name,
+            k=runtime.retrieval_top_k,
+            exclude_documents=inlined,
+        )
+    if plan.kb:
+        out.kb_candidates = await search.search_knowledge_base(
+            db,
+            organization_id=DEFAULT_ORG_ID,
+            query_vec=plan.query_vec,
+            model=embedder.name,
+            k=runtime.retrieval_top_k,
+        )
+    out.retrieval_ms = plan.embed_ms + round((time.perf_counter() - started) * 1000)
+    return out

@@ -96,7 +96,7 @@ class Settings(BaseSettings):
     attachment_evidence_tokens: int = Field(default=700, ge=0)
     attachment_inline_max_tokens: int = Field(default=700, ge=0)
     retrieval_top_k: int = Field(default=8, ge=1, le=20)
-    retrieval_min_score: float = Field(default=0.5, ge=0.0, le=1.0)
+    retrieval_min_score: float = Field(default=0.55, ge=0.0, le=1.0)  # calibrated: docs/embeddings.md
     customer_instructions_max_chars: int = Field(default=1000, ge=0, le=4000)
 
     # --- V2 documents: storage and upload limits (security; not runtime-editable, §6.3) ---
