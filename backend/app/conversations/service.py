@@ -16,6 +16,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.admin.runtime import RuntimeSettings
 from app.core.errors import AppError
 from app.db.models import Conversation, Message
+from app.documents import service as documents
+from app.documents.storage import Storage
 from app.providers.registry import ModelRegistry, UnknownModelError
 from app.schemas.conversations import ConversationCreate, ConversationUpdate, ModelSettingsIn
 
@@ -169,10 +171,25 @@ async def update(
     return conversation
 
 
-async def soft_delete(db: AsyncSession, user_id: uuid.UUID, conversation_id: uuid.UUID) -> None:
-    conversation = await get_owned(db, user_id, conversation_id)
+async def soft_delete(
+    db: AsyncSession, user_id: uuid.UUID, conversation_id: uuid.UUID, storage: Storage | None = None
+) -> None:
+    """Hide the chat and permanently delete its files, pages, chunks and excerpts (O17, §5.3).
+    Messages stay (known limitation). Refused while a reply is generating (§10.7)."""
+    conversation = await get_owned(db, user_id, conversation_id, for_update=True)
+    if await documents.generating_in(db, conversation_id):
+        raise AppError(
+            "conflict_in_progress",
+            "A reply is still being generated. Stop it first, then delete the chat.",
+            status_code=409,
+            retryable=True,
+        )
+    keys = await documents.delete_conversation_attachments(db, conversation_id)
     conversation.deleted_at = datetime.now(UTC)
     await db.commit()
+    if storage is not None:
+        for key in keys:
+            storage.delete(key)  # after the commit
 
 
 async def list_messages(db: AsyncSession, user_id: uuid.UUID, conversation_id: uuid.UUID) -> list[Message]:

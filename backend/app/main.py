@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from app.admin.ids import DEFAULT_ORG_ID
 from app.admin.orgs import ensure_default_org, sync_env_admins
 from app.admin.runtime import RuntimeSettingsStore
-from app.api import admin, assistant, auth, chat, conversations, health, models
+from app.api import admin, assistant, attachments, auth, chat, conversations, health, models
 from app.chat.service import drain_background_tasks, release_abandoned_streams
 from app.core.config import Settings, get_settings
 from app.core.csrf import OriginCheckMiddleware
@@ -23,6 +23,7 @@ from app.core.logging import configure_logging, get_logger
 from app.core.middleware import RequestContextMiddleware
 from app.core.ratelimit import RateLimiter
 from app.db.session import Database
+from app.documents.storage import Storage
 from app.providers.base import ProviderAdapter
 from app.providers.registry import ModelRegistry, build_provider
 
@@ -81,6 +82,9 @@ def create_app(settings: Settings | None = None, provider: ProviderAdapter | Non
     app.state.login_limiter = RateLimiter(settings.login_rate_per_minute, 60)
     app.state.register_limiter = RateLimiter(settings.register_rate_per_minute, 60)
     app.state.chat_limiter = RateLimiter(settings.chat_rate_per_minute, 60)
+    app.state.upload_limiter_admin = RateLimiter(settings.upload_rate_per_minute_admin, 60)
+    app.state.upload_limiter_customer = RateLimiter(settings.upload_rate_per_minute_customer, 60)
+    app.state.storage = Storage(settings.storage_dir, settings.uploads_min_free_mb)
 
     # Added last = outermost: request IDs exist even for CSRF rejections.
     app.add_middleware(OriginCheckMiddleware, allowed_origins=settings.allowed_origin_set)
@@ -93,6 +97,7 @@ def create_app(settings: Settings | None = None, provider: ProviderAdapter | Non
         assistant.router,
         conversations.router,
         chat.router,
+        attachments.router,
         admin.router,
     ):
         app.include_router(router)
