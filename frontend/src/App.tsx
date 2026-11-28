@@ -17,6 +17,7 @@ import { Playground } from "./features/admin/Playground";
 import { SettingsPage } from "./features/admin/SettingsPage";
 import { UsageDashboard } from "./features/admin/UsageDashboard";
 import { UsersPage } from "./features/admin/UsersPage";
+import { MyFilesPage } from "./features/files/MyFilesPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -106,6 +107,7 @@ export default function App() {
             <Route element={<AppLayout />}>
               <Route index element={<ChatPage key="new" />} />
               <Route path="/c/:conversationId" element={<ConversationRoute />} />
+              <Route path="/files" element={<MyFilesPage />} />
               <Route element={<RequireAdmin />}>
                 <Route path="/admin" element={<AdminLayout />}>
                   <Route index element={<Navigate to="knowledge" replace />} />

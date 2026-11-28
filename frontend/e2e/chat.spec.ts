@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./fixtures";
 
 // The backend runs with the fake provider: it replies "(fake reply) You said: <message>".
 // Markers such as [fake:fail_once] or [fake:slow] in a message simulate provider behaviour.

@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, api } from "../../api/client";
 import { StreamInterruptedError, postSSE } from "../../api/sse";
-import type { Message, MessageStatus, StreamEvent } from "../../api/types";
+import type { Citation, Message, MessageStatus, StreamEvent } from "../../api/types";
 import { newUuid } from "../../lib/utils";
 import { conversationKey, conversationsKey } from "../conversations/queries";
 
@@ -14,6 +14,8 @@ export type UiMessage = {
   content: string;
   status: MessageStatus;
   error?: UiError;
+  /** Checked citations; undefined while streaming (they arrive after the text, D11). */
+  citations?: Citation[];
   /** Informational note on a complete reply (e.g. cut off by the length limit). */
   note?: string;
 };
@@ -55,7 +57,15 @@ function fromServer(m: Message): UiMessage {
         }
       : undefined,
     note: m.status === "complete" && m.error_code === "length_limit" ? LENGTH_NOTE : undefined,
+    citations: m.role === "assistant" && m.status !== "streaming" ? (m.citations ?? []) : undefined,
   };
+}
+
+/** A request the server rejected before streaming; `code` lets the UI add a link (e.g. "My files"). */
+export type Notice = { text: string; code?: string };
+
+export function toNotice(err: unknown): Notice {
+  return { text: describeRejection(err), code: err instanceof ApiError ? err.code : undefined };
 }
 
 /** Message for a request the server rejected before streaming started. */
@@ -83,7 +93,7 @@ export function useConversationChat(conversationId: string | undefined) {
 
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [isRunning, setIsRunning] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const runningRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -125,6 +135,9 @@ export function useConversationChat(conversationId: string | undefined) {
             patch(prev, (m) => ({ ...m, id: ev.data.id, status: "streaming", content: "", error: undefined }));
             break;
           }
+          case "citations":
+            patch(current, (m) => ({ ...m, citations: ev.data.citations }));
+            break;
           case "delta":
             patch(current, (m) => ({ ...m, content: m.content + ev.data.text }));
             break;
@@ -133,12 +146,14 @@ export function useConversationChat(conversationId: string | undefined) {
               ...m,
               status: "complete",
               note: ev.data.finish_reason === "length" ? LENGTH_NOTE : undefined,
+              citations: m.citations ?? [],
             }));
             break;
           case "error":
             patch(current, (m) => ({
               ...m,
               status: ev.data.status ?? "failed",
+              citations: m.citations ?? [],
               error: {
                 code: ev.data.code,
                 message: ev.data.message,
@@ -169,7 +184,7 @@ export function useConversationChat(conversationId: string | undefined) {
           // Rejected before streaming (validation, duplicate, rate limit, conflict, session expired, ...).
           rejection = err;
           if (userTempId) setMessages((ms) => ms.filter((m) => m.id !== userTempId && m.id !== current));
-          setNotice(describeRejection(err));
+          setNotice(toNotice(err));
           if (err instanceof ApiError && err.code === "unauthenticated") qc.invalidateQueries({ queryKey: ["me"] });
         }
       } finally {
