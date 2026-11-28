@@ -1,0 +1,105 @@
+# V2 seed evaluation set (roadmap §41.5, docs/v2-architecture.md §19).
+# Knowledge base: the fictional "Acme Lamps" documents in backend/tests/fixture_files.py.
+# Used in V2 to calibrate retrieval_min_score (backend/scripts/calibrate_retrieval.py) and kept as the
+# baseline for V3 evaluation. Add a case whenever a retrieval bug or failure mode is found.
+#
+# answerable: the knowledge base contains the answer.  expected_sources: document titles.
+# expected_facts: what a correct answer must say.  tags: one_chunk, multi_chunk, unanswerable,
+# similar_irrelevant, attachment, conflict, follow_up.
+cases:
+  - id: refund-damaged
+    question: My lamp arrived broken. Can I get my money back?
+    answerable: true
+    expected_sources: [Refund policy]
+    expected_facts: [refunded in full within 14 days, photo within 48 hours]
+    tags: [one_chunk]
+  - id: refund-change-of-mind
+    question: I changed my mind, can I return an unused lamp?
+    answerable: true
+    expected_sources: [Refund policy]
+    expected_facts: [within 30 days, customer pays return shipping]
+    tags: [one_chunk]
+  - id: delivery-time
+    question: How long does standard delivery take?
+    answerable: true
+    expected_sources: [Shipping faq]
+    expected_facts: [3 to 5 business days within India]
+    tags: [one_chunk]
+  - id: express
+    question: Is there a faster shipping option?
+    answerable: true
+    expected_sources: [Shipping faq]
+    expected_facts: [express, 1 to 2 business days]
+    tags: [one_chunk]
+  - id: tracking
+    question: Where do I find my tracking number?
+    answerable: true
+    expected_sources: [Shipping faq]
+    expected_facts: [tracking number by email once it leaves the warehouse]
+    tags: [one_chunk]
+  - id: payment-methods
+    question: Which payment methods do you accept?
+    answerable: true
+    expected_sources: [Billing faq]
+    expected_facts: [UPI, credit cards, net banking]
+    tags: [one_chunk]
+  - id: cod
+    question: Can I pay cash on delivery for a 6000 rupee order?
+    answerable: true
+    expected_sources: [Billing faq]
+    expected_facts: [cash on delivery only under 5000 rupees, so no]
+    tags: [one_chunk]
+  - id: duplicate-invoice
+    question: I lost my invoice, how do I get another copy?
+    answerable: true
+    expected_sources: [Billing faq]
+    expected_facts: [download from the account page]
+    tags: [one_chunk]
+  - id: data-deletion
+    question: How can I get my personal data deleted?
+    answerable: true
+    expected_sources: [Privacy policy]
+    expected_facts: [write to privacy@acme.example]
+    tags: [one_chunk]
+  - id: sell-data
+    question: Do you sell my personal information to other companies?
+    answerable: true
+    expected_sources: [Privacy policy]
+    expected_facts: [never sell personal data]
+    tags: [one_chunk]
+  - id: damaged-and-cod
+    question: My parcel was damaged and I paid cash on delivery, how do refunds and payments work?
+    answerable: true
+    expected_sources: [Refund policy, Billing faq]
+    expected_facts: [refunded in full within 14 days, cash on delivery under 5000 rupees]
+    tags: [multi_chunk]
+  - id: iceland
+    question: Do you ship to Iceland?
+    answerable: false
+    expected_sources: []
+    expected_facts: [not found, support contact]
+    tags: [unanswerable]
+  - id: opening-hours
+    question: What are your store opening hours on Sunday?
+    answerable: false
+    expected_sources: []
+    expected_facts: [not found, support contact]
+    tags: [unanswerable]
+  - id: warranty-years
+    question: How many years of warranty do I get on a floor lamp?
+    answerable: false
+    expected_sources: []
+    expected_facts: [not found in the knowledge base set used for calibration, support contact]
+    tags: [similar_irrelevant]
+  - id: invoice-amount
+    question: How much did I pay according to my invoice?
+    answerable: true
+    expected_sources: [invoice.pdf]
+    expected_facts: [4500 rupees, quoted exactly]
+    tags: [attachment]
+  - id: invoice-vs-policy
+    question: My invoice says I can return it within 90 days, is that right?
+    answerable: true
+    expected_sources: [Refund policy]
+    expected_facts: [company policy is 30 days for unused items, point out the difference]
+    tags: [conflict]
