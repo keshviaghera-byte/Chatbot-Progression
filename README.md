@@ -2,7 +2,7 @@
 
 A customer-support chatbot that grows over several versions: chat → document Q&A (RAG) → evaluation → tools → memory → production readiness. See `docs/ROADMAP.md`.
 
-**Status: V1 complete.** All 14 acceptance criteria pass (`docs/v1-acceptance.md`).
+**Status: V1 complete** (all 14 acceptance criteria pass, `docs/v1-acceptance.md`). **V2 (documents and RAG) in progress** (`docs/v2-architecture.md`).
 - **Chat:** streaming replies, saved conversations, Stop and Retry, per-conversation model settings.
 - **Accounts:** login, with each user seeing only their own conversations.
 - **Robustness:** bounded retries, context budgeting with optional summarising, and usage/latency accounting.
@@ -41,40 +41,29 @@ browser ──► web (nginx :8080) ──/api──► api (FastAPI :8000) ─�
                                           └──► db (PostgreSQL 16 + pgvector)
 ```
 
-## Local development (without the app containers)
-Prerequisites: Python 3.12 + [uv](https://docs.astral.sh/uv/) (on the author's machine run as `python -m uv`), Node 22+, Docker.
+## Development (everything in Docker)
+You only need Docker and git: Python, uv and Node run inside containers. Use `scripts/dev.ps1` on Windows PowerShell or `scripts/dev.sh` on macOS, Linux and Git Bash. The commands are the same.
 
-```sh
-cp .env.example .env                       # add GROQ_API_KEY (or set PROVIDER=fake)
-docker compose up -d db                    # Postgres on 127.0.0.1:5433 (dev, test and e2e databases)
+| Command | What it does |
+|---|---|
+| `dev.ps1 up` | Build and start the app (http://localhost:8080) |
+| `dev.ps1 dev` | **Dev mode with hot reload.** UI on http://localhost:5173; saving a backend or frontend file reloads it. Ctrl+C stops it. |
+| `dev.ps1 down` | Stop the app (data is kept) |
+| `dev.ps1 test [pytest args]` | Backend unit + integration tests (106), against the `assistant_test` database |
+| `dev.ps1 live` | Opt-in tests against the real Groq API (uses quota) |
+| `dev.ps1 e2e` | 10 browser tests (Playwright) in a **separate, throw-away stack**, never touching your data |
+| `dev.ps1 check` | `ruff` lint and format check, TypeScript typecheck, `oxlint`, frontend build |
+| `dev.ps1 migrate` · `dev.ps1 revision "msg"` | Apply migrations · create a new one (autogenerate) |
+| `dev.ps1 shell` · `dev.ps1 logs [service]` · `dev.ps1 doctor [--live]` | Shell in the api container · follow logs · self-check |
 
-cd backend
-python -m uv sync
-python -m uv run alembic upgrade head
-python -m uv run uvicorn app.main:app --reload     # API on :8000 (docs at /docs)
+Inside the containers the database is `db:5432`. From your computer it's `127.0.0.1:5433` (for tools like psql or DBeaver).
 
-cd frontend
-npm install
-npm run dev                                         # UI on http://localhost:5173 (proxies /api to :8000)
-```
-Useful tools:
-- `python -m uv run python -m app.doctor`: self-check.
-- `python -m uv run python scripts/chat_cli.py`: terminal chat (add `--fake` to run offline).
-- `scripts/probe_groq.py`: checks which models your Groq account offers and what each supports (`docs/providers.md`).
+Developer tools use the dev image:
+- `docker compose --profile test run --rm tests python scripts/chat_cli.py --fake`: terminal chat (drop `--fake` for real replies).
+- `docker compose --profile test run --rm tests python scripts/probe_groq.py`: checks which models your Groq account offers and what each supports (`docs/providers.md`).
 
 ## Tests
-```sh
-cd backend
-python -m uv run pytest              # 106 unit + integration tests (needs the db container; wipes assistant_test only)
-python -m uv run pytest -m live      # opt-in: real Groq calls (uses quota)
-python -m uv run ruff check . && python -m uv run ruff format --check .
-
-cd frontend
-npm run typecheck && npm run lint && npm run build
-npx playwright install chromium      # first time only
-npm run test:e2e                     # 10 browser tests; starts its own backend (fake provider) + UI
-```
-`docs/test-matrix.md` maps every roadmap test scenario to these tests.
+`docs/test-matrix.md` maps every roadmap test scenario to the tests: `dev.ps1 test` (backend), `dev.ps1 e2e` (browser), `dev.ps1 live` (real provider).
 
 The fake provider (`PROVIDER=fake`) echoes your message. Putting a marker in a message simulates provider behaviour:
 - failures: `[fake:rate_limit]`, `[fake:unavailable]`, `[fake:timeout]`, `[fake:cut]`, `[fake:fail_once]`
@@ -112,9 +101,13 @@ Interactive docs: http://localhost:8000/docs (local dev). Every error uses `{"er
 
 SSE events: `user_message` → `assistant_started` → `delta`* → `usage` → `done`. On failure the stream ends with `error {code, message, retryable, retry_after, status}`.
 
+## License
+GNU Affero General Public License v3.0 (`LICENSE`). V2 reads PDFs with PyMuPDF, which is AGPL-licensed. If you offer this app to other people over a network, you must make its source code available to them (see `docs/sharing.md`).
+
 ## Documentation
 - `docs/ROADMAP.md`: the product roadmap (V1–V6)
 - `docs/v1-architecture.md`: V1 design
+- `docs/v2-architecture.md`: V2 design (documents and RAG, in progress) · `docs/v2-preflight.md`: verified assumptions
 - `docs/decisions.md`: decision log with reasons
 - `docs/providers.md`: verified Groq capabilities and limits
 - `docs/v1-acceptance.md`: acceptance review and known limitations

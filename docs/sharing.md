@@ -43,6 +43,14 @@ Don't expose port 8080 directly. Put it behind HTTPS, then set `COOKIE_SECURE=tr
 
 Before doing this, consider V6 items: account controls, abuse and rate limits per IP, backups and monitoring.
 
+### Licence obligation when others use it (AGPL-3.0)
+The project is licensed under the AGPL-3.0 (`LICENSE`) because V2 reads PDFs with PyMuPDF, which is AGPL. Sharing on your own network for a demo is fine. **If you offer the app to other people over a network** (LAN or internet), the AGPL requires that those users can get the complete source code of the version they use:
+- [ ] The repository is public (or the source is otherwise downloadable), under the AGPL-3.0, including your changes.
+- [ ] The app shows a link to that source (V2 adds one in the UI footer).
+- [ ] No closed-source modifications run on the shared instance.
+
+If you ever need a private or commercial deployment, replace PyMuPDF with a permissively licensed PDF library first (it's used only inside the extraction subprocess, `docs/v2-architecture.md` §7.2).
+
 ## Everyday operations
 | Task | Command |
 |---|---|
