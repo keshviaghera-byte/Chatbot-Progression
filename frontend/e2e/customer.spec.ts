@@ -192,6 +192,13 @@ test("mobile: the source panel is a bottom sheet", async ({ browser }) => {
   await ctx.close();
 });
 
+test("the chat footer links to the source code (AGPL-3.0)", async ({ page }) => {
+  await register(page);
+  const link = page.getByRole("link", { name: "Source code (AGPL-3.0)" });
+  await expect(link).toHaveAttribute("href", "https://example.com/source");
+  await expect(link).toHaveAttribute("target", "_blank");
+});
+
 test("every page is served with the Content-Security-Policy", async ({ page }) => {
   const resp = await page.goto("/login");
   const csp = resp!.headers()["content-security-policy"];

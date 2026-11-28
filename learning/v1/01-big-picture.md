@@ -93,8 +93,8 @@ flowchart TB
 ```
 
 Start your code exploration at these two entry points:
-- **Backend:** [`main.py:28` `create_app`](../backend/app/main.py#L28) is where the server is assembled.
-- **Frontend:** [`App.tsx` routes](../frontend/src/App.tsx#L87) is where the pages are wired together.
+- **Backend:** [`main.py:28` `create_app`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/main.py#L28) is where the server is assembled.
+- **Frontend:** [`App.tsx` routes](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/src/App.tsx#L87) is where the pages are wired together.
 
 ## The design principles behind every decision
 

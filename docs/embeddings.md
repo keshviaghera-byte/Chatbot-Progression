@@ -33,7 +33,7 @@ MSYS_NO_PATHCONV=1 docker compose --profile test run --rm -e EMBEDDING_BATCH=8 -
 | `ai-assistant-api` (runtime) after V2 step 4 | 1.01 GB |
 | of which: Python dependencies layer (includes onnxruntime, numpy, PyMuPDF) | 468 MB |
 | of which: the model files (`/models`) | 67 MB |
-| V1 runtime image (for comparison, `learning/15`) | about 375 MB |
+| V1 runtime image (for comparison, `learning/v1/13`) | about 375 MB |
 
 ## Memory limit for the `api` container
 Process with the model loaded (~300 MB) + embedding peak (~100 MB) + extractor subprocess cap (`EXTRACT_MEMORY_MB`, 1 GB) + headroom → **`mem_limit: 2g`** in `docker-compose.yml`. A model switch (§8.4) temporarily holds two models (+~200 MB), which still fits.

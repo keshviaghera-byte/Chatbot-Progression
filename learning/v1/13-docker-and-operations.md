@@ -37,7 +37,7 @@ flowchart LR
     DEV[local dev tools / tests] -->|"127.0.0.1:5433"| DB
 ```
 
-Defined in [`docker-compose.yml`](../docker-compose.yml):
+Defined in [`docker-compose.yml`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/docker-compose.yml):
 
 | Service | Exposed to | Health check | Starts after |
 |---|---|---|---|
@@ -46,12 +46,12 @@ Defined in [`docker-compose.yml`](../docker-compose.yml):
 | `web` | `0.0.0.0:8080` (your network) | fetches `/` | `api` is healthy |
 
 - **`depends_on: condition: service_healthy`** gives a startup order based on real readiness, not just "the container started".
-- **`restart: unless-stopped`** brings everything back whenever Docker starts. To start Docker itself when you sign in, see [`docs/sharing.md`](../docs/sharing.md).
+- **`restart: unless-stopped`** brings everything back whenever Docker starts. To start Docker itself when you sign in, see [`docs/sharing.md`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/docs/sharing.md).
 - **Configuration:** `env_file: .env` supplies your settings, and `environment:` overrides the container-specific ones. Inside Docker the database is reached at `db:5432` (the service name acts as a hostname), not `127.0.0.1:5433`. A YAML anchor (`x-db-url`) builds that URL once.
 
 ## The backend image
 
-[`backend/Dockerfile`](../backend/Dockerfile), layer by layer:
+[`backend/Dockerfile`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/Dockerfile), layer by layer:
 
 ```mermaid
 flowchart TB
@@ -71,7 +71,7 @@ flowchart TB
 
 ### The entrypoint: wait, migrate, start
 
-[`docker-entrypoint.sh`](../backend/docker-entrypoint.sh):
+[`docker-entrypoint.sh`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/docker-entrypoint.sh):
 
 ```mermaid
 flowchart LR
@@ -86,7 +86,7 @@ flowchart LR
 
 ## The web image: build once, serve with nginx
 
-[`frontend/Dockerfile`](../frontend/Dockerfile) is a **multi-stage build**:
+[`frontend/Dockerfile`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/Dockerfile) is a **multi-stage build**:
 
 ```mermaid
 flowchart LR
@@ -101,7 +101,7 @@ flowchart LR
 
 The final image contains only the static files and nginx. No Node, no `node_modules`, no source code.
 
-What [`nginx.conf`](../frontend/nginx.conf) does:
+What [`nginx.conf`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/nginx.conf) does:
 
 | Location | Behaviour |
 |---|---|
@@ -125,7 +125,7 @@ flowchart TB
     C1 & C2 & C3 & C4 & B1 & B2 & B3 & B4 & P1 & P2 & P3 --> OUT["✔ / ! / ✘ table<br/>exit code 1 if any ✘"]
 ```
 
-Code: [`backend/app/doctor.py`](../backend/app/doctor.py), with the three sections at [`check_config`](../backend/app/doctor.py#L63), [`check_database`](../backend/app/doctor.py#L103) and [`check_provider`](../backend/app/doctor.py#L176).
+Code: [`backend/app/doctor.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/doctor.py), with the three sections at [`check_config`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/doctor.py#L63), [`check_database`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/doctor.py#L103) and [`check_provider`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/doctor.py#L176).
 
 Each failure message says **how to fix it**, not just what is wrong. Example: diagnosing the password mismatch required walking the chain of wrapped exceptions to find PostgreSQL's error code `28P01`; the generic message "is the DB running?" would have misled the user.
 
@@ -133,7 +133,7 @@ The **exit code** (0 or 1) lets scripts and CI act on the result.
 
 ## Setup scripts: one command for anyone
 
-[`scripts/setup.sh`](../scripts/setup.sh) (bash) and [`scripts/setup.ps1`](../scripts/setup.ps1) (Windows PowerShell) do the same steps:
+[`scripts/setup.sh`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/scripts/setup.sh) (bash) and [`scripts/setup.ps1`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/scripts/setup.ps1) (Windows PowerShell) do the same steps:
 
 ```mermaid
 flowchart TB
@@ -166,7 +166,7 @@ flowchart TB
     Q -->|"public internet"| C["HTTPS first (tunnel or reverse proxy)<br/>COOKIE_SECURE=true<br/>then V6 hardening"]
 ```
 
-Full guide: [`docs/sharing.md`](../docs/sharing.md). The shareable zip was made with `git archive`, which includes **only committed files**. That excludes `.env` by construction, which is safer than zipping the folder by hand.
+Full guide: [`docs/sharing.md`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/docs/sharing.md). The shareable zip was made with `git archive`, which includes **only committed files**. That excludes `.env` by construction, which is safer than zipping the folder by hand.
 
 ## Everyday commands
 

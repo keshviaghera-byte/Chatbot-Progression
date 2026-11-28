@@ -2,7 +2,7 @@
 
 The provider layer is the **only** part of the backend that knows Groq exists. Everything else speaks a small, neutral language. This chapter covers that boundary, how failures are classified, and the retry policy.
 
-All files are in [`backend/app/providers/`](../backend/app/providers/).
+All files are in [`backend/app/providers/`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/).
 
 ## The adapter pattern
 
@@ -27,7 +27,7 @@ flowchart LR
 
 An **adapter** translates between your language and someone else's. `ChatService` asks for "a stream of events for this `ChatRequest`" and never sees JSON, URLs or HTTP status codes.
 
-The contract is the `ProviderAdapter` **Protocol** in [`base.py:162`](../backend/app/providers/base.py#L162). A Protocol says "any object with these methods qualifies", without forcing inheritance:
+The contract is the `ProviderAdapter` **Protocol** in [`base.py:162`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/base.py#L162). A Protocol says "any object with these methods qualifies", without forcing inheritance:
 
 | Method | Returns |
 |---|---|
@@ -61,7 +61,7 @@ classDiagram
     UsageEvent --> Usage
 ```
 
-See [`base.py:20-75`](../backend/app/providers/base.py#L20). They are **frozen dataclasses**: immutable, so no code can accidentally modify a request halfway through.
+See [`base.py:20-75`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/base.py#L20). They are **frozen dataclasses**: immutable, so no code can accidentally modify a request halfway through.
 
 ## Classifying failures (the error hierarchy)
 
@@ -89,7 +89,7 @@ classDiagram
     class ProviderTimeout { retryable = True }
 ```
 
-Defined in [`base.py:78-160`](../backend/app/providers/base.py#L78). How raw HTTP responses map onto them, in [`groq.py:280` `error_from_response`](../backend/app/providers/groq.py#L280):
+Defined in [`base.py:78-160`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/base.py#L78). How raw HTTP responses map onto them, in [`groq.py:280` `error_from_response`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/groq.py#L280):
 
 | What happened | Error | Retry? | Why |
 |---|---|---|---|
@@ -108,7 +108,7 @@ Each error carries a stable `code` (like `provider_rate_limited`). The rest of t
 
 ## The retry policy
 
-Retrying sounds simple ("try again on failure") but naive retries cause real damage: hammering an overloaded server, waiting forever, or worse, **duplicating output**. The policy lives in one small, pure, well-tested class: [`retry.py:20` `RetryPolicy`](../backend/app/providers/retry.py#L20).
+Retrying sounds simple ("try again on failure") but naive retries cause real damage: hammering an overloaded server, waiting forever, or worse, **duplicating output**. The policy lives in one small, pure, well-tested class: [`retry.py:20` `RetryPolicy`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/retry.py#L20).
 
 ### Rule 1: bounded attempts
 
@@ -135,15 +135,15 @@ ceiling = min(cap, base * 2^(attempt-1))
 wait    = random_between(0, ceiling)
 ```
 
-Ours: [`retry.py:25` `backoff`](../backend/app/providers/retry.py#L25).
+Ours: [`retry.py:25` `backoff`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/retry.py#L25).
 
 ### Rule 3: respect `Retry-After`, but don't make users wait forever
 
-If the server says "retry after 3 s", wait at least 3 s. If it says "retry after 30 s", **give up immediately** and pass the 30 to the user ("try again in 30 s"), rather than holding their request open ([`retry.py:42`](../backend/app/providers/retry.py#L42)).
+If the server says "retry after 3 s", wait at least 3 s. If it says "retry after 30 s", **give up immediately** and pass the 30 to the user ("try again in 30 s"), rather than holding their request open ([`retry.py:42`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/retry.py#L42)).
 
 ### Rule 4: an overall deadline
 
-All attempts together must finish within 120 s. Never start a wait that would cross the deadline ([`retry.py:47`](../backend/app/providers/retry.py#L47)).
+All attempts together must finish within 120 s. Never start a wait that would cross the deadline ([`retry.py:47`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/retry.py#L47)).
 
 ### Rule 5: never retry after output has been sent
 
@@ -162,7 +162,7 @@ flowchart TB
     Q5 -->|yes| W[⏳ wait, then try again]
 ```
 
-**Why rule 5 matters:** suppose "Hello, your order" was streamed and then the connection dropped. A silent retry would produce a *different* answer, and the user would see "Hello, your orderThank you for contacting us…". Garbage. So once text has been emitted, a failure becomes a **partial** reply that the user can explicitly retry. The whole decision tree is one method: [`retry.py:30` `next_delay`](../backend/app/providers/retry.py#L30).
+**Why rule 5 matters:** suppose "Hello, your order" was streamed and then the connection dropped. A silent retry would produce a *different* answer, and the user would see "Hello, your orderThank you for contacting us…". Garbage. So once text has been emitted, a failure becomes a **partial** reply that the user can explicitly retry. The whole decision tree is one method: [`retry.py:30` `next_delay`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/retry.py#L30).
 
 ## How the Groq adapter uses the policy
 
@@ -188,21 +188,21 @@ sequenceDiagram
     end
 ```
 
-- The outer loop is [`groq.py:80` `stream`](../backend/app/providers/groq.py#L80).
-- One attempt is [`groq.py:119` `_stream_once`](../backend/app/providers/groq.py#L119).
+- The outer loop is [`groq.py:80` `stream`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/groq.py#L80).
+- One attempt is [`groq.py:119` `_stream_once`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/groq.py#L119).
 
-Notice how low-level network errors are translated into our error types ([`groq.py:151-160`](../backend/app/providers/groq.py#L151)), and how `_interrupted_or` turns *any* failure into `ProviderStreamInterrupted` once text has gone out ([`groq.py:200`](../backend/app/providers/groq.py#L200)).
+Notice how low-level network errors are translated into our error types ([`groq.py:151-160`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/groq.py#L151)), and how `_interrupted_or` turns *any* failure into `ProviderStreamInterrupted` once text has gone out ([`groq.py:200`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/groq.py#L200)).
 
 **Timeouts are layered:**
 - **connect** 5 s: can we reach the server at all?
 - **read** 30 s: the maximum silence between chunks
 - **total** 120 s: the overall deadline, checked between chunks
 
-**Testability trick:** the adapter accepts `sleep` and `clock` functions in its constructor ([`groq.py:49`](../backend/app/providers/groq.py#L49)). Tests pass fakes, so "wait 8 seconds" takes 0 seconds, and a "deadline in 1 second" can be simulated deterministically.
+**Testability trick:** the adapter accepts `sleep` and `clock` functions in its constructor ([`groq.py:49`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/groq.py#L49)). Tests pass fakes, so "wait 8 seconds" takes 0 seconds, and a "deadline in 1 second" can be simulated deterministically.
 
 ## The fake provider
 
-[`fake.py:56` `FakeProvider`](../backend/app/providers/fake.py#L56) implements the same protocol without any network. It echoes the user's message ("(fake reply) You said: …") and can be told to misbehave with **markers inside the message text**:
+[`fake.py:56` `FakeProvider`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/fake.py#L56) implements the same protocol without any network. It echoes the user's message ("(fake reply) You said: …") and can be told to misbehave with **markers inside the message text**:
 
 ```mermaid
 flowchart LR
@@ -222,12 +222,12 @@ It makes possible:
 
 ## Choosing the provider at startup
 
-[`registry.py:70` `build_provider`](../backend/app/providers/registry.py#L70) reads the settings:
+[`registry.py:70` `build_provider`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/registry.py#L70) reads the settings:
 - `PROVIDER=fake` gives a `FakeProvider`.
 - `PROVIDER=groq` with a key gives a `GroqProvider`, built with the timeouts and retry settings from config.
 - `PROVIDER=groq` **without** a key gives `None`. The app still starts, but `/health/ready` reports `provider_not_configured`, and chat returns a clear 503 instead of crashing.
 
 ## Exercise
-Read [`backend/tests/unit/test_groq_provider.py`](../backend/tests/unit/test_groq_provider.py). Each test name is a sentence describing one rule above. Pick one, predict what the code does, then trace it through `groq.py` and `retry.py`.
+Read [`backend/tests/unit/test_groq_provider.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/tests/unit/test_groq_provider.py). Each test name is a sentence describing one rule above. Pick one, predict what the code does, then trace it through `groq.py` and `retry.py`.
 
 **Next:** [06 · Backend skeleton →](06-backend-skeleton.md)

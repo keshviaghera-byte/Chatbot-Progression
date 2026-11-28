@@ -3,8 +3,8 @@
 Each criterion from roadmap §16 (and the RAG behaviour rules in §14) was checked on 2026-11-28 against the code merged at the end of step 8. Every claim below is backed by a test that passed or a check that was actually run.
 
 **Verification runs (all in Docker):**
-- `scripts/dev.sh test`: 249 backend tests passed (3 more are live-only). Integration tests use real Postgres with pgvector and the fake LLM and embedder.
-- `scripts/dev.sh e2e`: 20 browser tests passed on a throw-away stack with **real ingestion** (sandboxed PyMuPDF and the bundled bge model) and the fake LLM. Every test also fails on any Content-Security-Policy violation; none occurred.
+- `scripts/dev.sh test`: 250 backend tests passed (3 more are live-only). Integration tests use real Postgres with pgvector and the fake LLM and embedder.
+- `scripts/dev.sh e2e`: 21 browser tests passed on a throw-away stack with **real ingestion** (sandboxed PyMuPDF and the bundled bge model) and the fake LLM. Every test also fails on any Content-Security-Policy violation; none occurred.
 - `scripts/dev.sh check`: ruff, the TypeScript build, oxlint (0 warnings) and the production build.
 - `scripts/dev.sh doctor` on the dev stack: pgvector 0.8.7, HNSW index present, storage writable, bge loads offline with 384 dimensions, one API process. It also correctly reported that the dev database had no admin yet.
 - Real Groq RAG checks: `docs/v2-live-checks.md`.

@@ -77,14 +77,14 @@ flowchart TB
     E -->|connection closed<br/>before DONE| EARLY[StreamEndedEarly]
 ```
 
-- **The parser:** [`providers/sse.py:16` `iter_sse_json`](../backend/app/providers/sse.py#L16), a small async generator.
-- **Reading content from each chunk:** [`groq.py:133`](../backend/app/providers/groq.py#L133) loops over chunks, takes `delta.content` ([`groq.py:140`](../backend/app/providers/groq.py#L140)) and picks up usage from the final chunk ([`groq.py:146`](../backend/app/providers/groq.py#L146)).
+- **The parser:** [`providers/sse.py:16` `iter_sse_json`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/sse.py#L16), a small async generator.
+- **Reading content from each chunk:** [`groq.py:133`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/groq.py#L133) loops over chunks, takes `delta.content` ([`groq.py:140`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/groq.py#L140)) and picks up usage from the final chunk ([`groq.py:146`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/groq.py#L146)).
 
 Note the **difference between "finished" and "ended"**: a stream that closes *without* `[DONE]` was cut off. We detect that, because a cut-off answer must not be saved as complete.
 
 ### Hop 2: backend → browser (writing our own stream)
 
-Our API defines its own event vocabulary, documented in [`api/chat.py`](../backend/app/api/chat.py) (top docstring):
+Our API defines its own event vocabulary, documented in [`api/chat.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/api/chat.py) (top docstring):
 
 ```mermaid
 stateDiagram-v2
@@ -112,11 +112,11 @@ Each event exists so the frontend can do something specific:
 | `done` | Mark the reply complete; `finish_reason: "length"` means it was cut off by `max_tokens` |
 | `error` | A safe, human message, plus `retryable`, `retry_after` and the final status (`failed` / `partial`) |
 
-Formatting one event is a one-liner: [`api/sse.py:30` `format_sse`](../backend/app/api/sse.py#L30).
+Formatting one event is a one-liner: [`api/sse.py:30` `format_sse`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/api/sse.py#L30).
 
 ### Hop 3: through the proxy without buffering
 
-Proxies like nginx **buffer** responses by default: they collect the whole body and then forward it. That silently destroys streaming. Every word would arrive at the end. The fix is in [`nginx.conf:29`](../frontend/nginx.conf#L29) (`proxy_buffering off`), plus a long read timeout ([`nginx.conf:31`](../frontend/nginx.conf#L31)) so long generations aren't killed.
+Proxies like nginx **buffer** responses by default: they collect the whole body and then forward it. That silently destroys streaming. Every word would arrive at the end. The fix is in [`nginx.conf:29`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/nginx.conf#L29) (`proxy_buffering off`), plus a long read timeout ([`nginx.conf:31`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/nginx.conf#L31)) so long generations aren't killed.
 
 This was verified by measuring: 101 events arrived spread over 218 ms rather than all at once ([chapter 13](13-docker-and-operations.md)).
 
@@ -142,10 +142,10 @@ flowchart TB
     A2 -->|no| INT
 ```
 
-Code: [`frontend/src/api/sse.ts:19` `postSSE`](../frontend/src/api/sse.ts#L19). Look at:
-- the "rejected before streaming" branch: [`sse.ts:38`](../frontend/src/api/sse.ts#L38)
+Code: [`frontend/src/api/sse.ts:19` `postSSE`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/src/api/sse.ts#L19). Look at:
+- the "rejected before streaming" branch: [`sse.ts:38`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/src/api/sse.ts#L38)
 - the buffer splitting loop, around line 49
-- the "no terminal event means interrupted" rule: [`sse.ts:65`](../frontend/src/api/sse.ts#L65)
+- the "no terminal event means interrupted" rule: [`sse.ts:65`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/src/api/sse.ts#L65)
 
 **Important subtlety:** chunks from the network do **not** line up with events. One network chunk may hold half an event or three events. That's why the reader keeps a buffer and only cuts at blank lines.
 

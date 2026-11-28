@@ -28,11 +28,11 @@ flowchart TB
 
 **The pyramid principle:** many fast tests at the bottom, fewer slow ones at the top. Each layer catches different bugs.
 
-Map of which test covers which roadmap scenario: [`docs/test-matrix.md`](../docs/test-matrix.md).
+Map of which test covers which roadmap scenario: [`docs/test-matrix.md`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/docs/test-matrix.md).
 
 ## Backend tests (pytest)
 
-Location: [`backend/tests/`](../backend/tests/). Configuration lives in the `[tool.pytest.ini_options]` section of [`pyproject.toml`](../backend/pyproject.toml):
+Location: [`backend/tests/`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/tests/). Configuration lives in the `[tool.pytest.ini_options]` section of [`pyproject.toml`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/pyproject.toml):
 - `asyncio_mode = "auto"` lets async test functions just work.
 - `-m 'not live'` means live tests only run when you ask for them.
 
@@ -56,7 +56,7 @@ sequenceDiagram
     T->>T: assert 2 calls made, sleep durations within bounds
 ```
 
-Read: [`tests/unit/test_groq_provider.py`](../backend/tests/unit/test_groq_provider.py).
+Read: [`tests/unit/test_groq_provider.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/tests/unit/test_groq_provider.py).
 
 Techniques worth copying:
 - **Injected clock and sleep:** the adapter accepts `sleep=` and `clock=` parameters, so tests control time. There's no `time.sleep` and no flakiness.
@@ -64,9 +64,9 @@ Techniques worth copying:
 - **Test names as specifications:** `test_413_request_too_large_is_not_retried_despite_retry_after` *is* the rule.
 
 Other unit files:
-- [`test_retry_sse_registry_fake.py`](../backend/tests/unit/test_retry_sse_registry_fake.py) for retry maths, the SSE parser, the registry and the fake provider
-- [`test_context.py`](../backend/tests/unit/test_context.py) for the trimming algorithm
-- [`test_app.py`](../backend/tests/unit/test_app.py) for the error envelope, request IDs and log redaction
+- [`test_retry_sse_registry_fake.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/tests/unit/test_retry_sse_registry_fake.py) for retry maths, the SSE parser, the registry and the fake provider
+- [`test_context.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/tests/unit/test_context.py) for the trimming algorithm
+- [`test_app.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/tests/unit/test_app.py) for the error envelope, request IDs and log redaction
 
 ### Integration tests: a real database, wiped for every test
 
@@ -82,10 +82,10 @@ flowchart TB
     T3 --> T4["httpx client with ASGITransport<br/>(HTTP calls go straight into the app, no network)"]
 ```
 
-Read [`tests/integration/conftest.py`](../backend/tests/integration/conftest.py):
-- **`migrated_db`** ([line 43](../backend/tests/integration/conftest.py#L43)) has a **safety check**: it refuses to wipe any database whose name isn't the test database.
-- **`make_app`** ([line 75](../backend/tests/integration/conftest.py#L75)) is a *factory* fixture, so a test can build an app with special settings ("rate limit 2", "database down", "provider not configured").
-- **`alice` and `bob`** ([line 130](../backend/tests/integration/conftest.py#L130)) are two already-registered users with **separate cookie jars**, like two browsers. Isolation tests are one-liners because of them.
+Read [`tests/integration/conftest.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/tests/integration/conftest.py):
+- **`migrated_db`** ([line 43](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/tests/integration/conftest.py#L43)) has a **safety check**: it refuses to wipe any database whose name isn't the test database.
+- **`make_app`** ([line 75](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/tests/integration/conftest.py#L75)) is a *factory* fixture, so a test can build an app with special settings ("rate limit 2", "database down", "provider not configured").
+- **`alice` and `bob`** ([line 130](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/tests/integration/conftest.py#L130)) are two already-registered users with **separate cookie jars**, like two browsers. Isolation tests are one-liners because of them.
 
 **Pytest fixtures** are reusable setup functions that tests request by naming them as parameters. Pytest resolves the dependency graph automatically:
 
@@ -95,11 +95,11 @@ flowchart LR
 ```
 
 Integration test files:
-- [`test_auth.py`](../backend/tests/integration/test_auth.py)
-- [`test_conversations.py`](../backend/tests/integration/test_conversations.py)
-- [`test_chat.py`](../backend/tests/integration/test_chat.py)
-- [`test_health_db.py`](../backend/tests/integration/test_health_db.py)
-- [`test_doctor.py`](../backend/tests/integration/test_doctor.py)
+- [`test_auth.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/tests/integration/test_auth.py)
+- [`test_conversations.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/tests/integration/test_conversations.py)
+- [`test_chat.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/tests/integration/test_chat.py)
+- [`test_health_db.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/tests/integration/test_health_db.py)
+- [`test_doctor.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/tests/integration/test_doctor.py)
 
 **Testing "the database is down":** point the app at a port where nothing listens (`127.0.0.1:1`) and check for a clean 503 `db_unavailable`, with no connection details leaked.
 
@@ -107,11 +107,11 @@ Integration test files:
 - drive `ChatService.generate` directly and close it mid-stream, which simulates a client disconnect
 - or cancel the task that consumes it
 
-Both must leave the reply `cancelled` with its partial text ([`test_chat.py`](../backend/tests/integration/test_chat.py), the tests near the end).
+Both must leave the reply `cancelled` with its partial text ([`test_chat.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/tests/integration/test_chat.py), the tests near the end).
 
 ### Live tests
 
-[`tests/live/test_groq_live.py`](../backend/tests/live/test_groq_live.py), run with `pytest -m live`. They're kept tiny to save quota, and they check that the real API still behaves as the probe recorded. If Groq changes something, these fail first.
+[`tests/live/test_groq_live.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/tests/live/test_groq_live.py), run with `pytest -m live`. They're kept tiny to save quota, and they check that the real API still behaves as the probe recorded. If Groq changes something, these fail first.
 
 ## E2E tests (Playwright)
 
@@ -125,8 +125,8 @@ flowchart LR
     BR --> WS2 --> WS1
 ```
 
-- **Config:** [`frontend/playwright.config.ts`](../frontend/playwright.config.ts). Separate ports and a separate database mean e2e never touches your dev data and uses no Groq quota.
-- **Tests:** [`frontend/e2e/chat.spec.ts`](../frontend/e2e/chat.spec.ts).
+- **Config:** [`frontend/playwright.config.ts`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/playwright.config.ts). Separate ports and a separate database mean e2e never touches your dev data and uses no Groq quota.
+- **Tests:** [`frontend/e2e/chat.spec.ts`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/e2e/chat.spec.ts).
 
 **Fake provider markers** make failure journeys testable from the browser. Typing `What are your hours? [fake:fail_once]`:
 1. The first attempt fails, and the UI shows the error plus a Retry button.

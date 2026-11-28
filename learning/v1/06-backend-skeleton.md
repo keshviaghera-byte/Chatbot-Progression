@@ -14,7 +14,7 @@ It runs on **uvicorn**, an ASGI server: the program that actually listens on the
 
 ## The app factory
 
-Instead of one global `app = FastAPI()` configured at import time, the app is built by a function: [`main.py:28` `create_app(settings, provider)`](../backend/app/main.py#L28).
+Instead of one global `app = FastAPI()` configured at import time, the app is built by a function: [`main.py:28` `create_app(settings, provider)`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/main.py#L28).
 
 ```mermaid
 flowchart TB
@@ -31,7 +31,7 @@ flowchart TB
 
 ## Lifespan: startup and shutdown
 
-Some things must happen **once** when the server starts, and be cleaned up when it stops. FastAPI's `lifespan` handles this ([`main.py:34`](../backend/app/main.py#L34)):
+Some things must happen **once** when the server starts, and be cleaned up when it stops. FastAPI's `lifespan` handles this ([`main.py:34`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/main.py#L34)):
 
 ```mermaid
 sequenceDiagram
@@ -73,14 +73,14 @@ flowchart TB
 
 Middleware wraps *every* request. We have two, both written as **pure ASGI** classes rather than with the simpler `BaseHTTPMiddleware` helper. That helper can interfere with streaming responses, and streaming is the core of this app.
 
-1. **[`middleware.py:19` `RequestContextMiddleware`](../backend/app/core/middleware.py#L19)**
-   - gives each request an ID: it reuses a valid incoming `X-Request-ID` or generates one ([`middleware.py:28`](../backend/app/core/middleware.py#L28))
+1. **[`middleware.py:19` `RequestContextMiddleware`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/core/middleware.py#L19)**
+   - gives each request an ID: it reuses a valid incoming `X-Request-ID` or generates one ([`middleware.py:28`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/core/middleware.py#L28))
    - binds the ID to the logging context, so *every* log line from this request carries it
    - adds the ID to the response headers
-   - writes one access-log line, except for successful health checks, which would flood the logs ([`middleware.py:49`](../backend/app/core/middleware.py#L49))
-2. **[`csrf.py:20` `OriginCheckMiddleware`](../backend/app/core/csrf.py#L20)** is covered in [chapter 08](08-auth-and-security.md).
+   - writes one access-log line, except for successful health checks, which would flood the logs ([`middleware.py:49`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/core/middleware.py#L49))
+2. **[`csrf.py:20` `OriginCheckMiddleware`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/core/csrf.py#L20)** is covered in [chapter 08](08-auth-and-security.md).
 
-**Order matters.** The middleware added last runs *outermost*. Request context is added last ([`main.py:68-69`](../backend/app/main.py#L68)), so even CSRF rejections get a request ID.
+**Order matters.** The middleware added last runs *outermost*. Request context is added last ([`main.py:68-69`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/main.py#L68)), so even CSRF rejections get a request ID.
 
 ### Dependency injection
 
@@ -98,13 +98,13 @@ flowchart LR
     SV[_service builds ChatService] --> EP
 ```
 
-All shared dependencies live in [`api/deps.py`](../backend/app/api/deps.py). The aliases at the bottom (`CurrentUser`, `DbSession`, `Registry`, `AppSettings`) keep endpoint signatures readable.
+All shared dependencies live in [`api/deps.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/api/deps.py). The aliases at the bottom (`CurrentUser`, `DbSession`, `Registry`, `AppSettings`) keep endpoint signatures readable.
 
 **Security payoff:** an endpoint that declares `user: CurrentUser` *cannot run* for an anonymous request, because the dependency raises 401 first. Authentication is enforced by the function signature itself.
 
 ### Endpoints are thin
 
-Look at any file in [`app/api/`](../backend/app/api/): each endpoint is a few lines. It binds log context, checks a rate limit, calls a **service** function, and returns. The real logic lives in services:
+Look at any file in [`app/api/`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/api/): each endpoint is a few lines. It binds log context, checks a rate limit, calls a **service** function, and returns. The real logic lives in services:
 - `auth/service.py`
 - `conversations/service.py`
 - `chat/service.py`
@@ -120,10 +120,10 @@ flowchart LR
 
 ## Pydantic schemas: the API contract
 
-Request and response shapes are Pydantic models in [`app/schemas/`](../backend/app/schemas/):
-- [`Credentials`](../backend/app/schemas/auth.py#L9): email must be a valid address, password 8–128 characters
-- [`ConversationCreate`](../backend/app/schemas/conversations.py#L25): blank strings become `None`, and the system prompt is at most 4000 characters
-- [`SendMessageIn`](../backend/app/schemas/chat.py#L12): `client_message_id` must be a UUID (for idempotency, [chapter 09](09-chat-pipeline.md))
+Request and response shapes are Pydantic models in [`app/schemas/`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/schemas/):
+- [`Credentials`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/schemas/auth.py#L9): email must be a valid address, password 8–128 characters
+- [`ConversationCreate`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/schemas/conversations.py#L25): blank strings become `None`, and the system prompt is at most 4000 characters
+- [`SendMessageIn`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/schemas/chat.py#L12): `client_message_id` must be a UUID (for idempotency, [chapter 09](09-chat-pipeline.md))
 
 **Responses** also go through schemas (`UserOut`, `ConversationOut`, `MessageOut`). This means a field such as `password_hash` **can never leak**: it simply isn't in `UserOut`.
 
@@ -145,8 +145,8 @@ flowchart LR
     H[error handlers<br/>core/errors.py] --> J["{error: {code, message,<br/>retryable, request_id}}"]
 ```
 
-- `AppError` ([`errors.py:22`](../backend/app/core/errors.py#L22)) is the exception our code raises on purpose: a code, a human message, an HTTP status, retryable or not, optional headers and details.
-- [`install_error_handlers`](../backend/app/core/errors.py#L57) maps every kind of failure onto the envelope:
+- `AppError` ([`errors.py:22`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/core/errors.py#L22)) is the exception our code raises on purpose: a code, a human message, an HTTP status, retryable or not, optional headers and details.
+- [`install_error_handlers`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/core/errors.py#L57) maps every kind of failure onto the envelope:
   - Database connection problems become **503 `db_unavailable`**, marked retryable.
   - Unexpected crashes become **500 `internal_error`**. The real exception is **logged** but **never shown**, so internal details can't leak.
 
@@ -157,7 +157,7 @@ flowchart LR
 
 ## Structured logging
 
-Logs are **JSON lines**, not free text, via `structlog` ([`core/logging.py`](../backend/app/core/logging.py)):
+Logs are **JSON lines**, not free text, via `structlog` ([`core/logging.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/core/logging.py)):
 
 ```json
 {"event": "chat.turn_finished", "status": "complete", "input_tokens": 126, "ttft_ms": 324, "request_id": "...", "user_id": "...", "conversation_id": "...", "level": "info", "timestamp": "..."}
@@ -174,17 +174,17 @@ flowchart LR
 ```
 
 - **Context variables** are set once (in middleware and in `current_user`) and then appear on every line automatically.
-- **Redaction** ([`logging.py:21`](../backend/app/core/logging.py#L21)) replaces sensitive keys with `[REDACTED]`, as a safety net.
+- **Redaction** ([`logging.py:21`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/core/logging.py#L21)) replaces sensitive keys with `[REDACTED]`, as a safety net.
 - **Message text is not logged** unless `LOG_CONTENT=true`, which protects customer privacy.
 - Machine-readable logs can later feed dashboards (V6).
 
 ## Configuration in code
 
-[`config.py:15` `Settings`](../backend/app/core/config.py#L15) is a Pydantic `BaseSettings`: each field is an environment variable with a type, a default and limits (for example `Field(ge=1, le=5)`). `get_settings()` is cached, so settings are read once. Tests bypass the cache by passing `Settings(_env_file=None, ...)` straight to `create_app`.
+[`config.py:15` `Settings`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/core/config.py#L15) is a Pydantic `BaseSettings`: each field is an environment variable with a type, a default and limits (for example `Field(ge=1, le=5)`). `get_settings()` is cached, so settings are read once. Tests bypass the cache by passing `Settings(_env_file=None, ...)` straight to `create_app`.
 
 ## Health endpoints
 
-[`api/health.py`](../backend/app/api/health.py) has two endpoints:
+[`api/health.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/api/health.py) has two endpoints:
 
 | Endpoint | Question it answers | Used by |
 |---|---|---|

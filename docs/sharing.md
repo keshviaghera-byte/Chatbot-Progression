@@ -18,7 +18,9 @@ The script:
 
 It ends with the URL to open (default http://localhost:8080).
 
-Each copy has its own database, accounts and API key. Nothing is shared between installs.
+Each copy has its own database, files, accounts and API key. Nothing is shared between installs.
+
+**Then create the admin account** (V2): put your email in `ADMIN_EMAILS` in `.env`, run `scripts/dev.sh up` (or `.\scripts\dev.ps1 up`), then `scripts/dev.sh create-admin you@example.com`. It asks for a password. Sign in, open **Admin**, upload your company documents and fill in the business name, support contact and instructions under Settings. The self-check fails until an admin exists.
 
 ## 2. Let people on your network use your running app
 The web container listens on all network interfaces on `WEB_PORT` (default 8080).
@@ -29,11 +31,12 @@ The web container listens on all network interfaces on `WEB_PORT` (default 8080)
    ```powershell
    New-NetFirewallRule -DisplayName "AI Assistant 8080" -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow -Profile Private
    ```
-4. Each person registers their own account and only sees their own conversations.
+4. Each person registers their own account and only sees their own conversations and files.
 
 Things to know:
 - **Shared quota:** everyone uses *your* Groq key and its free-tier limit (about 8000 tokens/min in total). With several active users, expect "busy, try again" messages.
-- **Open registration:** anyone who can reach the URL can create an account. Only share on networks you trust.
+- **Open registration:** anyone who can reach the URL can create an account. Only share on networks you trust, or close sign-up in **Admin → Settings → Access & limits** once everyone has an account. A daily token limit per customer can be set there too.
+- **What leaves your computer:** messages, and the relevant parts of company documents and customer files, are sent to Groq to generate answers. Files themselves stay in the `uploads` volume. Customers see this in a privacy notice before their first attachment.
 - **No encryption:** traffic is plain HTTP on the local network.
 
 ## 3. Putting it on the internet
@@ -46,7 +49,7 @@ Before doing this, consider V6 items: account controls, abuse and rate limits pe
 ### Licence obligation when others use it (AGPL-3.0)
 The project is licensed under the AGPL-3.0 (`LICENSE`) because V2 reads PDFs with PyMuPDF, which is AGPL. Sharing on your own network for a demo is fine. **If you offer the app to other people over a network** (LAN or internet), the AGPL requires that those users can get the complete source code of the version they use:
 - [ ] The repository is public (or the source is otherwise downloadable), under the AGPL-3.0, including your changes.
-- [ ] The app shows a link to that source (V2 adds one in the UI footer).
+- [ ] `SOURCE_URL` in `.env` points to that source. The chat footer then shows a "Source code (AGPL-3.0)" link, and the self-check warns while it is empty.
 - [ ] No closed-source modifications run on the shared instance.
 
 If you ever need a private or commercial deployment, replace PyMuPDF with a permissively licensed PDF library first (it's used only inside the extraction subprocess, `docs/v2-architecture.md` §7.2).
@@ -60,9 +63,29 @@ If you ever need a private or commercial deployment, replace PyMuPDF with a perm
 | Logs | `docker compose logs -f api` |
 | Update after pulling new code | `./scripts/setup.sh` (rebuilds, migrates, re-checks) |
 | Stop / start | `docker compose stop` / `docker compose start` |
-| Back up the database | `docker compose exec -T db pg_dump -U assistant assistant > backup.sql` |
-| Restore a backup | `docker compose exec -T db psql -U assistant assistant < backup.sql` |
-| Remove everything **including data** | `docker compose down -v` |
+| Remove everything **including data** | `docker compose down -v` (deletes the database **and** all uploaded files) |
+
+### Backups: the database and the uploaded files, together
+Since V2 the data lives in **two** volumes: `pgdata` (accounts, chats, documents' text, chunks and vectors) and `uploads` (the stored files). Back up both at the same time; a database restored without its files shows documents as "file missing".
+
+```sh
+# Back up (run from the project folder; writes backup.sql and uploads.tgz there)
+docker compose exec -T db pg_dump -U assistant assistant > backup.sql
+docker run --rm -v ai-assistant_uploads:/data:ro -v "${PWD}:/backup" alpine:3.20 tar czf /backup/uploads.tgz -C /data .
+
+# Restore (stops the API so nothing writes meanwhile)
+docker compose stop api
+docker compose exec -T db psql -U assistant assistant < backup.sql
+docker run --rm -v ai-assistant_uploads:/data -v "${PWD}:/backup" alpine:3.20 sh -c "rm -rf /data/* && tar xzf /backup/uploads.tgz -C /data"
+docker compose start api
+```
+
+- The volume name starts with the compose project name (`ai-assistant_` by default); `docker volume ls` shows yours.
+- In Git Bash on Windows, prefix the `docker run` lines with `MSYS_NO_PATHCONV=1`, or Git Bash rewrites the container paths.
+- Restore the SQL into an **empty** database (a fresh install, or after `docker compose down -v` and `up`); restoring over existing data produces duplicate-key errors.
+- File ownership is preserved, so the API (user 10001) can read the restored files.
+
+**Memory:** the API container is limited to 2 GB (`mem_limit`): the embedding model, and during a model switch two models, live in memory. Give Docker Desktop at least 4 GB.
 
 **Starting automatically:** every container uses `restart: unless-stopped`, so the app comes back whenever Docker starts. To have Docker start when you log in, enable *Docker Desktop → Settings → General → "Start Docker Desktop when you sign in"*.
 

@@ -38,13 +38,13 @@ flowchart LR
 
 - **Why argon2id?** Ordinary hashes (SHA-256) are *fast*, so an attacker with a leaked database can try billions of guesses per second. argon2id is deliberately slow and memory-hungry, which makes mass guessing impractical.
 - **Salt:** a random value per password, so two users with the same password have different hashes.
-- **Rehash on login:** if the recommended argon2 parameters change, the next successful login quietly upgrades the stored hash ([`auth/service.py:44`](../backend/app/auth/service.py#L44)).
+- **Rehash on login:** if the recommended argon2 parameters change, the next successful login quietly upgrades the stored hash ([`auth/service.py:44`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/auth/service.py#L44)).
 
-Code: [`core/security.py:17` `hash_password`](../backend/app/core/security.py#L17) and [`verify_password`](../backend/app/core/security.py#L21).
+Code: [`core/security.py:17` `hash_password`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/core/security.py#L17) and [`verify_password`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/core/security.py#L21).
 
 ### Not revealing which emails exist
 
-If "wrong password" responded differently from "no such user", an attacker could discover registered emails. Both cases return the same message, and to equalise *timing* too, an unknown email is still checked against a dummy hash ([`security.py:14` `_DUMMY_HASH`](../backend/app/core/security.py#L14), used in [`auth/service.py:42`](../backend/app/auth/service.py#L42)). Otherwise "unknown email" would answer measurably faster.
+If "wrong password" responded differently from "no such user", an attacker could discover registered emails. Both cases return the same message, and to equalise *timing* too, an unknown email is still checked against a dummy hash ([`security.py:14` `_DUMMY_HASH`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/core/security.py#L14), used in [`auth/service.py:42`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/auth/service.py#L42)). Otherwise "unknown email" would answer measurably faster.
 
 ## Sessions: how the server remembers you
 
@@ -68,9 +68,9 @@ sequenceDiagram
     S-->>B: that user's conversations only
 ```
 
-- **Create:** [`auth/service.py:50` `create_session`](../backend/app/auth/service.py#L50)
-- **Resolve:** [`resolve_session`](../backend/app/auth/service.py#L59)
-- **Dependency used by every protected endpoint:** [`deps.py:60` `current_user`](../backend/app/api/deps.py#L60)
+- **Create:** [`auth/service.py:50` `create_session`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/auth/service.py#L50)
+- **Resolve:** [`resolve_session`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/auth/service.py#L59)
+- **Dependency used by every protected endpoint:** [`deps.py:60` `current_user`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/api/deps.py#L60)
 
 **Design decisions:**
 
@@ -78,12 +78,12 @@ sequenceDiagram
 |---|---|
 | **Server-side sessions** (a row in the DB) instead of JWTs | Logout really works: delete the row and the token is dead immediately. A JWT stays valid until it expires. |
 | **Store only the hash of the token** | A leaked sessions table can't be replayed as cookies |
-| **Sliding expiry** (renewed if used after 1 h, [`auth/service.py:77`](../backend/app/auth/service.py#L77)) | Active users stay signed in; idle sessions die after 14 days. Renewing at most hourly avoids a DB write on every request. |
+| **Sliding expiry** (renewed if used after 1 h, [`auth/service.py:77`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/auth/service.py#L77)) | Active users stay signed in; idle sessions die after 14 days. Renewing at most hourly avoids a DB write on every request. |
 | **Expired sessions deleted on sight** | Keeps the table clean |
 
 ### Cookie flags
 
-Set in [`deps.py:42` `set_session_cookie`](../backend/app/api/deps.py#L42):
+Set in [`deps.py:42` `set_session_cookie`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/api/deps.py#L42):
 
 | Flag | Protects against |
 |---|---|
@@ -109,7 +109,7 @@ flowchart TB
 
 Two independent layers ("defence in depth"):
 1. the `SameSite=Lax` cookie
-2. the **Origin check** for every non-GET request: [`csrf.py:20` `OriginCheckMiddleware`](../backend/app/core/csrf.py#L20). It compares the `Origin` header with the server's own address ([`csrf.py:33`](../backend/app/core/csrf.py#L33)) and an allowlist.
+2. the **Origin check** for every non-GET request: [`csrf.py:20` `OriginCheckMiddleware`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/core/csrf.py#L20). It compares the `Origin` header with the server's own address ([`csrf.py:33`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/core/csrf.py#L33)) and an allowlist.
 
 Requests **without** an Origin header (curl, scripts) are allowed: they can't carry a victim's browser cookies.
 
@@ -120,7 +120,7 @@ In development the Vite proxy, and in production nginx, put the UI and the API o
 - cookies just work
 - the Origin check has a simple rule
 
-nginx forwards the browser's `Host` header ([`nginx.conf:24`](../frontend/nginx.conf#L24)), so the backend's "own origin" matches what the browser sees.
+nginx forwards the browser's `Host` header ([`nginx.conf:24`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/nginx.conf#L24)), so the backend's "own origin" matches what the browser sees.
 
 ## Authorization: "is this yours?"
 
@@ -136,7 +136,7 @@ flowchart LR
     Q --> N[no row] --> R["404 'Conversation not found.'<br/>identical to a random id"]
 ```
 
-Tested exhaustively for every endpoint: [`test_other_users_conversations_are_invisible`](../backend/tests/integration/test_conversations.py).
+Tested exhaustively for every endpoint: [`test_other_users_conversations_are_invisible`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/tests/integration/test_conversations.py).
 
 ## Rate limiting: the token bucket
 
@@ -148,7 +148,7 @@ Limits stop brute-force logins and quota-burning spam:
 | Register | IP | 5 per minute |
 | Chat | user id | 20 per minute |
 
-**The token bucket algorithm** ([`core/ratelimit.py:19`](../backend/app/core/ratelimit.py#L19)):
+**The token bucket algorithm** ([`core/ratelimit.py:19`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/core/ratelimit.py#L19)):
 
 ```mermaid
 flowchart TB
@@ -179,7 +179,7 @@ flowchart LR
 
 Several layers check this:
 - `.gitignore`
-- log redaction ([`logging.py:16`](../backend/app/core/logging.py#L16))
+- log redaction ([`logging.py:16`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/core/logging.py#L16))
 - the doctor printing only the key's *length*
 - `.dockerignore` files
 - before every commit, the staged diff was scanned for key patterns
@@ -188,11 +188,11 @@ Several layers check this:
 
 | Limit | Where | Why |
 |---|---|---|
-| Message ≤ 8000 characters | [`chat/service.py`](../backend/app/chat/service.py#L114) (`prepare_new_turn`) | Cost and the context budget |
-| Hard transport cap of 100k characters | [`schemas/chat.py:9`](../backend/app/schemas/chat.py#L9) | Never even parse huge bodies |
-| nginx body limit of 1 MB | [`nginx.conf`](../frontend/nginx.conf) | Same, at the edge |
-| System prompt ≤ 4000 characters | [`schemas/conversations.py:8`](../backend/app/schemas/conversations.py#L8) | Budget |
-| Request ID format validated | [`middleware.py:16`](../backend/app/core/middleware.py#L16) | Stops header injection into logs |
+| Message ≤ 8000 characters | [`chat/service.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/chat/service.py#L114) (`prepare_new_turn`) | Cost and the context budget |
+| Hard transport cap of 100k characters | [`schemas/chat.py:9`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/schemas/chat.py#L9) | Never even parse huge bodies |
+| nginx body limit of 1 MB | [`nginx.conf`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/nginx.conf) | Same, at the edge |
+| System prompt ≤ 4000 characters | [`schemas/conversations.py:8`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/schemas/conversations.py#L8) | Budget |
+| Request ID format validated | [`middleware.py:16`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/core/middleware.py#L16) | Stops header injection into logs |
 
 ## What is *not* protected yet (honest list)
 
@@ -201,6 +201,6 @@ Several layers check this:
 - In-memory rate limits.
 - **Prompt injection:** users can try to talk the model out of its system prompt. That's harmless in V1 because the model has no tools or private data. It becomes critical in V2/V4, when documents and tools arrive.
 
-These are listed in [`docs/v1-acceptance.md`](../docs/v1-acceptance.md).
+These are listed in [`docs/v1-acceptance.md`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/docs/v1-acceptance.md).
 
 **Next:** [09 · The chat pipeline →](09-chat-pipeline.md)

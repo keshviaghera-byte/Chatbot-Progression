@@ -142,7 +142,7 @@ GNU Affero General Public License v3.0 (`LICENSE`). V2 reads PDFs with PyMuPDF, 
 - `docs/v2-acceptance.md`: V2 acceptance review and known limitations
 - `docs/embeddings.md`: embedding benchmark and retrieval calibration · `docs/v2-live-checks.md`: real-Groq RAG checks
 - `docs/test-matrix.md`: every V1 and V2 test scenario mapped to its tests
-- `learning/`: a guide to how it all works (chapter 16 covers RAG)
+- `learning/`: guides to how it all works, one per version: `learning/v1/` (the chat foundations) and `learning/v2/` (documents, RAG and the admin area)
 - `docs/decisions.md`: decision log with reasons
 - `docs/providers.md`: verified Groq capabilities and limits
 - `docs/v1-acceptance.md`: acceptance review and known limitations
