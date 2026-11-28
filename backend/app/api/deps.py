@@ -9,9 +9,11 @@ import structlog
 from fastapi import Depends, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.admin.runtime import RuntimeSettings, RuntimeSettingsStore
 from app.auth import service as auth_service
 from app.core.config import Settings
 from app.core.errors import AppError
+from app.core.generations import GenerationRegistry
 from app.db.models import User
 from app.db.session import get_session
 from app.providers.base import ProviderAdapter
@@ -80,5 +82,49 @@ async def current_user(
 
 
 CurrentUser = Annotated[User, Depends(current_user)]
+
+
+async def optional_user(
+    request: Request,
+    response: Response,
+    db: DbSession,
+    settings: Annotated[Settings, Depends(get_settings_dep)],
+) -> User | None:
+    """The signed-in user if there is a valid session, otherwise None (for public endpoints)."""
+    if not request.cookies.get(settings.session_cookie_name):
+        return None
+    try:
+        return await current_user(request, response, db, settings)
+    except AppError:
+        return None
+
+
+OptionalUser = Annotated[User | None, Depends(optional_user)]
 Registry = Annotated[ModelRegistry, Depends(get_registry)]
 AppSettings = Annotated[Settings, Depends(get_settings_dep)]
+
+
+async def require_admin(user: CurrentUser) -> User:
+    """Role check for /api/admin/*. 403, not 404: the admin routes aren't secret (O13)."""
+    if not user.is_admin:
+        raise AppError("forbidden", "Only administrators can do this.", status_code=403)
+    return user
+
+
+AdminUser = Annotated[User, Depends(require_admin)]
+
+
+async def get_runtime(request: Request) -> RuntimeSettings:
+    """The current runtime settings (cached in-process, refreshed when an admin saves)."""
+    store: RuntimeSettingsStore = request.app.state.runtime
+    return await store.ensure_loaded(request.app.state.db.sessionmaker)
+
+
+Runtime = Annotated[RuntimeSettings, Depends(get_runtime)]
+
+
+def get_generations(request: Request) -> GenerationRegistry:
+    return request.app.state.generations
+
+
+Generations = Annotated[GenerationRegistry, Depends(get_generations)]
