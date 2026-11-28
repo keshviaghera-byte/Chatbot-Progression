@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Everyday development commands, all running in Docker (docs/v2-architecture.md §3.3).
+# The host only needs Docker and git. First-time setup is still scripts/setup.sh.
+#
+#   ./scripts/dev.sh up                 build and start the app (UI http://localhost:8080)
+#   ./scripts/dev.sh dev                dev mode with hot reload (UI http://localhost:5173), Ctrl+C to stop
+#   ./scripts/dev.sh down               stop the app (data is kept)
+#   ./scripts/dev.sh test [pytest args] backend unit + integration tests
+#   ./scripts/dev.sh live               opt-in tests against the real Groq API (uses quota)
+#   ./scripts/dev.sh e2e                browser tests in a separate, throw-away stack
+#   ./scripts/dev.sh check              lint, format check, typecheck and frontend build
+#   ./scripts/dev.sh migrate            apply database migrations
+#   ./scripts/dev.sh revision "msg"     create a new Alembic migration (autogenerate)
+#   ./scripts/dev.sh shell              shell inside the api container
+#   ./scripts/dev.sh logs [service]     follow logs (default: api)
+#   ./scripts/dev.sh doctor [--live]    self-check of configuration, database and provider
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+DEV_FILES=(-f docker-compose.yml -f docker-compose.dev.yml)
+E2E=(-p ai-assistant-e2e -f docker-compose.e2e.yml)
+
+cmd="${1:-help}"
+shift || true
+
+case "$cmd" in
+  up)       docker compose up -d --build ;;
+  dev)      docker compose "${DEV_FILES[@]}" up --build ;;
+  down)     docker compose "${DEV_FILES[@]}" down ;;
+  test)     docker compose --profile test run --rm --build tests pytest "$@" ;;
+  live)     docker compose --profile test run --rm --build tests pytest -m live "$@" ;;
+  e2e)
+    status=0
+    docker compose "${E2E[@]}" up --build --abort-on-container-exit --exit-code-from runner || status=$?
+    docker compose "${E2E[@]}" down -v
+    exit "$status"
+    ;;
+  check)
+    docker compose --profile test run --rm --build tests sh -c "ruff check . && ruff format --check ."
+    docker run --rm -v "$(pwd)/frontend:/app" -v ai-assistant-check-node-modules:/app/node_modules -w /app \
+      node:22-alpine sh -c "npm ci --no-audit --no-fund --loglevel=error && npm run typecheck && npm run lint && npm run build"
+    ;;
+  migrate)  docker compose exec api alembic upgrade head ;;
+  revision)
+    [ $# -ge 1 ] || { echo "usage: $0 revision \"message\""; exit 2; }
+    docker compose --profile test run --rm tests alembic revision --autogenerate -m "$1"
+    ;;
+  shell)    docker compose exec api sh ;;
+  logs)     docker compose logs -f "${1:-api}" ;;
+  doctor)   docker compose exec api python -m app.doctor "$@" ;;
+  help|-h|--help) sed -n '2,17p' "$0" ;;
+  *) echo "Unknown command: $cmd"; sed -n '2,17p' "$0"; exit 2 ;;
+esac
