@@ -115,3 +115,5 @@ class AssistantInfo(BaseModel):
     welcome_message: str
     allowed_models: list[str]
     customer_instructions_max_chars: int
+    attachment_max_bytes: int
+    attachment_wait_max_s: int

@@ -384,3 +384,20 @@ async def test_admins_resolve_and_delete_gaps(
     assert (await alice.get("/api/admin/knowledge-gaps")).status_code == 403
     assert (await admin.delete(f"/api/admin/knowledge-gaps/{gap_id}")).status_code == 204
     assert (await admin.get("/api/admin/knowledge-gaps")).json() == []
+
+
+async def test_a_chat_titled_after_its_first_file_is_renamed_by_the_first_message(
+    app: FastAPI, alice: httpx.AsyncClient, fixture_files: dict[str, Path]
+) -> None:
+    cid = (await alice.post("/api/conversations", json={"title": "invoice.pdf"})).json()["id"]
+    await attach(alice, cid, fixture_files["invoice.pdf"])
+    await index_all(app)
+    await ask(alice, cid, "What amount is on my invoice?")
+    assert (await alice.get(f"/api/conversations/{cid}")).json()["title"] == "What amount is on my invoice?"
+
+    # A title the customer chose themselves is kept.
+    cid2 = (await alice.post("/api/conversations", json={"title": "My billing questions"})).json()["id"]
+    await attach(alice, cid2, fixture_files["invoice.pdf"])
+    await index_all(app)
+    await ask(alice, cid2, "What amount is on my invoice?")
+    assert (await alice.get(f"/api/conversations/{cid2}")).json()["title"] == "My billing questions"

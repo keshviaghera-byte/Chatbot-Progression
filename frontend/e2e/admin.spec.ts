@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./fixtures";
 
 // The e2e stack seeds one admin with the CLI (docker-compose.e2e.yml `seed`). The API runs real
 // ingestion (sandboxed extraction + the baked-in fastembed model) and the fake LLM provider.

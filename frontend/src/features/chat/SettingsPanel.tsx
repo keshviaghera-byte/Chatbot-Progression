@@ -4,8 +4,9 @@ import type { Conversation } from "../../api/types";
 import { Button } from "../../components/ui/button";
 import { Input, Label, Textarea } from "../../components/ui/input";
 import { useModels, useUpdateConversation } from "../conversations/queries";
+import { useAssistantInfo } from "./attachmentsData";
 
-/** Per-conversation model settings and system prompt (validated again by the backend). */
+/** Per-conversation model settings and the customer's own instructions (validated again by the backend; O18). */
 export function SettingsPanel({ conversation, onClose }: { conversation: Conversation; onClose: () => void }) {
   const models = useModels();
   const update = useUpdateConversation();
@@ -14,6 +15,7 @@ export function SettingsPanel({ conversation, onClose }: { conversation: Convers
   const [maxTokens, setMaxTokens] = useState(conversation.settings.max_tokens);
   const [systemPrompt, setSystemPrompt] = useState(conversation.system_prompt ?? "");
   const selected = models.data?.models.find((m) => m.id === model);
+  const maxChars = useAssistantInfo().data?.customer_instructions_max_chars ?? 1000;
 
   const changeModel = (id: string) => {
     setModel(id);
@@ -88,15 +90,18 @@ export function SettingsPanel({ conversation, onClose }: { conversation: Convers
           )}
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="system-prompt">System prompt</Label>
+          <Label htmlFor="system-prompt">Your instructions for this chat</Label>
           <Textarea
             id="system-prompt"
             rows={6}
-            maxLength={4000}
-            placeholder="e.g. You are a friendly support assistant for Acme Widgets."
+            maxLength={maxChars}
+            placeholder="e.g. Keep answers short. Reply in bullet points."
             value={systemPrompt}
             onChange={(e) => setSystemPrompt(e.target.value)}
           />
+          <p className="text-xs text-muted-foreground">
+            {systemPrompt.length}/{maxChars} · Company rules always apply.
+          </p>
         </div>
         {update.error && (
           <p role="alert" className="text-sm text-destructive">

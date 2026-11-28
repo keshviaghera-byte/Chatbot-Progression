@@ -150,6 +150,8 @@ export type RuntimeSettings = {
   retrieval_top_k: number;
   retrieval_min_score: number;
   customer_instructions_max_chars: number;
+  attachment_max_bytes: number;
+  attachment_wait_max_s: number;
   registration_open: boolean;
   daily_token_limit_per_user: number;
   usage_day_timezone: string;
@@ -251,4 +253,6 @@ export type AssistantInfo = {
   welcome_message: string;
   allowed_models: string[];
   customer_instructions_max_chars: number;
+  attachment_max_bytes: number;
+  attachment_wait_max_s: number;
 };

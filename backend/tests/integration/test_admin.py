@@ -127,6 +127,8 @@ async def test_assistant_info_is_the_public_subset(
         "welcome_message",
         "allowed_models",
         "customer_instructions_max_chars",
+        "attachment_max_bytes",
+        "attachment_wait_max_s",
     }
 
 

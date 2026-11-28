@@ -39,7 +39,7 @@ from app.conversations.tokens import estimate_message_tokens
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.core.logging import get_logger
-from app.db.models import Conversation, KnowledgeGap, LlmCall, Message, MessageSource
+from app.db.models import Conversation, Document, KnowledgeGap, LlmCall, Message, MessageSource
 from app.embeddings.base import Embedder
 from app.providers.base import (
     ChatMessage,
@@ -188,7 +188,7 @@ class ChatService:
         db.add(assistant)
         await db.flush()
         sources = self._add_sources(db, assistant.id, evidence)
-        if next_seq == 1 and conversation.title == conversations.DEFAULT_TITLE:
+        if next_seq == 1 and await _has_placeholder_title(db, conversation):
             conversation.title = _title_from(text)
         conversation.updated_at = func.now()
         await self._commit_guarded(db)
@@ -953,6 +953,19 @@ def _clean_history(m: Message) -> _HistoryView:
     if m.role == "assistant":
         content = citations.strip_all_markers(content)
     return _HistoryView(m.role, prompt.escape_untrusted(content), m.status, m.seq)
+
+
+async def _has_placeholder_title(db: AsyncSession, conversation: Conversation) -> bool:
+    """The default title, or the name of a file attached before the first message (§12.1):
+    either way the first message renames the chat."""
+    if conversation.title == conversations.DEFAULT_TITLE:
+        return True
+    match = await db.scalar(
+        select(Document.id)
+        .where(Document.conversation_id == conversation.id, Document.filename == conversation.title)
+        .limit(1)
+    )
+    return match is not None
 
 
 def _title_from(text: str) -> str:
