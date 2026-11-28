@@ -99,6 +99,27 @@ class Settings(BaseSettings):
     retrieval_min_score: float = Field(default=0.5, ge=0.0, le=1.0)
     customer_instructions_max_chars: int = Field(default=1000, ge=0, le=4000)
 
+    # --- V2 documents: storage and upload limits (security; not runtime-editable, §6.3) ---
+    storage_dir: str = "/data/uploads"
+    uploads_min_free_mb: int = Field(default=2048, ge=0)
+    kb_max_file_mb: int = Field(default=25, ge=1, le=100)
+    kb_max_pages: int = Field(default=500, ge=1)
+    kb_max_documents: int = Field(default=500, ge=1)
+    kb_max_total_mb: int = Field(default=1024, ge=1)
+    kb_max_chunks_per_doc: int = Field(default=5000, ge=1)
+    att_max_file_mb: int = Field(default=10, ge=1, le=100)
+    att_max_pages: int = Field(default=50, ge=1)
+    att_max_per_chat: int = Field(default=5, ge=1)
+    att_max_per_user: int = Field(default=20, ge=1)
+    att_max_total_mb_per_user: int = Field(default=50, ge=1)
+    att_max_chunks_per_doc: int = Field(default=500, ge=1)
+    max_extracted_chars_kb: int = Field(default=2_000_000, ge=1000)
+    max_extracted_chars_att: int = Field(default=300_000, ge=1000)
+    upload_rate_per_minute_admin: int = Field(default=30, ge=1)
+    upload_rate_per_minute_customer: int = Field(default=10, ge=1)
+    search_playground_rate_per_minute: int = Field(default=30, ge=1)
+    attachment_wait_max_s: int = Field(default=120, ge=0)
+
     @property
     def admin_email_set(self) -> frozenset[str]:
         return frozenset(e.strip().lower() for e in self.admin_emails.split(",") if e.strip())

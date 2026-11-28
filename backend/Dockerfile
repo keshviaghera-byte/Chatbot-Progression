@@ -35,6 +35,9 @@ COPY alembic.ini ./
 COPY migrations ./migrations
 COPY app ./app
 COPY --chmod=755 docker-entrypoint.sh ./
+# Uploaded files (V2). Created here owned by appuser, so a named volume mounted on it inherits that owner.
+RUN mkdir -p /data/uploads/tmp /data/uploads/knowledge_base /data/uploads/attachment \
+    && chown -R appuser:appuser /data
 USER appuser
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=5 \

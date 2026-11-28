@@ -6,13 +6,18 @@ import uuid
 from datetime import datetime
 from typing import Any
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
+    BigInteger,
+    Boolean,
     CheckConstraint,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
     LargeBinary,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -21,6 +26,12 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import CITEXT, JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+EMBEDDING_DIM = 384  # BAAI/bge-small-en-v1.5 (docs/v2-architecture.md §8)
+DOCUMENT_KINDS = ("knowledge_base", "attachment")
+DOCUMENT_STATUSES = ("queued", "processing", "indexed", "failed")
+DOCUMENT_STAGES = ("extracting", "cleaning", "chunking", "embedding", "saving")
+JOB_KINDS = ("index", "reindex", "model_switch")
 
 MESSAGE_ROLES = ("user", "assistant")
 MESSAGE_STATUSES = ("complete", "streaming", "partial", "failed", "cancelled")
@@ -229,4 +240,203 @@ class LlmCall(Base):
     request_id: Mapped[str | None] = mapped_column(String(64))
     # V2: what the call was for (usage dashboard and daily limit, docs/v2-architecture.md §5.1).
     kind: Mapped[str] = mapped_column(String(16), nullable=False, default="chat", server_default="chat")
+    # V2 retrieval accounting (docs/v2-architecture.md §5.1, §10.6).
+    retrieval_ms: Mapped[int | None] = mapped_column(Integer)
+    evidence_tokens: Mapped[int | None] = mapped_column(Integer)
+    sources_count: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = _created_at()
+
+
+# ---------------------------------------------------------------------------- V2 documents (§5.1)
+
+
+class Document(Base):
+    """An uploaded file: a company knowledge-base document or a customer's chat attachment.
+
+    `status` is the job state; `indexed_at` says whether the document has a live index. Search filters
+    on `indexed_at`, so a re-index (or a failed one) keeps the previous chunks answering.
+    """
+
+    __tablename__ = "documents"
+    __table_args__ = (
+        CheckConstraint(f"kind IN {DOCUMENT_KINDS}", name="ck_documents_kind"),
+        CheckConstraint(f"status IN {DOCUMENT_STATUSES}", name="ck_documents_status"),
+        CheckConstraint(f"job_kind IN {JOB_KINDS}", name="ck_documents_job_kind"),
+        CheckConstraint("octet_length(sha256) = 32", name="ck_documents_sha256_len"),
+        CheckConstraint(
+            "(kind = 'attachment' AND owner_user_id IS NOT NULL AND conversation_id IS NOT NULL)"
+            " OR (kind = 'knowledge_base' AND owner_user_id IS NULL AND conversation_id IS NULL)",
+            name="ck_documents_scope",
+        ),
+        Index(
+            "uq_documents_kb_sha256",
+            "organization_id",
+            "sha256",
+            unique=True,
+            postgresql_where=text("kind = 'knowledge_base'"),
+        ),
+        Index(
+            "uq_documents_attachment_sha256",
+            "conversation_id",
+            "sha256",
+            unique=True,
+            postgresql_where=text("kind = 'attachment'"),
+        ),
+        Index(
+            "uq_documents_pending_replacement",
+            "replaces_document_id",
+            unique=True,
+            postgresql_where=text("status IN ('queued', 'processing')"),
+        ),
+        Index("ix_documents_queue", "status", "priority", "available_at", "created_at"),
+        Index("ix_documents_org_kind_enabled", "organization_id", "kind", "enabled"),
+        Index("ix_documents_owner", "owner_user_id", postgresql_where=text("kind = 'attachment'")),
+        Index("ix_documents_replaces", "replaces_document_id"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    owner_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    conversation_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("conversations.id", ondelete="CASCADE")
+    )
+    uploaded_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    filename: Mapped[str] = mapped_column(String(200), nullable=False)
+    media_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    sha256: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    storage_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    category: Mapped[str | None] = mapped_column(String(64))
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=text("true"))
+    replaces_document_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("documents.id", ondelete="SET NULL")
+    )
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="queued")
+    stage: Mapped[str | None] = mapped_column(String(16))
+    indexed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    priority: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=1)
+    claim_token: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    run_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    available_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    job_kind: Mapped[str] = mapped_column(String(16), nullable=False, default="index")
+    error_code: Mapped[str | None] = mapped_column(String(64))
+    warnings: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    page_count: Mapped[int | None] = mapped_column(Integer)
+    char_count: Mapped[int | None] = mapped_column(Integer)
+    chunk_count: Mapped[int | None] = mapped_column(Integer)
+    index_config: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
+class DocumentPage(Base):
+    """Cleaned text of one page (page_no is null for TXT/MD). Used for the admin preview and for
+    including small customer files whole."""
+
+    __tablename__ = "document_pages"
+    __table_args__ = (
+        Index("uq_document_pages_doc_page", "document_id", text("coalesce(page_no, 0)"), unique=True),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    page_no: Mapped[int | None] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class DocumentChunk(Base):
+    __tablename__ = "document_chunks"
+    __table_args__ = (
+        Index("ix_document_chunks_doc_model", "document_id", "embedding_model"),
+        Index(
+            "ix_document_chunks_conversation", "conversation_id", postgresql_where=text("kind = 'attachment'")
+        ),
+        Index(
+            "ix_document_chunks_kb_hnsw",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+            postgresql_where=text("kind = 'knowledge_base'"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"), nullable=False
+    )
+    # Copied from the document so the access filter runs in the same query as the vector search.
+    organization_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    conversation_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    owner_user_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    ordinal: Mapped[int] = mapped_column(Integer, nullable=False)
+    page_start: Mapped[int | None] = mapped_column(Integer)
+    page_end: Mapped[int | None] = mapped_column(Integer)
+    heading: Mapped[str | None] = mapped_column(String(300))
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    token_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    embedding: Mapped[Any] = mapped_column(Vector(EMBEDDING_DIM), nullable=False)
+    embedding_model: Mapped[str] = mapped_column(String(128), nullable=False)
+    index_version: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
+class MessageSource(Base):
+    """Every passage sent to the model for one reply (score/rank/uncited rows are for V3 evaluation)."""
+
+    __tablename__ = "message_sources"
+    __table_args__ = (
+        UniqueConstraint("message_id", "label", name="uq_message_sources_message_label"),
+        CheckConstraint(f"kind IN {DOCUMENT_KINDS}", name="ck_message_sources_kind"),
+        Index("ix_message_sources_document", "document_id"),
+        Index("ix_message_sources_chunk", "chunk_id"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("messages.id", ondelete="CASCADE"), nullable=False
+    )
+    label: Mapped[str] = mapped_column(String(8), nullable=False)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    document_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("documents.id", ondelete="SET NULL"))
+    chunk_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("document_chunks.id", ondelete="SET NULL"))
+    chunk_ordinal: Mapped[int | None] = mapped_column(Integer)
+    index_version: Mapped[str | None] = mapped_column(String(64))
+    document_title: Mapped[str] = mapped_column(String(200), nullable=False)
+    page_start: Mapped[int | None] = mapped_column(Integer)
+    page_end: Mapped[int | None] = mapped_column(Integer)
+    heading: Mapped[str | None] = mapped_column(String(300))
+    excerpt: Mapped[str | None] = mapped_column(Text)
+    score: Mapped[float | None] = mapped_column(Float)
+    rank: Mapped[int | None] = mapped_column(Integer)
+    cited: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+
+
+class KnowledgeGap(Base):
+    """A question the documents couldn't answer. Anonymised by design: no user, no conversation."""
+
+    __tablename__ = "knowledge_gaps"
+    __table_args__ = (UniqueConstraint("organization_id", "question_hash", name="uq_knowledge_gaps_hash"),)
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    question_masked: Mapped[str] = mapped_column(String(500), nullable=False)
+    question_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    occurrences: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    best_score: Mapped[float | None] = mapped_column(Float)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="open")
+    first_seen_at: Mapped[datetime] = _created_at()
+    last_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

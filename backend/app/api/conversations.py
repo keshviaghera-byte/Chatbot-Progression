@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 
 import structlog
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Request, status
 
 from app.api.deps import CurrentUser, DbSession, Registry, Runtime
 from app.conversations import service
@@ -61,9 +61,11 @@ async def update_conversation(
 
 
 @router.delete("/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_conversation(conversation_id: uuid.UUID, user: CurrentUser, db: DbSession) -> None:
+async def delete_conversation(
+    conversation_id: uuid.UUID, request: Request, user: CurrentUser, db: DbSession
+) -> None:
     _bind(conversation_id)
-    await service.soft_delete(db, user.id, conversation_id)
+    await service.soft_delete(db, user.id, conversation_id, request.app.state.storage)
 
 
 @router.get("/{conversation_id}/messages", response_model=list[MessageOut])
