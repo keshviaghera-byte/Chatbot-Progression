@@ -1,19 +1,24 @@
 # V1 Architecture & Implementation Plan
 
 ## Context
+
 `C:\Users\User\Desktop\AI Projects\Chatbot` contains only `ai_business_assistant_project_roadmap.md`. It has no code and no git repo yet. The user wants V1 ("Complete Conversational AI Application", roadmap §5–§9, §44) fully designed before any code is written.
 
 The machine has Python 3.10.11 (EOL), Node 22.14, Docker 29.9, Git 2.39, 7.3 GB RAM and Windows 11.
 
 **Decisions confirmed with the user**
-| Area | Choice |
-|---|---|
-| Auth | Email + password, argon2 hashes, server-side sessions in an httpOnly cookie |
+
+
+| Area     | Choice                                                                                                                                                                                                |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth     | Email + password, argon2 hashes, server-side sessions in an httpOnly cookie                                                                                                                           |
 | Database | **One local Docker** `pgvector/pgvector:pg16` container (`docker-compose.yml`): `assistant` for dev and `assistant_test` for pytest. *(This replaced an earlier Supabase choice; see decisions #10.)* |
-| Python | **3.12 managed by uv** (venv + lockfile) |
-| Frontend | React + Vite + **TypeScript + Tailwind + shadcn/ui + assistant-ui** (ExternalStoreRuntime, so our backend stays the source of truth) |
+| Python   | **3.12 managed by uv** (venv + lockfile)                                                                                                                                                              |
+| Frontend | React + Vite + **TypeScript + Tailwind + shadcn/ui + assistant-ui** (ExternalStoreRuntime, so our backend stays the source of truth)                                                                  |
+
 
 **Other decisions (defaults, following the roadmap)**
+
 - FastAPI and Pydantic v2.
 - SQLAlchemy 2.0 async with asyncpg and Alembic, as the only DB access style.
 - HTTPX for direct Groq REST calls, with no SDK.
@@ -23,7 +28,10 @@ The machine has Python 3.10.11 (EOL), Node 22.14, Docker 29.9, Git 2.39, 7.3 GB 
 
 ---
 
+
+
 ## 1. Repository layout
+
 ```
 Chatbot/
   CLAUDE.md                 # §3 constraints + §43 working rules (auto-loaded by Claude Code)
@@ -59,9 +67,11 @@ Chatbot/
       components/ui/          shadcn + assistant-ui generated components
     e2e/  playwright specs
 ```
+
 Modules are only created when the step that needs them is reached. No empty folders.
 
 ## 2. Data model (Postgres, Alembic migration `0001`)
+
 - **users**: `id uuid pk`, `email citext unique`, `password_hash`, `created_at`
 - **auth_sessions**: `id uuid`, `token_hash bytea unique` (sha256 of the random cookie token; the raw token is never stored), `user_id fk`, `created_at`, `expires_at`, `last_seen_at`
 - **conversations**: `id uuid`, `user_id fk (indexed)`, `title`, `system_prompt null`, `settings jsonb` (provider, model, temperature, max_tokens, stream), `summary text null`, `summary_through_seq int null`, `created_at`, `updated_at`, `deleted_at null` (soft delete)
@@ -71,25 +81,32 @@ Modules are only created when the step that needs them is reached. No empty fold
 Database: local Docker Postgres on `localhost:5433`, started with `docker compose up -d`. If the container is down, the readiness check reports `db_unavailable`.
 
 ## 3. Backend API
-| Method | Path | Purpose |
-|---|---|---|
-| POST | `/api/auth/register` · `/login` · `/logout` | Sets or clears the `session` cookie (httpOnly, SameSite=Lax, Secure outside dev) |
-| GET | `/api/auth/me` | Current user |
-| GET/POST | `/api/conversations` | List own conversations (by updated_at desc) / create |
-| GET/PATCH/DELETE | `/api/conversations/{id}` | Read, rename, change settings, soft-delete |
-| GET | `/api/conversations/{id}/messages` | Ordered by seq |
-| POST | `/api/conversations/{id}/messages` | **SSE**. Body `{client_message_id, content}` |
-| POST | `/api/conversations/{id}/messages/{assistant_id}/retry` | **SSE**. Regenerates a `failed/partial/cancelled` reply in place (no duplicate) |
-| GET | `/api/models` | Allowed models and their verified capabilities |
-| GET | `/health/live` · `/health/ready` | Ready checks the DB and that provider config is present |
+
+
+| Method           | Path                                                    | Purpose                                                                          |
+| ---------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| POST             | `/api/auth/register` · `/login` · `/logout`             | Sets or clears the `session` cookie (httpOnly, SameSite=Lax, Secure outside dev) |
+| GET              | `/api/auth/me`                                          | Current user                                                                     |
+| GET/POST         | `/api/conversations`                                    | List own conversations (by updated_at desc) / create                             |
+| GET/PATCH/DELETE | `/api/conversations/{id}`                               | Read, rename, change settings, soft-delete                                       |
+| GET              | `/api/conversations/{id}/messages`                      | Ordered by seq                                                                   |
+| POST             | `/api/conversations/{id}/messages`                      | **SSE**. Body `{client_message_id, content}`                                     |
+| POST             | `/api/conversations/{id}/messages/{assistant_id}/retry` | **SSE**. Regenerates a `failed/partial/cancelled` reply in place (no duplicate)  |
+| GET              | `/api/models`                                           | Allowed models and their verified capabilities                                   |
+| GET              | `/health/live` · `/health/ready`                        | Ready checks the DB and that provider config is present                          |
+
 
 **SSE event contract:** `user_message` (persisted id/seq) → `assistant_started` (id) → `delta` × N → `usage` → `done`. On failure, `error {code, message, retryable}` is sent instead.
 
 **Error envelope (all JSON errors):** `{error: {code, message, retryable, request_id}}`.
+
 - Codes: `validation_error`, `unauthenticated`, `not_found`, `conflict_in_progress`, `duplicate`, `rate_limited`, `message_too_long`, `provider_auth`, `provider_rate_limited`, `provider_unavailable`, `provider_timeout`, `provider_bad_response`, `db_unavailable`.
 - Another user's conversation returns **404**, so the response does not reveal that it exists.
 
+
+
 ## 4. Provider layer (`app/providers/`)
+
 - **base.py**: internal types `ChatMessage`, `ChatRequest(model, messages, temperature, max_tokens, stream)`, `StreamEvent(delta|usage|finish)`, `Usage`, `ModelCapabilities`. Also `ProviderAdapter` protocol: `stream(req) -> AsyncIterator[StreamEvent]` and `complete(req) -> ChatResult`.
 - **Error hierarchy** `ProviderError(retryable: bool)`:
   - `ProviderAuthError` (401/403, not retried)
@@ -115,13 +132,16 @@ Database: local Docker Postgres on `localhost:5433`, started with `docker compos
   - Values come from the probe, not from assumptions.
   - Request settings are validated against it (e.g. `max_tokens ≤ max_output`).
 
+
+
 ## 5. Chat orchestration (`chat/service.py`)
+
 1. Authorize: the conversation must belong to `current_user` and not be deleted.
 2. Validate content: strip whitespace, reject empty, and enforce `MAX_MESSAGE_CHARS` (default 16k), which returns `message_too_long`.
 3. **Idempotency:**
-   - If `client_message_id` already exists, return `duplicate` with the existing ids. The frontend then reloads instead of resending.
-   - **One active generation per conversation:** if a `streaming` assistant row exists, return `conflict_in_progress`.
-   - Both checks are enforced by the unique constraint and a `SELECT … FOR UPDATE` on the conversation row.
+  - If `client_message_id` already exists, return `duplicate` with the existing ids. The frontend then reloads instead of resending.
+  - **One active generation per conversation:** if a `streaming` assistant row exists, return `conflict_in_progress`.
+  - Both checks are enforced by the unique constraint and a `SELECT … FOR UPDATE` on the conversation row.
 4. Persist the user message, then the assistant placeholder (`status=streaming`), and commit.
 5. Build the context (§6), then stream from the provider. Deltas are forwarded to SSE and accumulated in memory.
 6. On finish: save the content with `status=complete` and write the `llm_calls` row (usage, TTFT, latency, attempts).
@@ -130,7 +150,10 @@ Database: local Docker Postgres on `localhost:5433`, started with `docker compos
 9. Stale-stream sweeper (at startup and on read): `streaming` rows older than 5 min become `failed`.
 10. Auto-title: the first user message is truncated to 60 chars. No extra LLM call is made.
 
+
+
 ## 6. Context budgeting (`conversations/context.py`, `tokens.py`)
+
 - `budget = min(CONTEXT_BUDGET_TOKENS, model.context_window − max_tokens − safety_margin)`.
   - `CONTEXT_BUDGET_TOKENS` defaults to **3000**, and `max_tokens` defaults to 800. The probe measured 8000 TPM and 7000 ITPM on the free tier.
 - Order: system prompt, then the optional summary of older messages, then the most recent messages (added newest-first until the budget is reached, then re-ordered chronologically), then the new user message.
@@ -141,7 +164,10 @@ Database: local Docker Postgres on `localhost:5433`, started with `docker compos
 - If the newest user message alone exceeds the budget, the request is rejected with `message_too_long`.
 - **Summarization** comes in a later step (V1.5) and is behind a flag. When the dropped history exceeds N tokens, one non-streamed call summarises it and the result is stored in `conversations.summary` / `summary_through_seq`. The first version uses trimming only.
 
+
+
 ## 7. Security & operations
+
 - **Passwords:** argon2-cffi.
 - **Sessions:** 32-byte random token in the cookie, sha256 stored in the DB, 14-day expiry with sliding renewal. Logout deletes the row.
 - **CSRF:** SameSite=Lax, plus an `Origin` header check on every non-GET request. In dev, Vite proxies `/api`, so everything is same-origin and no CORS is needed.
@@ -157,7 +183,10 @@ Database: local Docker Postgres on `localhost:5433`, started with `docker compos
   - `DEFAULT_MODEL`, `CONTEXT_BUDGET_TOKENS`, `MAX_MESSAGE_CHARS`
   - `SESSION_TTL_DAYS`, `LOG_LEVEL`, `LOG_CONTENT`, `ALLOWED_ORIGINS`
 
+
+
 ## 8. Frontend
+
 - **Routes:** `/login`, `/register`, `/` (redirects to the latest or a new conversation), `/c/:conversationId`.
 - **State:** TanStack Query holds server state (conversations, messages, me). assistant-ui's `useExternalStoreRuntime` is fed from our messages array.
   - `onNew`: generates a `client_message_id` (crypto.randomUUID), POSTs to the SSE endpoint, and appends deltas optimistically.
@@ -169,7 +198,10 @@ Database: local Docker Postgres on `localhost:5433`, started with `docker compos
 - **Model settings panel** per conversation: model (from `/api/models`), temperature, max tokens, system prompt.
 - Responsive layout: the sidebar collapses to a drawer on mobile.
 
+
+
 ## 9. Testing
+
 - **Unit (no DB):**
   - token estimator and context builder (budget edges)
   - retry policy (respx: 429 with Retry-After, 503 then success, 401 not retried, timeout)
@@ -195,32 +227,45 @@ Database: local Docker Postgres on `localhost:5433`, started with `docker compos
 - **Live** (`pytest -m live`, needs `GROQ_API_KEY`, opt-in): one real chat and one real stream.
 - A `docs/test-matrix.md` table maps each of the 16 roadmap §9 scenarios to a test.
 
+
+
 ## 10. Increments, each ending runnable and verified
-| Step | Deliverable | Exit check |
-|---|---|---|
-| **0. Setup** ✅ | git init, .gitignore, CLAUDE.md, docs/ (roadmap moved and fixed), Python 3.12 via uv, docker-compose Postgres, `.env` | Python 3.12.16 ✅; DB healthy with both DBs ✅ |
-| **0b. Groq probe** ✅ | `scripts/probe_groq.py`: list models; chat, stream, usage fields, tool call, JSON mode, ~4k/8k-token contexts, 429 headers | `docs/providers.md` + `models.toml` filled from real output; default model chosen |
-| **1. Provider core** ✅ | FastAPI skeleton, config, logging, health, provider base/groq/fake/retry | unit tests green; live test passes |
-| **2. Persistence + auth** ✅ | models, Alembic 0001 on local Postgres, auth endpoints, conversations CRUD with ownership | integration tests green |
-| **3. Chat orchestration** ✅ | SSE chat endpoint, idempotency, cancel, retry, usage rows, context trimming, rate limits | integration tests green; curl demo streams |
-| **4. Frontend** ✅ | Vite + TS + Tailwind + shadcn + assistant-ui, auth pages, thread list, streaming chat, settings panel | manual demo; Playwright green |
-| **5. Hardening** ✅ | optional summarization, stale-stream sweeper, README, test matrix, acceptance review against §8 (14 criteria) | every §8 criterion checked and reported (pass / limitation) |
+
+
+| Step                        | Deliverable                                                                                                                | Exit check                                                                        |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| **0. Setup** ✅              | git init, .gitignore, CLAUDE.md, docs/ (roadmap moved and fixed), Python 3.12 via uv, docker-compose Postgres, `.env`      | Python 3.12.16 ✅; DB healthy with both DBs ✅                                      |
+| **0b. Groq probe** ✅        | `scripts/probe_groq.py`: list models; chat, stream, usage fields, tool call, JSON mode, ~4k/8k-token contexts, 429 headers | `docs/providers.md` + `models.toml` filled from real output; default model chosen |
+| **1. Provider core** ✅      | FastAPI skeleton, config, logging, health, provider base/groq/fake/retry                                                   | unit tests green; live test passes                                                |
+| **2. Persistence + auth** ✅ | models, Alembic 0001 on local Postgres, auth endpoints, conversations CRUD with ownership                                  | integration tests green                                                           |
+| **3. Chat orchestration** ✅ | SSE chat endpoint, idempotency, cancel, retry, usage rows, context trimming, rate limits                                   | integration tests green; curl demo streams                                        |
+| **4. Frontend** ✅           | Vite + TS + Tailwind + shadcn + assistant-ui, auth pages, thread list, streaming chat, settings panel                      | manual demo; Playwright green                                                     |
+| **5. Hardening** ✅          | optional summarization, stale-stream sweeper, README, test matrix, acceptance review against §8 (14 criteria)              | every §8 criterion checked and reported (pass / limitation)                       |
+
 
 Each step is reported in the roadmap format (Goal / Current state / Plan / Decisions / Implementation / Verification / Limitations / Next step).
 
 ## 11. Inputs needed from the user during execution
+
 - A Groq API key, placed in `.env` by the user (never pasted into code). This is needed for Step 0b.
 - Docker Desktop running (for the database).
 
+
+
 ## Verification (end of V1)
+
 - `uv run pytest` (unit + integration) and `npx playwright test` both pass.
 - `uv run pytest -m live` passes with a real key.
 - Manual run: `uv run uvicorn app.main:app` + `npm run dev`. Register two users, chat with streaming, refresh, check isolation, kill the network mid-stream, then Retry.
 - `llm_calls` rows show tokens and latency, and the logs contain no secrets.
 
+
+
 ## Addendum: delivered beyond the original plan
+
 - **Docker deployment:** a full-stack `docker-compose.yml` with `db`, `api` and `web` (nginx). The api entrypoint waits for the DB and runs migrations. Health checks and `restart: unless-stopped` are set on every service.
 - **Self-check:** `python -m app.doctor` checks config, DB connectivity, extensions, migration state, the Groq key and model availability, with an optional live call.
 - **One-command setup:** `scripts/setup.sh` and `scripts/setup.ps1` (with a `--check` mode), verified from a fresh clone.
 - **Product fixes from real-Groq testing:** a default support system prompt, and a note on replies cut off by the length limit.
 - **Optional history summarisation:** background, off by default, capped at a third of the budget.
+

@@ -21,6 +21,8 @@ sequenceDiagram
     S-->>C: end of stream
 ```
 
+
+
 In streaming, the server sends the **headers first** and keeps the connection open, writing pieces of the body as they become ready.
 
 ## SSE: a tiny text format on top of streaming HTTP
@@ -40,6 +42,7 @@ data: {"status": "complete"}
 ```
 
 Rules worth knowing:
+
 - `data:` carries the payload; we always put JSON there.
 - `event:` names the event type. It's optional; Groq doesn't use it, but our own API does.
 - A blank line (`\n\n`) ends an event. Readers buffer text until they see one.
@@ -47,8 +50,11 @@ Rules worth knowing:
 - The response header is `Content-Type: text/event-stream`.
 
 **Why SSE and not WebSockets?**
+
 - Our data flows **one way** (server → browser) per request, which is exactly SSE's job.
 - WebSockets are two-way, need a different protocol and connection management, and are overkill here (`docs/decisions.md` #7).
+
+
 
 ## The three hops
 
@@ -61,6 +67,10 @@ flowchart LR
     N -- "Hop 3: same bytes,<br/>must NOT be buffered" --> F[Browser fetch reader]
     F --> UI[React state → screen]
 ```
+
+
+
+
 
 ### Hop 1: Groq → backend (reading someone else's stream)
 
@@ -77,14 +87,16 @@ flowchart TB
     E -->|connection closed<br/>before DONE| EARLY[StreamEndedEarly]
 ```
 
-- **The parser:** [`providers/sse.py:16` `iter_sse_json`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/sse.py#L16), a small async generator.
-- **Reading content from each chunk:** [`groq.py:133`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/groq.py#L133) loops over chunks, takes `delta.content` ([`groq.py:140`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/groq.py#L140)) and picks up usage from the final chunk ([`groq.py:146`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/groq.py#L146)).
+
+
+- **The parser:** `providers/sse.py:16` [](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/sse.py#L16)`iter_sse_json`, a small async generator.
+- **Reading content from each chunk:** `[groq.py:133](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/groq.py#L133)` loops over chunks, takes `delta.content` (`[groq.py:140](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/groq.py#L140)`) and picks up usage from the final chunk (`[groq.py:146](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/providers/groq.py#L146)`).
 
 Note the **difference between "finished" and "ended"**: a stream that closes *without* `[DONE]` was cut off. We detect that, because a cut-off answer must not be saved as complete.
 
 ### Hop 2: backend → browser (writing our own stream)
 
-Our API defines its own event vocabulary, documented in [`api/chat.py`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/api/chat.py) (top docstring):
+Our API defines its own event vocabulary, documented in `[api/chat.py](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/api/chat.py)` (top docstring):
 
 ```mermaid
 stateDiagram-v2
@@ -101,22 +113,26 @@ stateDiagram-v2
     error --> [*]
 ```
 
+
+
 Each event exists so the frontend can do something specific:
 
-| Event | Why the frontend needs it |
-|---|---|
-| `user_message` | Swap the temporary local id of your message for the real database id |
-| `assistant_started` | Learn the reply's real id and model, and show the "typing" state |
-| `delta` | Append text |
-| `usage` | Token counts and timings (useful for debugging and analytics) |
-| `done` | Mark the reply complete; `finish_reason: "length"` means it was cut off by `max_tokens` |
-| `error` | A safe, human message, plus `retryable`, `retry_after` and the final status (`failed` / `partial`) |
 
-Formatting one event is a one-liner: [`api/sse.py:30` `format_sse`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/api/sse.py#L30).
+| Event               | Why the frontend needs it                                                                          |
+| ------------------- | -------------------------------------------------------------------------------------------------- |
+| `user_message`      | Swap the temporary local id of your message for the real database id                               |
+| `assistant_started` | Learn the reply's real id and model, and show the "typing" state                                   |
+| `delta`             | Append text                                                                                        |
+| `usage`             | Token counts and timings (useful for debugging and analytics)                                      |
+| `done`              | Mark the reply complete; `finish_reason: "length"` means it was cut off by `max_tokens`            |
+| `error`             | A safe, human message, plus `retryable`, `retry_after` and the final status (`failed` / `partial`) |
+
+
+Formatting one event is a one-liner: `api/sse.py:30` [](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/backend/app/api/sse.py#L30)`format_sse`.
 
 ### Hop 3: through the proxy without buffering
 
-Proxies like nginx **buffer** responses by default: they collect the whole body and then forward it. That silently destroys streaming. Every word would arrive at the end. The fix is in [`nginx.conf:29`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/nginx.conf#L29) (`proxy_buffering off`), plus a long read timeout ([`nginx.conf:31`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/nginx.conf#L31)) so long generations aren't killed.
+Proxies like nginx **buffer** responses by default: they collect the whole body and then forward it. That silently destroys streaming. Every word would arrive at the end. The fix is in `[nginx.conf:29](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/nginx.conf#L29)` (`proxy_buffering off`), plus a long read timeout (`[nginx.conf:31](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/nginx.conf#L31)`) so long generations aren't killed.
 
 This was verified by measuring: 101 events arrived spread over 218 ms rather than all at once ([chapter 13](13-docker-and-operations.md)).
 
@@ -142,10 +158,13 @@ flowchart TB
     A2 -->|no| INT
 ```
 
-Code: [`frontend/src/api/sse.ts:19` `postSSE`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/src/api/sse.ts#L19). Look at:
-- the "rejected before streaming" branch: [`sse.ts:38`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/src/api/sse.ts#L38)
+
+
+Code: `frontend/src/api/sse.ts:19` [](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/src/api/sse.ts#L19)`postSSE`. Look at:
+
+- the "rejected before streaming" branch: `[sse.ts:38](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/src/api/sse.ts#L38)`
 - the buffer splitting loop, around line 49
-- the "no terminal event means interrupted" rule: [`sse.ts:65`](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/src/api/sse.ts#L65)
+- the "no terminal event means interrupted" rule: `[sse.ts:65](https://github.com/keshviaghera-byte/Chatbot-Progression/blob/v1.0/frontend/src/api/sse.ts#L65)`
 
 **Important subtlety:** chunks from the network do **not** line up with events. One network chunk may hold half an event or three events. That's why the reader keeps a buffer and only cuts at blank lines.
 
@@ -160,6 +179,8 @@ flowchart LR
     X -->|yes| EV["event: error<br/>(status code is already 200!)"]
     X -->|no| D[event: done]
 ```
+
+
 
 Once the `200 OK` headers are sent they can't be changed. So any failure *during* streaming has to be expressed **inside** the stream, as an `error` event. Failures detected *before* streaming (bad input, not your conversation, duplicate, rate limit) use proper HTTP status codes. The frontend handles both ([chapter 11](11-frontend.md)).
 
