@@ -107,6 +107,10 @@ class Settings(BaseSettings):
     rerank_model: str = "jinaai/jina-reranker-v1-tiny-en"  # kept by measurement: docs/eval/rerank.md
     rerank_candidates: int = Field(default=10, ge=2, le=50)
     rerank_threads: int = Field(default=2, ge=1, le=16)
+    # V3 step 7 (rule-based, company knowledge only): 1.0 = plain relevance order; < 1 = MMR diversity.
+    selection_mmr_lambda: float = Field(default=1.0, ge=0.0, le=1.0)
+    # 0 = send whole chunks; N = trim each chunk to its N sentences most like the question.
+    evidence_compression_sentences: int = Field(default=0, ge=0, le=20)
     customer_instructions_max_chars: int = Field(default=1000, ge=0, le=4000)
 
     # --- V2 documents: storage and upload limits (security; not runtime-editable, §6.3) ---
