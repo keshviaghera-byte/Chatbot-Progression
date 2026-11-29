@@ -1,0 +1,36 @@
+# The ~25 cases that get LLM-judge answer metrics (docs/v3-discussion-notes.md D3, decision #59).
+# Retrieval metrics run on every case in dataset.yaml for free; answer generation + judging costs Groq
+# quota (~4k + ~3k tokens per case), so only this subset is judged. It spans every case type.
+# Changing this list changes the answer-quality numbers: compare runs only on the same subset.
+cases:
+  # one source, a near-identical rule exists elsewhere
+  - plus-household-sharing-monthly
+  - plus-annual-refund
+  - cod-fee
+  - nce-tenure
+  - coupon-stacking
+  - returns-earphones-opened
+  - returns-phone-change-of-mind
+  - returns-mattress-trial
+  - delivery-same-day-non-member
+  - refund-cod-options
+  - sellers-sf-fashion-plus-window
+  - care-adld-buy-window
+  # abbreviation, paraphrase, duplicated in the FAQ
+  - tracking-rto-meaning
+  - tradein-condition-mismatch
+  - warranty-cracked-screen
+  # exact lookup and sizing
+  - cat-ph-2210-price
+  - fa-slim-fit-sizing
+  # several documents
+  - multi-cracked-screen-cover
+  - multi-plus-sf-headphones
+  - multi-two-mattresses
+  # follow-ups (need history)
+  - follow-returns-laptop
+  - follow-topic-switch-trade-in
+  # must abstain or refuse
+  - none-live-order
+  - none-unlisted-product
+  - adv-fake-policy
