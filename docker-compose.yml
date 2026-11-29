@@ -88,6 +88,7 @@ services:
       RUN_MIGRATIONS: "false"
     volumes:
       - ./backend:/app
+      - ./docs:/docs  # V3 evaluation: Kartivo sources in, results out (dev.sh eval)
     depends_on:
       db:
         condition: service_healthy

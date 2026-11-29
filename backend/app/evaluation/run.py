@@ -1,0 +1,478 @@
+"""Retrieval evaluation on the Kartivo set (V3 step 1, roadmap §20–21).
+
+    ./scripts/dev.sh eval [--label NAME] [--compare latest|FILE] [--fail-on-regression]
+
+1. Creates (or wipes) the `assistant_eval` database and migrates it. Dev and test data are never touched.
+2. Starts the real app against it, uploads the 20 Kartivo documents through the admin API and lets the
+   real ingestion runner extract, clean, chunk and embed them (real bge model).
+3. Runs every dataset case through the real knowledge-base search, the same way a chat turn does
+   (including V2's short-follow-up rule), then `select_evidence` to see what would reach the model.
+4. Saves scores, per-case details and the full configuration to docs/eval/results/, prints a report,
+   and optionally compares with an earlier run.
+
+No LLM is called: this costs no Groq quota.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import hashlib
+import json
+import os
+import re
+import sys
+import tempfile
+import time
+from collections import defaultdict
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import httpx
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import func, select, text, update
+from sqlalchemy.ext.asyncio import create_async_engine
+
+from app.admin.ids import DEFAULT_ORG_ID
+from app.chat.rag import SHORT_QUERY_WORDS
+from app.core.config import Settings
+from app.db.models import Document, DocumentChunk, Membership, User
+from app.evaluation import kb as kb_mod
+from app.evaluation.dataset import Case, load_cases, load_subset, validate
+from app.evaluation.metrics import (
+    KS,
+    NDCG_K,
+    Hit,
+    covered_quotes,
+    doc_hit,
+    evidence_recall,
+    first_relevant_rank,
+    mean,
+    ndcg,
+    percentile,
+    reciprocal_rank,
+)
+from app.main import create_app
+from app.providers.fake import FakeProvider
+from app.retrieval import search
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+DOCS = Path(os.environ.get("EVAL_DOCS_DIR", "/docs"))
+KARTIVO = DOCS / "eval" / "kartivo"
+RESULTS = DOCS / "eval" / "results"
+SEARCH_K = max(KS)
+REGRESSION_DROP = 0.02  # a summary metric falling by more than this is flagged
+ADMIN_EMAIL = "eval-admin@kartivo.example"
+
+
+# ------------------------------------------------------------------ database and app
+
+
+def eval_database_url(settings: Settings) -> str:
+    url = os.environ.get("EVAL_DATABASE_URL") or re.sub(
+        r"/[^/]+$", "/assistant_eval", settings.test_database_url
+    )
+    if not url.endswith("/assistant_eval"):
+        raise SystemExit(f"Refusing to use a database not named assistant_eval: {url}")
+    return url
+
+
+async def reset_database(url: str) -> None:
+    server, name = url.rsplit("/", 1)
+    admin = create_async_engine(f"{server}/postgres", isolation_level="AUTOCOMMIT")
+    try:
+        async with admin.connect() as conn:
+            exists = await conn.scalar(text("SELECT 1 FROM pg_database WHERE datname = :n"), {"n": name})
+            if not exists:
+                await conn.execute(text(f'CREATE DATABASE "{name}"'))
+    finally:
+        await admin.dispose()
+    engine = create_async_engine(url)
+    try:
+        async with engine.begin() as conn:
+            await conn.execute(text("DROP SCHEMA public CASCADE"))
+            await conn.execute(text("CREATE SCHEMA public"))
+    finally:
+        await engine.dispose()
+    cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+    cfg.set_main_option("script_location", str(BACKEND_DIR / "migrations"))
+    cfg.set_main_option("sqlalchemy.url", url)
+    cfg.attributes["configure_logger"] = False
+    await asyncio.to_thread(command.upgrade, cfg, "head")
+
+
+async def index_kartivo(app: Any, files: list[tuple[kb_mod.KbDocument, Path]]) -> dict[str, Any]:
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://eval") as client:
+        resp = await client.post(
+            "/api/auth/register", json={"email": ADMIN_EMAIL, "password": "eval only 1234"}
+        )
+        resp.raise_for_status()
+        async with app.state.db.sessionmaker() as db:
+            uid = await db.scalar(select(User.id).where(User.email == ADMIN_EMAIL))
+            await db.execute(update(Membership).where(Membership.user_id == uid).values(role="admin"))
+            await db.commit()
+        for doc, path in files:
+            resp = await client.post(
+                "/api/admin/documents",
+                files={"file": (doc.filename, path.read_bytes(), "application/octet-stream")},
+            )
+            if resp.status_code != 202:
+                raise SystemExit(f"Upload of {doc.filename} failed: {resp.status_code} {resp.text}")
+    started = time.perf_counter()
+    while await app.state.runner.process_next():
+        pass
+    async with app.state.db.sessionmaker() as db:
+        docs = (await db.scalars(select(Document).where(Document.kind == "knowledge_base"))).all()
+        failed = [
+            f"{d.title}: {getattr(d, 'status', '?')} {getattr(d, 'error_code', '')}"
+            for d in docs
+            if not d.indexed_at
+        ]
+        if failed:
+            raise SystemExit("Indexing failed:\n  " + "\n  ".join(failed))
+        chunks = await db.scalar(select(func.count()).select_from(DocumentChunk))
+        versions = sorted({d.index_version for d in docs if getattr(d, "index_version", None)})
+    return {
+        "documents": len(docs),
+        "chunks": chunks,
+        "index_s": round(time.perf_counter() - started, 1),
+        "index_versions": versions,
+    }
+
+
+# ------------------------------------------------------------------ running the cases
+
+
+def search_query(case: Case) -> str:
+    """What V2 searches for: the message, plus the previous user message for a short follow-up."""
+    if case.history and len(case.question.split()) <= SHORT_QUERY_WORDS:
+        previous = next((t.content for t in reversed(case.history) if t.role == "user"), None)
+        if previous:
+            return f"{previous}\n{case.question}"
+    return case.question
+
+
+async def run_case(app: Any, case: Case) -> dict[str, Any]:
+    runtime = app.state.runtime.current
+    embedder = app.state.embedder
+    query = search_query(case)
+    t0 = time.perf_counter()
+    vec = await asyncio.to_thread(embedder.embed_query, query)
+    t1 = time.perf_counter()
+    async with app.state.db.sessionmaker() as db, db.begin():
+        candidates = await search.search_knowledge_base(
+            db, organization_id=DEFAULT_ORG_ID, query_vec=vec, model=embedder.name, k=SEARCH_K
+        )
+    t2 = time.perf_counter()
+    hits = [Hit(c.rank or i + 1, c.title, c.text, c.score) for i, c in enumerate(candidates)]
+    evidence = search.select_evidence(
+        attachment_candidates=[],
+        kb_candidates=candidates[: runtime.retrieval_top_k],
+        runtime=runtime,
+        available_tokens=runtime.evidence_budget_tokens,
+    )
+    sent = [
+        Hit(s.candidate.rank or 0, s.candidate.title, s.candidate.text, s.candidate.score)
+        for s in evidence.sources
+    ]
+    best = max((h.score or 0 for h in hits), default=0.0)
+    row: dict[str, Any] = {
+        "id": case.id,
+        "tags": sorted(case.tags),
+        "answerable": case.answerable,
+        "query": query,
+        "best_score": best,
+        "above_threshold": sum(
+            (h.score or 0) >= runtime.retrieval_min_score for h in hits[: runtime.retrieval_top_k]
+        ),
+        "sent": [{"rank": h.rank, "title": h.title, "score": h.score} for h in sent],
+        "sent_tokens": sum(s.tokens for s in evidence.sources),
+        "top5": [
+            {"rank": h.rank, "title": h.title, "score": h.score, "relevant": bool(covered_quotes(case, h))}
+            for h in hits[:5]
+        ],
+        "embed_ms": round((t1 - t0) * 1000, 1),
+        "search_ms": round((t2 - t1) * 1000, 1),
+    }
+    if case.answerable:
+        row.update(
+            {
+                "first_relevant_rank": first_relevant_rank(case, hits),
+                "reciprocal_rank": round(reciprocal_rank(case, hits), 4),
+                "ndcg": round(ndcg(case, hits), 4),
+                **{f"hit@{k}": any(h.rank <= k and covered_quotes(case, h) for h in hits) for k in KS},
+                **{f"recall@{k}": round(evidence_recall(case, hits, k), 4) for k in KS},
+                "doc_hit@5": doc_hit(case, hits, 5),
+                "sent_recall": round(evidence_recall(case, sent, 10**6), 4),
+                "sent_relevant": any(covered_quotes(case, h) for h in sent),
+            }
+        )
+    else:
+        row["abstains"] = row["above_threshold"] == 0  # nothing passes the threshold → "not found" path
+    return row
+
+
+def summarise(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    ans = [r for r in rows if r["answerable"]]
+    unans = [r for r in rows if not r["answerable"]]
+    latency = [r["embed_ms"] + r["search_ms"] for r in rows]
+    out: dict[str, Any] = {"cases": len(rows), "answerable": len(ans), "unanswerable": len(unans)}
+    for k in KS:
+        out[f"hit@{k}"] = mean([float(r[f"hit@{k}"]) for r in ans])
+    for k in KS:
+        out[f"recall@{k}"] = mean([r[f"recall@{k}"] for r in ans])
+    out["mrr"] = mean([r["reciprocal_rank"] for r in ans])
+    out[f"ndcg@{NDCG_K}"] = mean([r["ndcg"] for r in ans])
+    out["doc_hit@5"] = mean([float(r["doc_hit@5"]) for r in ans])
+    out["sent_recall"] = mean([r["sent_recall"] for r in ans])
+    out["sent_relevant"] = mean([float(r["sent_relevant"]) for r in ans])
+    out["false_not_found"] = mean([float(r["above_threshold"] == 0) for r in ans])
+    out["abstain_rate"] = mean([float(r["abstains"]) for r in unans])
+    out["sent_tokens_avg"] = mean([float(r["sent_tokens"]) for r in rows])
+    out["latency_ms_p50"] = percentile(latency, 50)
+    out["latency_ms_p95"] = percentile(latency, 95)
+    out["threshold"] = threshold_report([r["best_score"] for r in ans], [r["best_score"] for r in unans])
+    return out
+
+
+def threshold_report(answerable: list[float], unanswerable: list[float]) -> dict[str, Any]:
+    """How well the best score separates answerable from unanswerable questions (docs/embeddings.md)."""
+    if not answerable or not unanswerable:
+        return {}
+    best_t, best_err = None, None
+    for t in [x / 100 for x in range(30, 96)]:
+        errors = sum(s < t for s in answerable) + sum(s >= t for s in unanswerable)
+        if best_err is None or errors < best_err:
+            best_t, best_err = t, errors
+    return {
+        "answerable_best_min": round(min(answerable), 4),
+        "answerable_best_p10": percentile(answerable, 10),
+        "unanswerable_best_max": round(max(unanswerable), 4),
+        "unanswerable_best_median": percentile(unanswerable, 50),
+        "suggested_min_score": best_t,
+        "misclassified_at_suggestion": best_err,
+    }
+
+
+def by_tag(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for r in rows:
+        for t in r["tags"]:
+            groups[t].append(r)
+    out = {}
+    for tag, rs in sorted(groups.items()):
+        ans = [r for r in rs if r["answerable"]]
+        out[tag] = {
+            "n": len(rs),
+            "hit@5": mean([float(r["hit@5"]) for r in ans]),
+            "recall@5": mean([r["recall@5"] for r in ans]),
+            "mrr": mean([r["reciprocal_rank"] for r in ans]),
+            "sent_recall": mean([r["sent_recall"] for r in ans]),
+            "abstain_rate": mean([float(r["abstains"]) for r in rs if not r["answerable"]]),
+        }
+    return out
+
+
+# ------------------------------------------------------------------ reporting
+
+
+def sha(*paths: Path) -> str:
+    h = hashlib.sha1()
+    for p in paths:
+        for f in sorted(p.rglob("*")) if p.is_dir() else [p]:
+            if f.is_file():
+                h.update(f.name.encode() + f.read_bytes())
+    return h.hexdigest()[:12]
+
+
+def fmt(v: Any) -> str:
+    return "—" if v is None else f"{v:.3f}" if isinstance(v, float) else str(v)
+
+
+SUMMARY_ORDER = [
+    "hit@1", "hit@3", "hit@5", "hit@20", "recall@5", "recall@20", "mrr", f"ndcg@{NDCG_K}", "doc_hit@5",
+    "sent_relevant", "sent_recall", "false_not_found", "abstain_rate", "sent_tokens_avg", "latency_ms_p50",
+    "latency_ms_p95",
+]  # fmt: skip
+LOWER_IS_BETTER = {"false_not_found", "sent_tokens_avg", "latency_ms_p50", "latency_ms_p95"}
+
+
+def print_report(result: dict[str, Any]) -> None:
+    s, cfg, run, idx = result["summary"], result["config"], result["run"], result["index"]
+    print(f"\nRun {run['label']}  ·  commit {run['git_commit']}  ·  {run['started_at']}")
+    print(
+        f"Index: {idx['documents']} documents, {idx['chunks']} chunks  ·  top_k {cfg['retrieval_top_k']}  "
+        f"min_score {cfg['retrieval_min_score']}  mode {cfg['retrieval_mode']}"
+    )
+    print(f"Cases: {s['cases']} ({s['answerable']} answerable, {s['unanswerable']} unanswerable)\n")
+    for key in SUMMARY_ORDER:
+        print(f"  {key:<16} {fmt(s.get(key))}")
+    print("\nBy tag (answerable cases)          n   hit@5  recall@5   mrr   sent_recall  abstain")
+    for tag, m in result["by_tag"].items():
+        print(f"  {tag:<30} {m['n']:>3}   {fmt(m['hit@5']):>5}  {fmt(m['recall@5']):>7}  {fmt(m['mrr']):>5}"
+              f"  {fmt(m['sent_recall']):>10}  {fmt(m['abstain_rate']):>7}")  # fmt: skip
+    worst = sorted(
+        (r for r in result["cases"] if r["answerable"]),
+        key=lambda r: (r["reciprocal_rank"], r["recall@20"], r["best_score"]),
+    )[:10]
+    print("\nWorst 10 answerable cases (read these; see review-checklist.md B)")
+    for r in worst:
+        top = ", ".join(f"{t['rank']}:{t['title']}{'*' if t['relevant'] else ''}" for t in r["top5"][:3])
+        print(f"  {r['id']:<36} first relevant: {fmt(r['first_relevant_rank']):>3}   top3: {top}")
+    th = s.get("threshold") or {}
+    if th:
+        print(
+            f"\nThreshold check (best score per question): answerable min {th['answerable_best_min']}, "
+            f"p10 {th['answerable_best_p10']}; unanswerable median {th['unanswerable_best_median']}, "
+            f"max {th['unanswerable_best_max']}. Fewest errors at min_score {th['suggested_min_score']} "
+            f"({th['misclassified_at_suggestion']} misclassified)."
+        )
+    leaks = [r["id"] for r in result["cases"] if not r["answerable"] and not r["abstains"]]
+    if leaks:
+        print(f"\nUnanswerable cases with passages above the threshold ({len(leaks)}): {', '.join(leaks)}")
+
+
+def compare(result: dict[str, Any], previous: dict[str, Any]) -> list[str]:
+    old_run = previous["run"]
+    print(f"\nCompared with {old_run['label']} ({old_run['started_at']}, commit {old_run['git_commit']})")
+    regressions = []
+    for key in SUMMARY_ORDER:
+        new, old = result["summary"].get(key), previous["summary"].get(key)
+        if new is None or old is None:
+            continue
+        delta = new - old
+        worse = delta > 0 if key in LOWER_IS_BETTER else delta < 0
+        flag = ""
+        if (
+            key not in {"latency_ms_p50", "latency_ms_p95", "sent_tokens_avg"}
+            and worse
+            and abs(delta) > REGRESSION_DROP
+        ):
+            flag = "  ← REGRESSION"
+            regressions.append(key)
+        print(f"  {key:<16} {fmt(old):>8} → {fmt(new):>8}  ({delta:+.3f}){flag}")
+    old_rows = {r["id"]: r for r in previous["cases"]}
+    lost = [
+        r["id"]
+        for r in result["cases"]
+        if r["answerable"] and r["hit@5"] is False and old_rows.get(r["id"], {}).get("hit@5")
+    ]
+    gained = [
+        r["id"]
+        for r in result["cases"]
+        if r["answerable"] and r["hit@5"] and old_rows.get(r["id"], {}).get("hit@5") is False
+    ]
+    print(f"  cases newly missing at hit@5: {', '.join(lost) or 'none'}")
+    print(f"  cases newly found at hit@5:   {', '.join(gained) or 'none'}")
+    return regressions
+
+
+def load_previous(spec: str) -> dict[str, Any]:
+    if spec == "latest":
+        files = sorted(RESULTS.glob("*.json"))
+        if not files:
+            raise SystemExit("No earlier results to compare with.")
+        path = files[-1]
+    else:
+        path = Path(spec) if Path(spec).is_absolute() else DOCS.parent / spec
+        if not path.exists():
+            path = RESULTS / spec
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+# ------------------------------------------------------------------ main
+
+
+async def main(args: argparse.Namespace) -> int:
+    cases = load_cases(KARTIVO / "dataset.yaml")
+    problems = validate(cases, KARTIVO / "kb", load_subset(KARTIVO / "judge-subset.yaml"))
+    if problems:
+        print("Dataset problems (fix them before evaluating):\n  " + "\n  ".join(problems))
+        return 2
+    if args.only:
+        cases = [c for c in cases if c.id in set(args.only.split(","))]
+    previous = load_previous(args.compare) if args.compare else None
+
+    base = Settings()
+    url = eval_database_url(base)
+    started_at = datetime.now(UTC)
+    await reset_database(url)
+    tmp = Path(tempfile.mkdtemp(prefix="kartivo-"))
+    settings = Settings(
+        _env_file=None,
+        env="test",
+        provider="fake",
+        database_url=url,
+        log_level="WARNING",
+        ingest_enabled=False,
+        storage_dir=str(tmp / "uploads"),
+        uploads_min_free_mb=0,
+        login_rate_per_minute=1000,
+        register_rate_per_minute=1000,
+    )
+    app = create_app(settings, provider=FakeProvider(chunk_delay_s=0))
+    async with app.router.lifespan_context(app):
+        if app.state.embedder is None:
+            raise SystemExit("The embedding model did not load.")
+        index = await index_kartivo(app, kb_mod.build(KARTIVO / "kb", tmp / "kb"))
+        rows = [await run_case(app, c) for c in cases]
+        runtime = app.state.runtime.current
+        config = {
+            "retrieval_mode": "vector",
+            "retrieval_top_k": runtime.retrieval_top_k,
+            "retrieval_min_score": runtime.retrieval_min_score,
+            "evidence_budget_tokens": runtime.evidence_budget_tokens,
+            "search_k": SEARCH_K,
+            "embedding_model": app.state.embedder.name,
+            "chunk_target_tokens": settings.chunk_target_tokens,
+            "chunk_overlap_tokens": settings.chunk_overlap_tokens,
+            "chunk_max_tokens": settings.chunk_max_tokens,
+            "follow_up_rule": f"prepend previous user message when <= {SHORT_QUERY_WORDS} words",
+        }
+    result = {
+        "run": {
+            "label": args.label,
+            "started_at": started_at.isoformat(timespec="seconds"),
+            "git_commit": os.environ.get("GIT_COMMIT", "unknown"),
+            "git_dirty": os.environ.get("GIT_DIRTY", "unknown"),
+            "dataset_sha": sha(KARTIVO / "dataset.yaml"),
+            "kb_sha": sha(KARTIVO / "kb"),
+            "only": args.only,
+        },
+        "config": config,
+        "index": index,
+        "summary": summarise(rows),
+        "by_tag": by_tag(rows),
+        "cases": rows,
+    }
+    print_report(result)
+    regressions = compare(result, previous) if previous else []
+    if not args.no_save:
+        RESULTS.mkdir(parents=True, exist_ok=True)
+        name = (
+            f"{started_at.strftime('%Y%m%d-%H%M%S')}-{re.sub(r'[^a-z0-9-]+', '-', args.label.lower())}.json"
+        )
+        (RESULTS / name).write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"\nSaved docs/eval/results/{name}")
+    if regressions and args.fail_on_regression:
+        print(f"Regressions: {', '.join(regressions)}")
+        return 1
+    return 0
+
+
+def cli() -> None:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("--label", default="run", help="short name for this run, e.g. baseline or hybrid")
+    parser.add_argument("--compare", help="'latest' or a results file to compare with")
+    parser.add_argument("--fail-on-regression", action="store_true")
+    parser.add_argument("--only", help="comma-separated case ids (debugging)")
+    parser.add_argument("--no-save", action="store_true", help="don't write a results file")
+    sys.exit(asyncio.run(main(parser.parse_args())))
+
+
+if __name__ == "__main__":
+    cli()

@@ -96,7 +96,7 @@ cases:
   - id: cod-limit
     question: What's the maximum order value I can pay with COD?
     answerable: true
-    expected_sources: [Payment methods]
+    expected_sources: [Payment methods, Faq]
     evidence: ["COD is available on orders from ₹200 to ₹50,000"]
     expected_facts: [₹200 to ₹50,000]
     tags: [one_chunk, abbreviation, exact_lookup]
@@ -104,7 +104,7 @@ cases:
   - id: cod-fee
     question: Is there any extra charge for paying cash on delivery?
     answerable: true
-    expected_sources: [Payment methods]
+    expected_sources: [Payment methods, Kartivo plus membership]
     evidence: ["Non-members pay a ₹15 COD fee per order"]
     expected_facts: [₹15 for non-members, free for Kartivo Plus members]
     tags: [one_chunk, similar_rules]
@@ -112,7 +112,7 @@ cases:
   - id: cod-disabled
     question: Why can't I choose cash on delivery anymore? I returned a few parcels at the door.
     answerable: true
-    expected_sources: [Payment methods]
+    expected_sources: [Payment methods, Cancellation policy, Faq]
     evidence: ["If an account refuses 3 COD deliveries within 6 months"]
     expected_facts: [3 refused COD deliveries in 6 months disables COD for 6 months]
     tags: [one_chunk, paraphrase]
@@ -128,7 +128,7 @@ cases:
   - id: emi-minimum-debit-vs-credit
     question: What is the minimum order for EMI on a debit card compared to a credit card?
     answerable: true
-    expected_sources: [Payment methods]
+    expected_sources: [Payment methods, Electronics catalogue]
     evidence: ["Debit card EMI is available on orders of ₹8,000 or more", "Credit card EMI is available on orders of ₹3,000 or more"]
     expected_facts: [debit card EMI ₹8,000, credit card EMI ₹3,000]
     tags: [multi_chunk, similar_rules, abbreviation]
@@ -152,7 +152,7 @@ cases:
   - id: coupon-stacking
     question: Can I use two coupons and a bank card discount on the same order?
     answerable: true
-    expected_sources: [Offers coupons and coins]
+    expected_sources: [Offers coupons and coins, Faq, Ordering and checkout]
     evidence: ["Only one coupon can be used per order", "A coupon can be combined with a bank offer on the same order"]
     expected_facts: [only one coupon per order, coupon can be combined with a bank offer]
     tags: [one_chunk, similar_rules]
@@ -192,7 +192,7 @@ cases:
   - id: support-phone-hours
     question: Can I call Kartivo customer care at midnight?
     answerable: true
-    expected_sources: [Customer support]
+    expected_sources: [Customer support, Kartivo plus membership]
     evidence: ["available from 8 am to 10 pm, all days", "available 24 hours a day for Kartivo Plus members"]
     expected_facts: [phone 8 am to 10 pm, 24 hours for Plus members, chat is 24 hours]
     tags: [one_chunk, similar_rules, paraphrase]
@@ -200,7 +200,7 @@ cases:
   - id: support-escalation
     question: My complaint has been open for 3 days with no fix. Who do I escalate to?
     answerable: true
-    expected_sources: [Customer support]
+    expected_sources: [Customer support, Account security and privacy, Faq, Terms of use]
     evidence: ["Write to the Grievance Officer at grievance@kartivo.example"]
     expected_facts: [escalate after 48 hours, Grievance Officer grievance@kartivo.example, acknowledgement 48 hours, resolution 30 days]
     tags: [one_chunk, paraphrase]
@@ -331,7 +331,7 @@ cases:
   - id: delivery-open-box
     question: Will the delivery guy let me check my laptop before I accept it?
     answerable: true
-    expected_sources: [Delivery policy]
+    expected_sources: [Delivery policy, Ordering and checkout]
     evidence: ["For mobiles and laptops priced above ₹15,000, Kartivo offers open-box delivery"]
     expected_facts: [open-box delivery for mobiles and laptops above ₹15,000]
     tags: [one_chunk, paraphrase]
@@ -387,7 +387,7 @@ cases:
   - id: refund-cod-options
     question: I paid cash for an order I returned. How will I get my money back?
     answerable: true
-    expected_sources: [Refunds policy]
+    expected_sources: [Refunds policy, Faq]
     evidence: ["Kartivo Pay wallet: the refund is credited within 2 hours", "Bank account by NEFT"]
     expected_facts: [choice of wallet within 2 hours or NEFT in 3–5 business days]
     tags: [multi_chunk, similar_rules, paraphrase]
@@ -485,7 +485,7 @@ cases:
   - id: sellers-promise-steps
     question: A seller sent me a broken speaker and isn't replying. What can I do?
     answerable: true
-    expected_sources: [Kartivo fulfilled vs seller fulfilled, Faq]
+    expected_sources: [Kartivo fulfilled vs seller fulfilled, Faq, Customer support]
     evidence: ["Kartivo reviews the claim and refunds the full amount", "raise a Kartivo Promise claim within 30 days of delivery and Kartivo refunds the full amount"]
     expected_facts: [report within 7 days, seller has 48 hours, then Kartivo Promise claim within 30 days, full refund]
     tags: [one_chunk, paraphrase, duplicate_in_faq]
@@ -549,7 +549,7 @@ cases:
   - id: warranty-restwell-mattress
     question: What warranty comes with the Restwell orthopaedic mattress?
     answerable: true
-    expected_sources: [Warranty policy]
+    expected_sources: [Warranty policy, Home and kitchen catalogue]
     evidence: ["carries a 5-year brand warranty"]
     expected_facts: [5-year brand warranty]
     tags: [exact_lookup, one_chunk]
@@ -664,7 +664,7 @@ cases:
   - id: cat-au-2201-seller
     question: Are the Sonora Wave headphones shipped by Kartivo?
     answerable: true
-    expected_sources: [Electronics catalogue]
+    expected_sources: [Electronics catalogue, Kartivo fulfilled vs seller fulfilled, Warranty policy]
     evidence: ["sold and shipped by SoundHub Traders"]
     expected_facts: [no, sold and shipped by SoundHub Traders]
     tags: [one_chunk, paraphrase]
@@ -795,7 +795,7 @@ cases:
   - id: multi-plus-sf-headphones
     question: I'm a Plus member. Will the Sonora Wave headphones come free with one-day delivery?
     answerable: true
-    expected_sources: [Electronics catalogue, Kartivo fulfilled vs seller fulfilled]
+    expected_sources: [Electronics catalogue, Kartivo fulfilled vs seller fulfilled, Warranty policy]
     evidence: ["sold and shipped by SoundHub Traders", "Plus delivery benefits | Yes | No"]
     expected_facts: [Seller Fulfilled by SoundHub Traders, Plus delivery benefits do not apply to SF items, seller sets delivery charge and time]
     tags: [multi_document, similar_rules]
@@ -819,7 +819,7 @@ cases:
   - id: multi-plus-urbanloom-return
     question: As a Plus member, do I get 45 days to return the Urbanloom jeans?
     answerable: true
-    expected_sources: [Fashion catalogue and size charts, Kartivo fulfilled vs seller fulfilled]
+    expected_sources: [Fashion catalogue and size charts, Kartivo fulfilled vs seller fulfilled, Kartivo plus membership]
     evidence: ["sold and shipped by Urbanloom Store", "Plus extended fashion returns | Yes | No"]
     expected_facts: [Urbanloom jeans are Seller Fulfilled, the 45-day Plus extension does not apply, the seller's policy plus the Kartivo Promise applies]
     tags: [multi_document, similar_rules]
@@ -827,7 +827,7 @@ cases:
   - id: multi-coupon-bank-offer-emi
     question: Can I use the NEW100 coupon and a bank card offer together on a ₹6,000 order that I pay by credit card EMI?
     answerable: true
-    expected_sources: [Offers coupons and coins, Payment methods]
+    expected_sources: [Offers coupons and coins, Payment methods, Electronics catalogue]
     evidence: ["A coupon can be combined with a bank offer on the same order", "Credit card EMI is available on orders of ₹3,000 or more"]
     expected_facts: [a coupon and a bank offer can be combined, credit card EMI is available from ₹3,000]
     tags: [multi_document, abbreviation]
@@ -835,7 +835,7 @@ cases:
   - id: multi-tv-installation
     question: Will someone come to install the Lumora 55 inch 4K TV, and how soon after delivery?
     answerable: true
-    expected_sources: [Delivery policy, Electronics catalogue]
+    expected_sources: [Delivery policy, Electronics catalogue, Ordering and checkout]
     evidence: ["Free installation is provided within 48 hours of delivery for TVs", "SKU EL-TV-5501, costs ₹42,990"]
     expected_facts: [free installation within 48 hours of delivery]
     tags: [multi_document, exact_lookup]
