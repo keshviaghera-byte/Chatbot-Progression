@@ -440,3 +440,47 @@ async def test_turn_trace_records_each_retrieval_step_without_message_text(
     assert selection["evidence_tokens"] > 0 and selection["budget_tokens"] > 0
     assert trace["llm"]["status"] == "complete" and trace["answer"]["cited"] == ["S1"]
     assert "damaged" not in json.dumps(trace)  # never the customer's words
+
+
+# ------------------------------------------------------------------ V3 step 4: hybrid search
+
+
+async def _search(app: FastAPI, query: str, mode: str) -> list:
+    from app.admin.ids import DEFAULT_ORG_ID
+    from app.retrieval import search
+
+    embedder = app.state.embedder
+    async with app.state.db.sessionmaker() as db, db.begin():
+        return await search.search_knowledge_base(
+            db,
+            organization_id=DEFAULT_ORG_ID,
+            query_vec=embedder.embed_query(query),
+            model=embedder.name,
+            k=8,
+            mode=mode,
+            query_text=query,
+        )
+
+
+async def test_hybrid_search_marks_keyword_matches_and_keeps_cosine_scores(
+    app: FastAPI, admin: httpx.AsyncClient, fixture_files: dict[str, Path]
+) -> None:
+    await knowledge_base(app, admin, fixture_files, "refund-policy.md", "billing-faq.md", "shipping-faq.md")
+    hybrid = await _search(app, "Can I download a duplicate invoice?", "hybrid")
+    vector = await _search(app, "Can I download a duplicate invoice?", "vector")
+    keyword_hits = [c for c in hybrid if c.keyword_rank is not None]
+    assert keyword_hits and keyword_hits[0].title == "Billing faq"  # only the billing FAQ says "invoice"
+    assert [c.rank for c in hybrid] == list(range(1, len(hybrid) + 1))
+    by_chunk = {c.chunk_id: c.score for c in vector}
+    for c in hybrid:  # the threshold still compares cosine similarity
+        if c.chunk_id in by_chunk:
+            assert c.score == by_chunk[c.chunk_id]
+    assert all(c.keyword_rank is None and c.vector_rank is None for c in vector)
+
+
+async def test_hybrid_search_with_only_stopwords_falls_back_to_vector_results(
+    app: FastAPI, admin: httpx.AsyncClient, fixture_files: dict[str, Path]
+) -> None:
+    await knowledge_base(app, admin, fixture_files, "refund-policy.md", "shipping-faq.md")
+    results = await _search(app, "is it the of and", "hybrid")
+    assert results and all(c.keyword_rank is None for c in results)

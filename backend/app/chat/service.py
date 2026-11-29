@@ -303,6 +303,9 @@ class ChatService:
             user_id=user_id,
             conversation_id=conversation_id,
             wait_max_s=self.settings.attachment_wait_max_s,
+            retrieval_mode=self.settings.retrieval_mode,
+            hybrid_candidates=self.settings.hybrid_candidates,
+            rrf_k=self.settings.rrf_k,
         )
 
     @staticmethod

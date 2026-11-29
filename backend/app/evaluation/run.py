@@ -154,7 +154,7 @@ def search_query(case: Case) -> str:
     return case.question
 
 
-async def run_case(app: Any, case: Case) -> dict[str, Any]:
+async def run_case(app: Any, case: Case, settings: Settings) -> dict[str, Any]:
     runtime = app.state.runtime.current
     embedder = app.state.embedder
     query = search_query(case)
@@ -163,7 +163,15 @@ async def run_case(app: Any, case: Case) -> dict[str, Any]:
     t1 = time.perf_counter()
     async with app.state.db.sessionmaker() as db, db.begin():
         candidates = await search.search_knowledge_base(
-            db, organization_id=DEFAULT_ORG_ID, query_vec=vec, model=embedder.name, k=SEARCH_K
+            db,
+            organization_id=DEFAULT_ORG_ID,
+            query_vec=vec,
+            model=embedder.name,
+            k=SEARCH_K,
+            mode=settings.retrieval_mode,
+            query_text=query,
+            candidates=settings.hybrid_candidates,
+            rrf_k=settings.rrf_k,
         )
     t2 = time.perf_counter()
     hits = [Hit(c.rank or i + 1, c.title, c.text, c.score) for i, c in enumerate(candidates)]
@@ -413,16 +421,19 @@ async def main(args: argparse.Namespace) -> int:
         uploads_min_free_mb=0,
         login_rate_per_minute=1000,
         register_rate_per_minute=1000,
+        retrieval_mode=args.mode or base.retrieval_mode,
     )
     app = create_app(settings, provider=FakeProvider(chunk_delay_s=0))
     async with app.router.lifespan_context(app):
         if app.state.embedder is None:
             raise SystemExit("The embedding model did not load.")
         index = await index_kartivo(app, kb_mod.build(KARTIVO / "kb", tmp / "kb"))
-        rows = [await run_case(app, c) for c in cases]
+        rows = [await run_case(app, c, settings) for c in cases]
         runtime = app.state.runtime.current
         config = {
-            "retrieval_mode": "vector",
+            "retrieval_mode": settings.retrieval_mode,
+            "hybrid_candidates": settings.hybrid_candidates,
+            "rrf_k": settings.rrf_k,
             "retrieval_top_k": runtime.retrieval_top_k,
             "retrieval_min_score": runtime.retrieval_min_score,
             "evidence_budget_tokens": runtime.evidence_budget_tokens,
@@ -470,6 +481,9 @@ def cli() -> None:
     )
     parser.add_argument("--label", default="run", help="short name for this run, e.g. baseline or hybrid")
     parser.add_argument("--compare", help="'latest' or a results file to compare with")
+    parser.add_argument(
+        "--mode", choices=["vector", "hybrid"], help="retrieval mode (default: RETRIEVAL_MODE)"
+    )
     parser.add_argument("--fail-on-regression", action="store_true")
     parser.add_argument("--only", help="comma-separated case ids (debugging)")
     parser.add_argument("--no-save", action="store_true", help="don't write a results file")

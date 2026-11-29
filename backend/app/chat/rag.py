@@ -59,6 +59,7 @@ class Plan:
     # Traced (V3 step 3): never the text itself, only its size and whether the previous message was joined.
     query_chars: int = 0
     query_joined: bool = False
+    query_text: str = ""  # what was embedded; hybrid search needs the words too (in memory only)
 
 
 @dataclass
@@ -101,7 +102,7 @@ async def plan_and_embed(
         return plan
     started = time.perf_counter()
     q = await query_text(db, conversation_id, text, before_seq)
-    plan.query_chars, plan.query_joined = len(q), q != text
+    plan.query_chars, plan.query_joined, plan.query_text = len(q), q != text, q
     try:
         plan.query_vec = await anyio.to_thread.run_sync(embedder.embed_query, q)  # type: ignore[union-attr]
     except Exception as exc:
@@ -133,6 +134,9 @@ async def gather(
     user_id: uuid.UUID,
     conversation_id: uuid.UUID,
     wait_max_s: int,
+    retrieval_mode: str = "vector",
+    hybrid_candidates: int = 20,
+    rrf_k: int = 60,
 ) -> Gathered:
     """Under the conversation lock: readiness rule (§7.4), then the two scoped searches (§9.2–9.3)."""
     out = Gathered()
@@ -167,6 +171,10 @@ async def gather(
             query_vec=plan.query_vec,
             model=embedder.name,
             k=runtime.retrieval_top_k,
+            mode=retrieval_mode,
+            query_text=plan.query_text,
+            candidates=hybrid_candidates,
+            rrf_k=rrf_k,
         )
     out.retrieval_ms = plan.embed_ms + round((time.perf_counter() - started) * 1000)
     return out
