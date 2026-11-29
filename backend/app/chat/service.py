@@ -54,6 +54,7 @@ from app.providers.base import (
 )
 from app.providers.registry import ModelInfo, ModelRegistry
 from app.retrieval import citations, masking, prompt, search
+from app.retrieval.trace import retrieval_trace
 
 log = get_logger(__name__)
 
@@ -107,6 +108,8 @@ class Turn:
     # Set when this question could become a knowledge-gap entry (§10.6), with the best KB score seen.
     gap_question: str | None = None
     best_kb_score: float | None = None
+    # V3 step 3: what retrieval did for this turn (app/retrieval/trace.py), logged with chat.turn_finished.
+    trace: dict[str, Any] = field(default_factory=dict)
 
 
 class ChatService:
@@ -207,7 +210,7 @@ class ChatService:
                 "seq": user_msg.seq,
                 "client_message_id": str(client_message_id),
             },
-            **self._turn_retrieval(text, evidence, sources, gathered),
+            **self._turn_retrieval(text, evidence, sources, plan, gathered),
         )
 
     async def prepare_retry(
@@ -284,7 +287,7 @@ class ChatService:
             estimated_input_tokens=built.estimated_tokens,
             history_dropped=built.history_dropped,
             summarize_through_seq=self._summary_target(built),
-            **self._turn_retrieval(question.content, evidence, sources, gathered),
+            **self._turn_retrieval(question.content, evidence, sources, plan, gathered),
         )
 
     # ------------------------------------------------------------------ retrieval helpers
@@ -344,7 +347,12 @@ class ChatService:
         return out
 
     def _turn_retrieval(
-        self, text: str, evidence: search.Evidence, sources: list[dict[str, Any]], gathered: rag.Gathered
+        self,
+        text: str,
+        evidence: search.Evidence,
+        sources: list[dict[str, Any]],
+        plan: rag.Plan,
+        gathered: rag.Gathered,
     ) -> dict[str, Any]:
         uses_files = any(s.candidate.kind == "attachment" for s in evidence.sources)
         gap = (
@@ -359,6 +367,7 @@ class ChatService:
             "retrieval_ms": gathered.retrieval_ms if evidence.searched else None,
             "gap_question": text if gap else None,
             "best_kb_score": evidence.best_kb_score,
+            "trace": retrieval_trace(plan, gathered, evidence, min_score=self.runtime.retrieval_min_score),
         }
 
     # ------------------------------------------------------------------ phase 2: generate
@@ -853,6 +862,17 @@ class ChatService:
             "attempts": attempts,
             "error_code": error_code,
         }
+        if turn.trace:
+            event["trace"] = {
+                **turn.trace,
+                "llm": {
+                    "model": turn.request.model,
+                    "status": status,
+                    "ttft_ms": ttft_ms,
+                    "latency_ms": latency_ms,
+                },
+                "answer": {"cited": cited, "provided": [s["label"] for s in turn.sources]},
+            }
         if self.settings.log_content:
             event["content"] = content
         (log.info if status == "complete" else log.warning)("chat.turn_finished", **event)

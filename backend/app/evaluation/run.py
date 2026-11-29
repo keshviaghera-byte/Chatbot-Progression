@@ -376,9 +376,11 @@ def load_previous(spec: str) -> dict[str, Any]:
             raise SystemExit("No earlier results to compare with.")
         path = files[-1]
     else:
-        path = Path(spec) if Path(spec).is_absolute() else DOCS.parent / spec
-        if not path.exists():
-            path = RESULTS / spec
+        # Accept a bare file name, "results/<name>" (from docs/eval/) or "docs/eval/results/<name>".
+        candidates = [Path(spec), DOCS / "eval" / spec, RESULTS / spec, RESULTS / Path(spec).name]
+        path = next((p for p in candidates if p.is_file()), None)
+        if path is None:
+            raise SystemExit(f"Results file not found: {spec} (looked in {RESULTS})")
     return json.loads(path.read_text(encoding="utf-8"))
 
 
