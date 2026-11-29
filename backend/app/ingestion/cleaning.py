@@ -7,7 +7,12 @@ import unicodedata
 from collections import Counter
 from dataclasses import dataclass, field
 
+CLEANER_VERSION = "v2"  # v2: typographic ligatures expanded (part of the index config, so it re-indexes)
+
 _HYPHEN_BREAK = re.compile(r"(\w)-\n(\w)")
+# PDF text often keeps ligatures ("ﬁ" for "fi"), which breaks keyword search and embeddings. NFKC would
+# expand them but also rewrites other characters, so only the Latin ligature block is mapped.
+_LIGATURES = str.maketrans({"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl", "ﬅ": "st", "ﬆ": "st"})
 _DIGITS = re.compile(r"\d+")
 _LOW_QUALITY_RATIO = 0.05
 
@@ -25,7 +30,7 @@ class CleanResult:
 
 
 def _normalise(text: str) -> str:
-    text = unicodedata.normalize("NFC", text).replace("\r\n", "\n").replace("\r", "\n")
+    text = unicodedata.normalize("NFC", text).translate(_LIGATURES).replace("\r\n", "\n").replace("\r", "\n")
     # Drop control characters except newline and tab; keep everything printable.
     text = "".join(ch for ch in text if ch in "\n\t" or unicodedata.category(ch)[0] != "C")
     text = _HYPHEN_BREAK.sub(lambda m: m.group(1) + m.group(2) if m.group(2).islower() else m.group(0), text)
