@@ -371,8 +371,17 @@ def select_evidence(
     kb_candidates: list[Candidate],
     runtime: RuntimeSettings,
     available_tokens: int,
+    query: str = "",
+    mmr_lambda: float = 1.0,
+    compression_sentences: int = 0,
 ) -> Evidence:
-    """Fit whole sources into the evidence budget: customer files first, then company knowledge (§10.2)."""
+    """Fit whole sources into the evidence budget: customer files first, then company knowledge (§10.2).
+
+    V3 step 7 (app/retrieval/selection.py), company knowledge only and off by default: `mmr_lambda` < 1
+    reorders for diversity, `compression_sentences` > 0 trims each chunk to its most query-like sentences.
+    """
+    from app.retrieval import selection
+
     ev = Evidence(searched=True)
     cap = max(0, min(runtime.evidence_budget_tokens, available_tokens))
     att_cap = min(runtime.attachment_evidence_tokens, cap)
@@ -386,10 +395,14 @@ def select_evidence(
     for c in relevant_kb:
         if not any(_near_duplicate(c.text, d.text) for d in deduped):
             deduped.append(c)
+    kb_dupes = len(relevant_kb) - len(deduped)
+    deduped = selection.mmr_order(deduped, mmr_lambda)
+    if compression_sentences > 0 and query:
+        deduped = [selection.compress(c, query, compression_sentences) for c in deduped]
     ev.relevant_tokens = sum(cost(c) for c in attachment_candidates) + sum(cost(c) for c in deduped)
     ev.att_hits, ev.kb_hits = len(attachment_candidates), len(deduped)
     ev.kb_below_threshold = len(kb_candidates) - len(relevant_kb)
-    ev.kb_duplicates = len(relevant_kb) - len(deduped)
+    ev.kb_duplicates = kb_dupes
     ev.budget_tokens = cap
 
     chosen: list[Candidate] = []

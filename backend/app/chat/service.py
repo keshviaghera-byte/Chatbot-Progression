@@ -650,6 +650,9 @@ class ChatService:
                 kb_candidates=gathered.kb_candidates,
                 runtime=self.runtime,
                 available_tokens=budget - required - header_tokens,
+                query=plan.query_text,
+                mmr_lambda=self.settings.selection_mmr_lambda,
+                compression_sentences=self.settings.evidence_compression_sentences,
             )
             minimum = min(self.runtime.evidence_min_tokens, evidence.relevant_tokens)
             if evidence.relevant_tokens and evidence.tokens < minimum:

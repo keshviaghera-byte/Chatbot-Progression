@@ -231,6 +231,9 @@ async def run_case(
         kb_candidates=candidates[: runtime.retrieval_top_k],
         runtime=runtime,
         available_tokens=runtime.evidence_budget_tokens,
+        query=query,
+        mmr_lambda=settings.selection_mmr_lambda,
+        compression_sentences=settings.evidence_compression_sentences,
     )
     sent = [
         Hit(s.candidate.rank or 0, s.candidate.title, s.candidate.text, s.candidate.score)
@@ -500,6 +503,11 @@ async def main(args: argparse.Namespace) -> int:
         login_rate_per_minute=1000,
         register_rate_per_minute=1000,
         retrieval_mode=args.mode or base.retrieval_mode,
+        evidence_budget_tokens=args.budget or base.evidence_budget_tokens,
+        selection_mmr_lambda=base.selection_mmr_lambda if args.mmr is None else args.mmr,
+        evidence_compression_sentences=base.evidence_compression_sentences
+        if args.compress is None
+        else args.compress,
     )
     app = create_app(settings, provider=FakeProvider(chunk_delay_s=0))
     async with app.router.lifespan_context(app):
@@ -533,6 +541,8 @@ async def main(args: argparse.Namespace) -> int:
             "chunk_max_tokens": settings.chunk_max_tokens,
             "follow_up_rule": f"prepend previous user message when <= {SHORT_QUERY_WORDS} words",
             "query_mode": args.query,
+            "selection_mmr_lambda": settings.selection_mmr_lambda,
+            "evidence_compression_sentences": settings.evidence_compression_sentences,
             "rewrite": rewrite_info,
         }
     result = {
@@ -584,6 +594,11 @@ def cli() -> None:
     parser.add_argument("--no-rerank", action="store_true", help="measure without the reranker")
     parser.add_argument(
         "--query", choices=["v2", "standalone", "llm"], default="v2", help="how follow-ups are searched"
+    )
+    parser.add_argument("--mmr", type=float, help="MMR lambda for selection (1.0 = off)")
+    parser.add_argument("--compress", type=int, help="keep N sentences per chunk (0 = off)")
+    parser.add_argument(
+        "--budget", type=int, help="evidence budget in tokens (default: EVIDENCE_BUDGET_TOKENS)"
     )
     parser.add_argument("--fail-on-regression", action="store_true")
     parser.add_argument("--only", help="comma-separated case ids (debugging)")
