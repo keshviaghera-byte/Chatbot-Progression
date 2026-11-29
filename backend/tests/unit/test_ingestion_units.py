@@ -24,6 +24,12 @@ def test_cleaning_rejoins_hyphenation_and_normalises_whitespace() -> None:
     assert result.pages[0].text == "Items are refunded in full.\n\nNext para"
 
 
+def test_cleaning_expands_pdf_ligatures() -> None:
+    # Found by the V3 Kartivo PDFs: PyMuPDF keeps "ﬁ"/"ﬂ" ligatures, which keyword search can't match.
+    result = clean_pages([{"page": 1, "text": "The ﬁnal reﬂex: oﬃce ﬀ ﬄ"}])
+    assert result.pages[0].text == "The final reflex: office ff ffl"
+
+
 def test_cleaning_drops_repeated_headers_and_footers() -> None:
     bodies = ["Warranty covers faults.", "Claims need an order number.", "Bulbs are not covered."]
     pages = [{"page": i, "text": f"ACME LAMPS\n{b}\nPage {i} of 3"} for i, b in enumerate(bodies, 1)]

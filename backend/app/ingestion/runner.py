@@ -34,7 +34,7 @@ from app.documents.service import KB, limits_for
 from app.documents.storage import Storage
 from app.embeddings.base import Embedder
 from app.ingestion.chunking import CHUNKER_VERSION, chunk_pages
-from app.ingestion.cleaning import clean_pages
+from app.ingestion.cleaning import CLEANER_VERSION, clean_pages
 from app.ingestion.extract_client import ExtractionError, extract_file
 
 log = get_logger(__name__)
@@ -56,6 +56,7 @@ QUEUED_WITHOUT_FILE_S = 600
 
 def index_config(settings: Settings, embedding_model: str) -> dict[str, Any]:
     return {
+        "cleaner_version": CLEANER_VERSION,
         "chunker_version": CHUNKER_VERSION,
         "target_tokens": settings.chunk_target_tokens,
         "overlap_tokens": settings.chunk_overlap_tokens,
