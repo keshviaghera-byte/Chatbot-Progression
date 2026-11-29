@@ -146,8 +146,47 @@ async def index_kartivo(app: Any, files: list[tuple[kb_mod.KbDocument, Path]]) -
 # ------------------------------------------------------------------ running the cases
 
 
-def search_query(case: Case) -> str:
-    """What V2 searches for: the message, plus the previous user message for a short follow-up."""
+async def follow_up_queries(cases: list[Case], mode: str) -> tuple[dict[str, str], dict[str, Any] | None]:
+    """Search text per follow-up case: the ideal rewrite ("standalone"), an LLM rewrite ("llm", real Groq,
+    falling back to the V2 rule when it fails), or nothing ("v2": run_case applies the V2 rule)."""
+    follow = [c for c in cases if c.history]
+    if mode == "standalone":
+        return {c.id: c.standalone for c in follow if c.standalone}, None
+    if mode != "llm":
+        return {}, None
+    from app.providers.registry import ModelRegistry, build_provider
+    from app.retrieval.rewrite import rewrite_query
+
+    env = Settings(provider="groq")
+    provider = build_provider(env)
+    if provider is None:
+        raise SystemExit("--query llm needs GROQ_API_KEY in .env")
+    registry = ModelRegistry.load(default_override=env.default_model)
+    model = registry.get(registry.default_model)
+    queries, details, tokens = {}, [], 0
+    try:
+        for c in follow:
+            r = await rewrite_query(provider, model, [(t.role, t.content) for t in c.history], c.question)
+            if r is not None:
+                queries[c.id] = r.query
+                tokens += (r.usage.total_tokens or 0) if r.usage else 0
+            details.append({"id": c.id, "rewrite": r.query if r else None, "ms": r.ms if r else None})
+            await asyncio.sleep(1)  # stay well inside the free tier's per-minute limits
+    finally:
+        await provider.aclose()
+    print(f"\nLLM rewrites ({model.id}):")
+    for d in details:
+        print(f"  {d['id']:<30} {d['rewrite'] or '(failed: V2 rule used)'}")
+    return queries, {"model": model.id, "total_tokens": tokens, "rewrites": details}
+
+
+def search_query(case: Case, mode: str = "v2") -> str:
+    """What V2 searches for: the message, plus the previous user message for a short follow-up.
+
+    mode "standalone" uses the case's ideal rewrite instead (an upper bound for query rewriting).
+    """
+    if mode == "standalone" and case.standalone:
+        return case.standalone
     if case.history and len(case.question.split()) <= SHORT_QUERY_WORDS:
         previous = next((t.content for t in reversed(case.history) if t.role == "user"), None)
         if previous:
@@ -156,11 +195,16 @@ def search_query(case: Case) -> str:
 
 
 async def run_case(
-    app: Any, case: Case, settings: Settings, reranker: Any = None, rerank_n: int = SEARCH_K
+    app: Any,
+    case: Case,
+    settings: Settings,
+    reranker: Any = None,
+    rerank_n: int = SEARCH_K,
+    query: str | None = None,
 ) -> dict[str, Any]:
     runtime = app.state.runtime.current
     embedder = app.state.embedder
-    query = search_query(case)
+    query = query or search_query(case)
     t0 = time.perf_counter()
     vec = await asyncio.to_thread(embedder.embed_query, query)
     t1 = time.perf_counter()
@@ -470,7 +514,8 @@ async def main(args: argparse.Namespace) -> int:
                 CrossEncoderReranker, args.rerank, cache_dir=os.environ.get("RERANK_CACHE_DIR"), threads=2
             )
         rerank_n = args.rerank_n or settings.rerank_candidates
-        rows = [await run_case(app, c, settings, reranker, rerank_n) for c in cases]
+        queries, rewrite_info = await follow_up_queries(cases, args.query)
+        rows = [await run_case(app, c, settings, reranker, rerank_n, queries.get(c.id)) for c in cases]
         runtime = app.state.runtime.current
         config = {
             "retrieval_mode": settings.retrieval_mode,
@@ -487,6 +532,8 @@ async def main(args: argparse.Namespace) -> int:
             "chunk_overlap_tokens": settings.chunk_overlap_tokens,
             "chunk_max_tokens": settings.chunk_max_tokens,
             "follow_up_rule": f"prepend previous user message when <= {SHORT_QUERY_WORDS} words",
+            "query_mode": args.query,
+            "rewrite": rewrite_info,
         }
     result = {
         "run": {
@@ -535,6 +582,9 @@ def cli() -> None:
         "--rerank-n", type=int, help="how many search results to rerank (default: RERANK_CANDIDATES)"
     )
     parser.add_argument("--no-rerank", action="store_true", help="measure without the reranker")
+    parser.add_argument(
+        "--query", choices=["v2", "standalone", "llm"], default="v2", help="how follow-ups are searched"
+    )
     parser.add_argument("--fail-on-regression", action="store_true")
     parser.add_argument("--only", help="comma-separated case ids (debugging)")
     parser.add_argument("--no-save", action="store_true", help="don't write a results file")
