@@ -58,6 +58,11 @@ class Evidence:
     best_kb_score: float | None = None
     kb_hits: int = 0
     att_hits: int = 0
+    # Why candidates didn't make it (traced per turn, V3 step 3).
+    kb_below_threshold: int = 0
+    kb_duplicates: int = 0
+    dropped_for_budget: int = 0
+    budget_tokens: int = 0
 
     @property
     def tokens(self) -> int:
@@ -274,6 +279,9 @@ def select_evidence(
             deduped.append(c)
     ev.relevant_tokens = sum(cost(c) for c in attachment_candidates) + sum(cost(c) for c in deduped)
     ev.att_hits, ev.kb_hits = len(attachment_candidates), len(deduped)
+    ev.kb_below_threshold = len(kb_candidates) - len(relevant_kb)
+    ev.kb_duplicates = len(relevant_kb) - len(deduped)
+    ev.budget_tokens = cap
 
     chosen: list[Candidate] = []
     used = 0
@@ -288,6 +296,7 @@ def select_evidence(
             chosen.append(c)
             used += t
     ev.sources = [Selected(f"S{i}", c, cost(c)) for i, c in enumerate(chosen, start=1)]
+    ev.dropped_for_budget = len(attachment_candidates) + len(deduped) - len(chosen)
     return ev
 
 

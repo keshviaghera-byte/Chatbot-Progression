@@ -56,6 +56,9 @@ class Plan:
     files: bool = False
     query_vec: list[float] | None = None
     embed_ms: int = 0
+    # Traced (V3 step 3): never the text itself, only its size and whether the previous message was joined.
+    query_chars: int = 0
+    query_joined: bool = False
 
 
 @dataclass
@@ -98,6 +101,7 @@ async def plan_and_embed(
         return plan
     started = time.perf_counter()
     q = await query_text(db, conversation_id, text, before_seq)
+    plan.query_chars, plan.query_joined = len(q), q != text
     try:
         plan.query_vec = await anyio.to_thread.run_sync(embedder.embed_query, q)  # type: ignore[union-attr]
     except Exception as exc:

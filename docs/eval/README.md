@@ -43,3 +43,30 @@ A chunk is **relevant** when it comes from an expected source and contains one o
 quotes (compared on letters and digits only, so "Rs." vs "₹" and PDF line breaks don't matter).
 
 Then follow `kartivo/review-checklist.md` section B: read the worst 10 cases, decide keep or undo.
+
+## Trace a bad answer
+
+**In the app.** Every chat turn logs one `chat.turn_finished` line with a `trace` (V3 step 3,
+`app/retrieval/trace.py`):
+
+| Part | What it shows |
+|---|---|
+| `query` | Length of what was searched, and whether V2's follow-up rule joined the previous message (never the text) |
+| `embed_ms`, `search.retrieval_ms` | Time spent |
+| `search.kb_top` | The top 8 company-knowledge chunks: rank, score, document title, chunk id |
+| `selection` | The threshold, the best score, how many chunks fell below it, were dropped as duplicates or didn't fit the budget, and exactly what was **sent** (label, title, rank, tokens) |
+| `llm` | Model, status, time to first token, latency |
+| `answer` | Which source labels the reply cited, out of those provided |
+
+Find the turn by its `request_id` (also in the error envelope and the `llm_calls` row):
+
+```bash
+./scripts/dev.sh logs api | grep chat.turn_finished | grep <request_id>
+```
+
+Then read it top to bottom. Right chunk not in `kb_top`: a search problem (hybrid, rewriting). In
+`kb_top` but not `sent`: a ranking or selection problem (reranking, budget, threshold). Sent but not
+cited, or the answer is wrong anyway: a generation problem (prompt, model).
+
+**In an evaluation run.** Each case in the results JSON has the same steps: `query`, `top5` (with
+`relevant` marks), `first_relevant_rank`, `sent`, `best_score`, and timings.

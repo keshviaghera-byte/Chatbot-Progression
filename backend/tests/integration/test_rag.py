@@ -12,6 +12,7 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 import httpx
+import pytest
 from fastapi import FastAPI
 from sqlalchemy import select
 
@@ -401,3 +402,41 @@ async def test_a_chat_titled_after_its_first_file_is_renamed_by_the_first_messag
     await index_all(app)
     await ask(alice, cid2, "What amount is on my invoice?")
     assert (await alice.get(f"/api/conversations/{cid2}")).json()["title"] == "My billing questions"
+
+
+# ------------------------------------------------------------------ V3 step 3: per-turn trace
+
+
+async def test_turn_trace_records_each_retrieval_step_without_message_text(
+    app: FastAPI,
+    admin: httpx.AsyncClient,
+    alice: httpx.AsyncClient,
+    fixture_files: dict[str, Path],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import app.chat.service as chat_service
+
+    logs: list[dict] = []
+
+    class Recorder:  # structlog.testing.capture_logs did not see the app logger's events here
+        def _record(self, event: str, **kw: object) -> None:
+            logs.append({"event": event, **kw})
+
+        info = warning = exception = _record
+
+    monkeypatch.setattr(chat_service, "log", Recorder())
+    await knowledge_base(app, admin, fixture_files, "refund-policy.md", "shipping-faq.md")
+    cid = await new_chat(alice)
+    question = "[fake:cite] Are items damaged in transit refunded?"
+    assert (await ask(alice, cid, question)).status_code == 200
+    finished = [e for e in logs if e["event"] == "chat.turn_finished"]
+    assert len(finished) == 1
+    trace = finished[0]["trace"]
+    assert trace["searched"] is True
+    assert trace["query"] == {"chars": len(question), "joined_previous_message": False}
+    assert trace["search"]["kb_returned"] >= 1 and trace["search"]["kb_top"][0]["rank"] == 1
+    selection = trace["selection"]
+    assert selection["sent"][0]["label"] == "S1" and selection["sent"][0]["title"] == "Refund policy"
+    assert selection["evidence_tokens"] > 0 and selection["budget_tokens"] > 0
+    assert trace["llm"]["status"] == "complete" and trace["answer"]["cited"] == ["S1"]
+    assert "damaged" not in json.dumps(trace)  # never the customer's words
