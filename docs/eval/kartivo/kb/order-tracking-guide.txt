@@ -1,0 +1,89 @@
+Order Tracking Guide
+
+Last updated 1 November 2026
+
+This guide explains how to track a Kartivo order and what each tracking status in the Kartivo app and on www.kartivo.example means. It also explains the return and refund statuses you will see after you return an item.
+
+How to track your order
+
+Open the Kartivo app or website and go to Account, then Your Orders. Select the order to see its current status, the expected delivery date and the tracking history. Once an order has shipped, the courier's tracking ID is shown on the same page.
+
+Kartivo also sends updates by SMS, email and app notification at important steps, such as when an order is shipped and when it is out for delivery.
+
+Please note that the Kartivo chat assistant cannot look up a specific order or tell you its live status. To check where your order is, use Account, then Your Orders, or contact Kartivo support with your order number.
+
+What is an AWB number
+
+AWB stands for Air Waybill number. It is the courier's tracking ID for your parcel. The AWB number appears in Your Orders as soon as the order status changes to Shipped. Kartivo support may ask for the AWB number if you contact them about a delivery.
+
+Order statuses before shipping
+
+Order placed: Kartivo has received your payment, or your cash on delivery (COD) order has been confirmed.
+
+Confirmed: the seller or Kartivo has accepted the order and is preparing it.
+
+Packed: the order has been packed and is ready to be handed to the courier.
+
+At these stages the order has not left the warehouse yet, so it can be cancelled free of charge. See the Cancellation policy for details.
+
+Order statuses during delivery
+
+Shipped: the order has been handed to the courier, and the tracking ID (AWB number) is now available.
+
+In transit: the parcel is moving between courier hubs on its way to your city.
+
+Reached nearest hub: the parcel is at the delivery hub that serves your PIN code.
+
+Out for delivery: the parcel is with the delivery agent and should reach you today. For orders above ₹5,000, keep the delivery OTP ready; it is sent to your registered mobile number.
+
+Delivered: the order has been received at the delivery address.
+
+Delivery attempted and RTO
+
+Delivery attempted: the delivery agent could not deliver the parcel, for example because no one was available or the address could not be found. The delivery will be retried. Kartivo makes a maximum of 3 delivery attempts.
+
+RTO initiated: RTO means Return to Origin. The order is going back to the warehouse or the seller, either because all 3 delivery attempts failed or because the order was refused at the door.
+
+RTO completed: the parcel is back at the warehouse or with the seller. If you paid in advance, the amount is refunded at this point. Refund timelines depend on how you paid and are explained in the Refunds policy.
+
+Cancelled status
+
+Cancelled: the order was cancelled before delivery, either by you or by Kartivo. If you paid in advance, a refund is started. A cancelled prepaid order is refunded immediately after cancellation, and the money then reaches you within the time for your payment method.
+
+Return statuses
+
+After you request a return in Account, then Your Orders, you will see these statuses:
+
+Return requested: your return request has been received.
+
+Pickup scheduled: a pickup date has been fixed. Pickup is free for Kartivo Fulfilled items.
+
+Picked up: the courier has collected the item from you. For fashion items, a quality check is done at your doorstep at pickup. For electronics and appliances, the quality check is done at the warehouse within 2 business days of pickup.
+
+Refund statuses
+
+Refund initiated: Kartivo has started your refund. From this point, the time it takes to reach you depends on your payment method, for example 1 to 2 business days for UPI and 5 to 7 business days for credit or debit cards.
+
+Refund completed: the refund has been sent to your original payment method or to your chosen refund option.
+
+If the refund has not arrived after the stated time, contact Kartivo support with the refund reference number (RRN), which is shown in the order details.
+
+Order shows delivered but not received
+
+If your order shows Delivered but you have not received it, report it to Kartivo support within 48 hours. Please first check with family members, neighbours and building security, as parcels are sometimes handed to someone else at the address.
+
+Tracking Seller Fulfilled orders
+
+Seller Fulfilled items are shipped by the third-party seller named on the product page, not by Kartivo. The same statuses appear in Your Orders. Seller Fulfilled items typically take 5 to 9 business days to arrive.
+
+Tracking large items and scheduled deliveries
+
+Large items such as TVs of 43 inches and above, refrigerators, washing machines and furniture are delivered on the date you chose at checkout. Their tracking shows the scheduled delivery date instead of a range. After a TV or large appliance is delivered, the installation request appears in the same order, and a technician visits within 48 hours of delivery.
+
+Tracking orders with several items
+
+If an order contains several items, they may ship separately from different warehouses or sellers. Each package then has its own status and its own AWB number in Your Orders, and the packages may arrive on different days.
+
+Getting help with tracking
+
+If your order has not moved for several days, or you have a question about a status, contact Kartivo support by chat in the app (24 hours), by phone on 1800 555 0199, or by email at support@kartivo.example. Keep your order number and AWB number handy.

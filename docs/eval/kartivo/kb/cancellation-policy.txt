@@ -1,0 +1,53 @@
+Cancellation Policy
+
+Last updated 1 November 2026
+
+This Cancellation Policy explains when and how you can cancel an order placed on Kartivo, what happens to your money when you cancel, and which items cannot be cancelled. It applies to orders placed on the Kartivo app and on www.kartivo.example.
+
+How to cancel an order
+
+To cancel an order, go to Account, then Your Orders, select the order and choose Cancel. If an order contains several items, you can cancel one item or the whole order. You will receive a confirmation by SMS and email when the cancellation is accepted.
+
+Cancelling before the order is shipped
+
+Every order can be cancelled free of charge before it is shipped. This means while the status is Order placed, Confirmed or Packed. There is no cancellation fee, whether you are a Kartivo Plus member or not.
+
+If you paid in advance, the refund for a cancelled order is started immediately after the cancellation. How long the money takes to reach you depends on your payment method, as explained in the Refunds policy. For example, a UPI payment is refunded within 1 to 2 business days and a card payment within 5 to 7 business days.
+
+Cancelling after the order is shipped
+
+Once an order has been shipped, you can still cancel it from Your Orders, or you can refuse it at the door when the delivery agent arrives. In both cases the parcel goes back to the warehouse or seller. This is called RTO, which stands for Return to Origin.
+
+If you paid in advance, the amount is refunded when the parcel reaches the warehouse. If you chose cash on delivery (COD), simply refuse the parcel and nothing is charged.
+
+Cancelling large appliances
+
+Large appliances, such as refrigerators and washing machines, are delivered on a scheduled date. A large appliance order can be cancelled until its status changes to Out for delivery. After that, the order cannot be cancelled, but you can refuse it at the door.
+
+Cancelling Seller Fulfilled items
+
+Seller Fulfilled items are sold and shipped by a third-party seller, not by Kartivo. A Seller Fulfilled item can be cancelled only before the seller ships it. Once the seller has shipped the item, the Cancel option is no longer shown. If you no longer want the item, check the seller's return policy on the product page.
+
+Items that cannot be cancelled
+
+These items cannot be cancelled once the order is placed:
+
+- Gift cards
+- Digital codes, such as software and gaming codes
+- Personalised or custom-made items, once production has started
+
+Repeated COD refusals
+
+Refusing cash on delivery orders at the door costs sellers and couriers money. If an account refuses 3 COD deliveries within 6 months, cash on delivery is disabled on that account for 6 months. During that time you can still pay by UPI, card, net banking or the Kartivo Pay wallet.
+
+Cancelling Kartivo Plus
+
+This policy covers orders. Cancelling a Kartivo Plus membership follows the membership rules: a Monthly plan can be cancelled anytime without a refund, and an Annual or Student plan is refunded in full only if cancelled within 14 days of payment and no Plus benefit has been used. The full details are in the Kartivo Plus membership document.
+
+Cancellations by Kartivo
+
+Kartivo may cancel an order, for example if the item goes out of stock, if the delivery address cannot be served, or if a payment fails verification. If Kartivo cancels a prepaid order, the full amount is refunded to your original payment method, and you are informed by SMS and email.
+
+Need help
+
+If the Cancel option is not shown for your order, or you have a question about a cancellation, contact Kartivo support by chat in the app, on 1800 555 0199, or at support@kartivo.example.

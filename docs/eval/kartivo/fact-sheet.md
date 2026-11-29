@@ -126,7 +126,7 @@ amount.
 | Speed | Non-member | Plus member |
 |---|---|---|
 | Standard | Free on orders **₹499 and above**; **₹40** below ₹499 | Free, no minimum |
-| One-day (25 cities, order by 6 pm) | **₹99** | Free |
+| One-day (25 cities, order by 6 pm, KF items in stock at a warehouse serving the city) | **₹99** | Free |
 | Same-day (8 cities, order by **12 noon**) | **Not available** | Free on orders ₹499 and above; **₹59** below ₹499 |
 
 - **Large items** (TVs 43 inches and above, refrigerators, washing machines, furniture): scheduled
@@ -248,6 +248,9 @@ of pickup. The refund starts after the check passes.
 - **SF items:** can be cancelled only before the seller ships.
 - **Not cancellable:** gift cards, digital codes, personalised items once production has started.
 - Refusing 3 COD deliveries in 6 months disables COD for 6 months (section 4).
+- **Cancellations by Kartivo:** Kartivo may cancel an order (item out of stock, address can't be served,
+  payment fails verification). A prepaid amount is refunded in full to the original payment method, and
+  the customer is told by SMS and email.
 
 ---
 
@@ -302,7 +305,7 @@ Two plan types, sold for KF electronics only:
 - **Welcome coupon NEW100:** ₹100 off the first order of ₹499 or more.
 - **Bank offers:** 10% instant discount on partner-bank cards, minimum order ₹5,000, maximum discount
   ₹1,500 (exact banks are shown on the offer page).
-- **Kartivo Coins:** 1 Coin = ₹1. Earned on KF items: 1% (non-members), 5% (Plus). Credited 7 days after
+- **Kartivo Coins:** 1 Coin = ₹1. Earned on KF items only (SF items earn no Coins): 1% (non-members), 5% (Plus). Credited 7 days after
   delivery (after the return window for fashion). Up to **₹500** of an order can be paid with Coins.
   Coins expire **12 months** after they're credited.
 - **Price drop:** no refund of the difference if the price drops after purchase.
