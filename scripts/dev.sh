@@ -8,6 +8,7 @@
 #   ./scripts/dev.sh test [pytest args] backend unit + integration tests
 #   ./scripts/dev.sh live               opt-in tests against the real Groq API (uses quota)
 #   ./scripts/dev.sh e2e                browser tests in a separate, throw-away stack
+#   ./scripts/dev.sh eval [args]        retrieval evaluation on the Kartivo set (no LLM; --help)
 #   ./scripts/dev.sh check              lint, format check, typecheck and frontend build
 #   ./scripts/dev.sh migrate            apply database migrations
 #   ./scripts/dev.sh revision "msg"     create a new Alembic migration (autogenerate)
@@ -43,6 +44,11 @@ case "$cmd" in
     docker compose "${E2E[@]}" down -v
     exit "$status"
     ;;
+  eval)
+    dirty=$( [ -n "$(git status --porcelain 2>/dev/null)" ] && echo yes || echo no )
+    docker compose --profile test run --rm --build -e GIT_COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)" \
+      -e GIT_DIRTY="$dirty" tests python -m app.evaluation.run "$@"
+    ;;
   check)
     docker compose --profile test run --rm --build tests sh -c "ruff check . && ruff format --check ."
     docker run --rm -v "$HOST_ROOT/frontend:/app" -v ai-assistant-check-node-modules:/app/node_modules -w /app \
@@ -60,6 +66,6 @@ case "$cmd" in
     [ $# -ge 1 ] || { echo "usage: $0 create-admin <email>"; exit 2; }
     docker compose exec api python -m app.cli create-admin --email "$1"
     ;;
-  help|-h|--help) sed -n '2,18p' "$0" ;;
-  *) echo "Unknown command: $cmd"; sed -n '2,18p' "$0"; exit 2 ;;
+  help|-h|--help) sed -n '2,19p' "$0" ;;
+  *) echo "Unknown command: $cmd"; sed -n '2,19p' "$0"; exit 2 ;;
 esac
