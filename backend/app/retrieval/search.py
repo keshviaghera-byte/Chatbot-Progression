@@ -34,8 +34,11 @@ class Candidate:
     chunk_id: uuid.UUID | None = None
     ordinal: int | None = None
     index_version: str | None = None
-    score: float | None = None
+    score: float | None = None  # cosine similarity, in every mode (the threshold compares this)
     rank: int | None = None
+    # Hybrid mode: the chunk's rank in each list before fusion (None = not in that list).
+    vector_rank: int | None = None
+    keyword_rank: int | None = None
 
 
 @dataclass
@@ -125,10 +128,30 @@ def blocking_files(files: ChatFiles, wait_max_s: int) -> list[Document]:
 
 
 async def search_knowledge_base(
-    db: AsyncSession, *, organization_id: uuid.UUID, query_vec: list[float], model: str, k: int
+    db: AsyncSession,
+    *,
+    organization_id: uuid.UUID,
+    query_vec: list[float],
+    model: str,
+    k: int,
+    mode: str = "vector",
+    query_text: str | None = None,
+    candidates: int = 20,
+    rrf_k: int = 60,
 ) -> list[Candidate]:
     await db.execute(text("SET LOCAL hnsw.iterative_scan = relaxed_order"))
     await db.execute(text("SET LOCAL hnsw.ef_search = 100"))
+    if mode == "hybrid" and query_text and query_text.strip():
+        return await _hybrid_knowledge_base(
+            db,
+            organization_id=organization_id,
+            query_vec=query_vec,
+            model=model,
+            k=k,
+            query_text=query_text,
+            candidates=max(candidates, k),
+            rrf_k=rrf_k,
+        )
     rows = await db.execute(
         text(
             """
@@ -240,6 +263,91 @@ async def inline_pages(
             out.extend(cands)
             inlined.add(doc.id)
     return out, inlined
+
+
+_KB_FILTER = """c.kind = 'knowledge_base' AND c.organization_id = :org
+                AND d.enabled AND d.indexed_at IS NOT NULL AND c.embedding_model = :model"""
+
+
+async def _hybrid_knowledge_base(
+    db: AsyncSession,
+    *,
+    organization_id: uuid.UUID,
+    query_vec: list[float],
+    model: str,
+    k: int,
+    query_text: str,
+    candidates: int,
+    rrf_k: int,
+) -> list[Candidate]:
+    """Vector top-N and full-text top-N, merged by reciprocal rank fusion (roadmap §19.1, decision D5).
+
+    The keyword query ORs the question's words (plainto_tsquery ANDs them, which a natural question
+    would almost never match) but keeps a hyphenated code such as EL-PH-2210 as one phrase. RRF uses
+    ranks only, because cosine similarity and ts_rank are on different scales.
+    """
+    rows = await db.execute(
+        text(
+            f"""
+            WITH vec AS MATERIALIZED (
+              SELECT c.id, c.embedding <=> CAST(:q AS vector) AS distance
+              FROM document_chunks c JOIN documents d ON d.id = c.document_id
+              WHERE {_KB_FILTER}
+              ORDER BY distance LIMIT :n),
+            query AS (
+              SELECT replace(plainto_tsquery('english', :qtext)::text, ' & ', ' | ')::tsquery AS tsq),
+            lex AS MATERIALIZED (
+              SELECT c.id, ts_rank_cd(c.search_tsv, query.tsq) AS lrank
+              FROM document_chunks c JOIN documents d ON d.id = c.document_id CROSS JOIN query
+              WHERE {_KB_FILTER} AND numnode(query.tsq) > 0 AND c.search_tsv @@ query.tsq
+              ORDER BY lrank DESC, c.id LIMIT :n),
+            ranked AS (
+              SELECT id, row_number() OVER (ORDER BY distance) AS r_vec, NULL::bigint AS r_lex FROM vec
+              UNION ALL
+              SELECT id, NULL::bigint, row_number() OVER (ORDER BY lrank DESC, id) FROM lex),
+            fused AS (
+              SELECT id, min(r_vec) AS r_vec, min(r_lex) AS r_lex,
+                     coalesce(1.0 / (:rrf + min(r_vec)), 0) + coalesce(1.0 / (:rrf + min(r_lex)), 0) AS rrf
+              FROM ranked GROUP BY id)
+            SELECT c.id, c.document_id, c.ordinal, c.page_start, c.page_end, c.heading, c.text,
+                   c.index_version, d.title, c.embedding <=> CAST(:q AS vector) AS distance,
+                   f.r_vec, f.r_lex
+            FROM fused f
+            JOIN document_chunks c ON c.id = f.id
+            JOIN documents d ON d.id = c.document_id
+            ORDER BY f.rrf DESC, distance
+            LIMIT :k
+            """
+        ),
+        {
+            "q": vector_literal(query_vec),
+            "qtext": query_text,
+            "org": organization_id,
+            "model": model,
+            "n": candidates,
+            "k": k,
+            "rrf": rrf_k,
+        },
+    )
+    return [
+        Candidate(
+            kind="knowledge_base",
+            document_id=r.document_id,
+            title=r.title,
+            text=r.text,
+            page_start=r.page_start,
+            page_end=r.page_end,
+            heading=r.heading,
+            chunk_id=r.id,
+            ordinal=r.ordinal,
+            index_version=r.index_version,
+            score=round(1 - float(r.distance), 4),
+            rank=i + 1,
+            vector_rank=r.r_vec,
+            keyword_rank=r.r_lex,
+        )
+        for i, r in enumerate(rows)
+    ]
 
 
 def _block(label: str, c: Candidate) -> SourceBlock:
