@@ -24,6 +24,8 @@ def _candidate(c: Candidate) -> dict[str, Any]:
         "score": c.score,
         "chunk_id": str(c.chunk_id) if c.chunk_id else None,
     }
+    if c.rerank_score is not None:
+        out["rerank_score"] = c.rerank_score
     if c.vector_rank is not None or c.keyword_rank is not None:  # hybrid: rank in each list
         out["vector_rank"], out["keyword_rank"] = c.vector_rank, c.keyword_rank
     if c.kind == "knowledge_base":
@@ -48,6 +50,8 @@ def retrieval_trace(
             "kb_returned": len(gathered.kb_candidates),
             "kb_top": [_candidate(c) for c in gathered.kb_candidates[:TOP_N]],
             "attachment_candidates": len(gathered.attachment_candidates),
+            "reranker": gathered.reranker,
+            "rerank_ms": gathered.rerank_ms,
         },
         "selection": {
             "min_score": min_score,

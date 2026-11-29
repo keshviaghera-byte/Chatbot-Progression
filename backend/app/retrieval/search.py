@@ -39,6 +39,7 @@ class Candidate:
     # Hybrid mode: the chunk's rank in each list before fusion (None = not in that list).
     vector_rank: int | None = None
     keyword_rank: int | None = None
+    rerank_score: float | None = None  # set when a reranker re-sorted the list (app/retrieval/rerank.py)
 
 
 @dataclass

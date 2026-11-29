@@ -72,6 +72,7 @@ def test_settings(**overrides: object) -> Settings:
         "ingest_enabled": False,
         # The fake embedder scores differently from bge (G31): its own threshold.
         "retrieval_min_score": 0.15,
+        "rerank_model": "",  # V3: tests use a fake reranker where they need one
     }
     return Settings(**{**base, **overrides})
 

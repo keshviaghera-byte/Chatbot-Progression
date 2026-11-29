@@ -484,3 +484,79 @@ async def test_hybrid_search_with_only_stopwords_falls_back_to_vector_results(
     await knowledge_base(app, admin, fixture_files, "refund-policy.md", "shipping-faq.md")
     results = await _search(app, "is it the of and", "hybrid")
     assert results and all(c.keyword_rank is None for c in results)
+
+
+# ------------------------------------------------------------------ V3 step 5: reranking
+
+
+class ReverseReranker:
+    """Stands in for the cross-encoder: reverses the order so the effect is visible."""
+
+    name = "fake-reverse"
+
+    def rerank(self, query: str, candidates: list) -> list:
+        from dataclasses import replace
+
+        return [replace(c, rank=i + 1, rerank_score=float(-i)) for i, c in enumerate(reversed(candidates))]
+
+
+class BrokenReranker:
+    name = "fake-broken"
+
+    def rerank(self, query: str, candidates: list) -> list:
+        raise RuntimeError("model crashed")
+
+
+async def _turn_trace(
+    app: FastAPI, alice: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch, text: str
+) -> dict:
+    import app.chat.service as chat_service
+
+    logs: list[dict] = []
+
+    class Recorder:
+        def _record(self, event: str, **kw: object) -> None:
+            logs.append({"event": event, **kw})
+
+        info = warning = exception = _record
+
+    monkeypatch.setattr(chat_service, "log", Recorder())
+    cid = await new_chat(alice)
+    assert (await ask(alice, cid, text)).status_code == 200
+    return next(e for e in logs if e["event"] == "chat.turn_finished")["trace"]
+
+
+async def test_reranker_reorders_knowledge_base_candidates(
+    app: FastAPI,
+    admin: httpx.AsyncClient,
+    alice: httpx.AsyncClient,
+    fixture_files: dict[str, Path],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await knowledge_base(app, admin, fixture_files, "refund-policy.md", "shipping-faq.md", "billing-faq.md")
+    plain = await _turn_trace(app, alice, monkeypatch, "How long does standard delivery take?")
+    app.state.reranker = ReverseReranker()
+    reranked = await _turn_trace(app, alice, monkeypatch, "How long does standard delivery take?")
+    assert plain["search"]["reranker"] is None
+    assert reranked["search"]["reranker"] == "fake-reverse" and reranked["search"]["rerank_ms"] is not None
+    plain_ids = [c["chunk_id"] for c in plain["search"]["kb_top"]]
+    reranked_ids = [c["chunk_id"] for c in reranked["search"]["kb_top"]]
+    assert reranked_ids == list(reversed(plain_ids))  # all candidates fit in RERANK_CANDIDATES here
+    assert reranked["search"]["kb_top"][0]["rerank_score"] == 0.0
+
+
+async def test_a_failing_reranker_falls_back_to_search_order(
+    app: FastAPI,
+    admin: httpx.AsyncClient,
+    alice: httpx.AsyncClient,
+    fixture_files: dict[str, Path],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await knowledge_base(app, admin, fixture_files, "refund-policy.md", "shipping-faq.md")
+    plain = await _turn_trace(app, alice, monkeypatch, "How long does standard delivery take?")
+    app.state.reranker = BrokenReranker()
+    trace = await _turn_trace(app, alice, monkeypatch, "How long does standard delivery take?")
+    assert trace["llm"]["status"] == "complete" and trace["search"]["reranker"] is None
+    assert [c["chunk_id"] for c in trace["search"]["kb_top"]] == [
+        c["chunk_id"] for c in plain["search"]["kb_top"]
+    ]

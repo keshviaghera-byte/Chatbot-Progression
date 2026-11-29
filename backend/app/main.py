@@ -61,6 +61,26 @@ async def _load_embedder(settings: Settings, model: str):
         return None
 
 
+async def _load_reranker(settings: Settings):
+    """Load the cross-encoder once (offline, from the image). Off when RERANK_MODEL is empty; on failure
+    chat keeps working in search order (V3 step 5)."""
+    if not settings.rerank_model:
+        return None
+    from app.retrieval.rerank import CrossEncoderReranker
+
+    try:
+        return await anyio.to_thread.run_sync(
+            lambda: CrossEncoderReranker(
+                settings.rerank_model,
+                cache_dir=settings.fastembed_cache_path,
+                threads=settings.rerank_threads,
+            )
+        )
+    except Exception as exc:
+        log.error("reranker.load_failed", error_type=type(exc).__name__, model=settings.rerank_model)
+        return None
+
+
 def create_app(settings: Settings | None = None, provider: ProviderAdapter | None = None) -> FastAPI:
     """Build the app. Tests may inject `settings` and a ready-made `provider`."""
     settings = settings or get_settings()
@@ -76,6 +96,7 @@ def create_app(settings: Settings | None = None, provider: ProviderAdapter | Non
         # The active model is stored with the settings once a switch has happened (§8.4).
         active_model = app.state.runtime.current.embedding_model_active or settings.embedding_model
         app.state.embedder = await _load_embedder(settings, active_model)
+        app.state.reranker = await _load_reranker(settings)
         runner = IngestionRunner(
             settings=settings,
             sessionmaker=app.state.db.sessionmaker,
@@ -96,6 +117,7 @@ def create_app(settings: Settings | None = None, provider: ProviderAdapter | Non
             provider=getattr(app.state.provider, "name", None),
             default_model=app.state.runtime.current.default_model,
             embedder=getattr(app.state.embedder, "name", None),
+            reranker=getattr(app.state.reranker, "name", None),
             ingestion=runner.state,
         )
         try:

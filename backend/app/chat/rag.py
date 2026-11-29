@@ -10,7 +10,8 @@ from __future__ import annotations
 
 import time
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from typing import Any
 
 import anyio
 from sqlalchemy import select
@@ -68,6 +69,21 @@ class Gathered:
     kb_candidates: list[search.Candidate] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     retrieval_ms: int = 0
+    reranker: str | None = None  # V3 step 5: the model that re-sorted kb_candidates, if any
+    rerank_ms: int | None = None
+
+
+async def _rerank(out: Gathered, reranker: Any, query: str, n: int) -> list[search.Candidate]:
+    """Re-sort the top n company-knowledge candidates with the cross-encoder; never fail the turn."""
+    head, rest = out.kb_candidates[:n], out.kb_candidates[n:]
+    started = time.perf_counter()
+    try:
+        head = await anyio.to_thread.run_sync(reranker.rerank, query, head)
+    except Exception as exc:
+        log.warning("retrieval.rerank_failed", error_type=type(exc).__name__)
+        return out.kb_candidates
+    out.reranker, out.rerank_ms = reranker.name, round((time.perf_counter() - started) * 1000)
+    return head + [replace(c, rank=len(head) + i + 1) for i, c in enumerate(rest)]
 
 
 async def query_text(db: AsyncSession, conversation_id: uuid.UUID, text: str, before_seq: int | None) -> str:
@@ -137,6 +153,8 @@ async def gather(
     retrieval_mode: str = "vector",
     hybrid_candidates: int = 20,
     rrf_k: int = 60,
+    reranker: Any = None,
+    rerank_candidates: int = 10,
 ) -> Gathered:
     """Under the conversation lock: readiness rule (§7.4), then the two scoped searches (§9.2–9.3)."""
     out = Gathered()
@@ -170,11 +188,14 @@ async def gather(
             organization_id=DEFAULT_ORG_ID,
             query_vec=plan.query_vec,
             model=embedder.name,
-            k=runtime.retrieval_top_k,
+            k=max(runtime.retrieval_top_k, rerank_candidates) if reranker else runtime.retrieval_top_k,
             mode=retrieval_mode,
             query_text=plan.query_text,
             candidates=hybrid_candidates,
             rrf_k=rrf_k,
         )
+        if reranker is not None and out.kb_candidates:
+            out.kb_candidates = await _rerank(out, reranker, plan.query_text, rerank_candidates)
+        out.kb_candidates = out.kb_candidates[: runtime.retrieval_top_k]
     out.retrieval_ms = plan.embed_ms + round((time.perf_counter() - started) * 1000)
     return out
