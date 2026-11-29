@@ -27,7 +27,10 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --no-ins
 # EMBEDDING_MODELS_BUNDLED lists every model the image carries (needed for a model switch, §8.4).
 FROM base AS models
 ARG EMBEDDING_MODELS_BUNDLED="BAAI/bge-small-en-v1.5"
+# V3 step 5: the cross-encoder reranker (RERANK_MODEL); empty skips it.
+ARG RERANK_MODEL_BUNDLED="jinaai/jina-reranker-v1-tiny-en"
 RUN python -c "import sys; from fastembed import TextEmbedding; [TextEmbedding(m, cache_dir='/models') for m in sys.argv[1].split(',') if m]" "$EMBEDDING_MODELS_BUNDLED" \
+    && python -c "import sys; from fastembed.rerank.cross_encoder import TextCrossEncoder; [TextCrossEncoder(m, cache_dir='/models') for m in sys.argv[1:] if m]" "$RERANK_MODEL_BUNDLED" \
     && chmod -R a+rX /models
 
 FROM base AS base-with-models
