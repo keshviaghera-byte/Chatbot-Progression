@@ -1,0 +1,73 @@
+Ordering and Checkout on Kartivo
+
+Last updated: 1 November 2026
+
+This page explains how to place an order on Kartivo, from finding a product to completing checkout. Kartivo Retail Private Limited sells electronics, fashion and home and kitchen products on the Kartivo app and at www.kartivo.example. Kartivo delivers within India only. Kartivo does not deliver outside India and does not deliver to PO boxes.
+
+Before you order
+
+To place an order you need a Kartivo account. You can log in with your mobile number and an OTP, or with your email address and password. The minimum age to hold a Kartivo account is 18; minors may use Kartivo under a parent's account.
+
+Check the delivery PIN code on the product page before you buy. The product page shows whether the item can be delivered to your PIN code, the delivery speeds available and the expected delivery date.
+
+Understanding the product page
+
+Every Kartivo product page shows who sells and ships the item. This matters because delivery charges, delivery times and return rules depend on it.
+
+- Kartivo Fulfilled: the badge "Kartivo Fulfilled" means the item is stored, packed and shipped by Kartivo. Kartivo's delivery charges and Kartivo's category return rules apply, and Kartivo Plus benefits apply.
+- Seller Fulfilled: the label "Sold and shipped by" followed by the seller's name means a third-party seller ships the item. The seller sets the delivery charge and the return policy shown on the product page, and Kartivo Plus benefits do not apply. Seller Fulfilled items typically arrive in 5 to 9 business days.
+
+The product page also shows the price, the warranty, whether No-Cost EMI is available, whether a trade-in (Exchange Offer) is available, and the return window.
+
+Adding items to your cart
+
+Tap Add to Cart to save an item for checkout, or Buy Now to go straight to checkout with that one item. Your cart can contain both Kartivo Fulfilled and Seller Fulfilled items. At checkout these may be split into separate shipments, each with its own delivery date and delivery charge.
+
+Prices in your cart are updated to the current price when you check out. Kartivo does not refund the difference if a price drops after you have bought an item.
+
+Step-by-step checkout
+
+1. Open your cart and tap Proceed to Checkout.
+2. Choose or add a delivery address. Make sure the PIN code and phone number are correct, because the delivery agent will use them.
+3. Choose a delivery speed for each shipment where options are shown: standard, one-day (in the 25 one-day cities) or same-day (in the 8 same-day cities, for Kartivo Plus members only).
+4. Apply a coupon if you have one. Only one coupon can be used per order.
+5. Choose a payment method: UPI, credit or debit card, net banking, Kartivo Pay wallet, cash on delivery, EMI or a gift card balance.
+6. Review the order summary, including delivery charges and any cash-on-delivery fee, and tap Place Order.
+
+You will see an order confirmation screen and receive a confirmation by SMS and email.
+
+Delivery charges shown at checkout
+
+For Kartivo Fulfilled items, standard delivery is free on orders of ₹499 and above for non-members, and costs ₹40 below ₹499. Kartivo Plus members get free standard delivery with no minimum. One-day delivery costs ₹99 for non-members and is free for Plus members. For Seller Fulfilled items, the seller's delivery charge is shown at checkout.
+
+Large items such as TVs of 43 inches and above, refrigerators, washing machines and furniture are delivered on a scheduled date that you choose at checkout. They are not eligible for one-day or same-day delivery.
+
+After you place an order
+
+Your order appears in Account → Your Orders. The status starts at Order placed and moves through Confirmed, Packed, Shipped, In transit, Reached nearest hub, Out for delivery and Delivered.
+
+You can cancel an order free of charge before it is shipped. Gift cards and digital codes cannot be cancelled, and personalised items cannot be cancelled once production has started.
+
+Your invoice can be downloaded from Your Orders. For Seller Fulfilled items the invoice is issued by the seller.
+
+Delivery OTP and open-box delivery
+
+For orders above ₹5,000, you will be asked to share a delivery OTP with the delivery agent when you receive the parcel. Share the delivery OTP only with the agent at your door, at the time of delivery.
+
+For mobiles and laptops priced above ₹15,000, Kartivo offers open-box delivery: the agent opens the box in front of you so you can check that it is the right model and undamaged before you accept it.
+
+Ordering for someone else
+
+You can send an order to a different address, for example to a family member in another city. Add their address and phone number at checkout. The delivery agent will contact the phone number on the address, and for orders above ₹5,000 the person receiving the parcel will need the delivery OTP, so share it with them.
+
+To send a gift, consider a Kartivo gift card. Gift cards are available from ₹100 to ₹10,000 and are valid for 12 months. Gift cards cannot be paid by cash on delivery.
+
+Ordering large items
+
+TVs of 43 inches and above, refrigerators, washing machines and furniture are delivered on a scheduled date you choose at checkout. Free installation is provided within 48 hours of delivery for TVs and large appliances, and assembly is free for KartiHome furniture. Make sure there is space and access for the item at your address.
+
+Ordering tips
+
+- Keep your phone reachable on the delivery day. The courier makes 3 delivery attempts; after the 3rd failed attempt the order is returned (RTO).
+- Kartivo never asks for your OTP, password or card PIN by phone, chat or email. The only OTP you share is the delivery OTP, in person, with the agent.
+- If you have questions while ordering, chat with Kartivo support in the app 24 hours a day.

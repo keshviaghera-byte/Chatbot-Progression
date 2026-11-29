@@ -1,0 +1,56 @@
+Kartivo Customer Support
+
+Last updated: 1 November 2026
+
+Kartivo customer support helps with orders, deliveries, returns, refunds, payments, Kartivo Plus and account questions. This page lists the ways to contact Kartivo, when each channel is available, the languages we support and how to escalate a complaint.
+
+Support channels and hours
+
+- Chat: in the Kartivo app or at www.kartivo.example, available 24 hours a day, all days.
+- Phone: 1800 555 0199 (toll-free), available from 8 am to 10 pm, all days.
+- Kartivo Plus priority phone line: 1800 555 0199, available 24 hours a day for Kartivo Plus members.
+- Email: support@kartivo.example. Kartivo replies to support emails within 24 hours.
+- Callback: request a callback in the app; Kartivo calls back within 2 hours, between 8 am and 10 pm.
+
+Phone support for Kartivo Plus members
+
+Kartivo Plus members get priority phone support, available 24 hours a day. Kartivo Plus members can call 1800 555 0199 at any hour to reach the priority line. Non-members can call the same number from 8 am to 10 pm, all days; outside these hours, non-members can use chat, which is open 24 hours.
+
+Requesting a callback
+
+If you prefer not to wait on the phone, request a callback in the app from Help → Contact us → Request a callback. Kartivo calls you back within 2 hours. Callbacks are made between 8 am and 10 pm, so a request made late at night is returned after 8 am.
+
+Languages
+
+Kartivo customer support is available in English, Hindi, Tamil, Telugu, Kannada, Bengali and Marathi. Choose your language at the start of a chat or phone call.
+
+Before you contact us
+
+To help us resolve your issue quickly, keep these details ready:
+
+- your order number, from Account → Your Orders,
+- the refund reference number (RRN) if your question is about a refund that has not arrived,
+- photos, if an item arrived damaged or wrong.
+
+The chatbot and support pages cannot show the live status of a specific order. To check an order, open Account → Your Orders, or contact Kartivo support.
+
+Escalating a complaint
+
+If your issue is not resolved within 48 hours, you can escalate it.
+
+1. Escalate in the app from the open support request, or
+2. Write to the Grievance Officer at grievance@kartivo.example.
+
+The Grievance Officer acknowledges your complaint within 48 hours and resolves it within 30 days. Include your order number and the support request details in your email.
+
+Reporting fraud
+
+Kartivo never asks for your OTP, password or card PIN by phone, chat or email. If someone claiming to be from Kartivo asks for them, do not share anything. Report suspected fraud to Kartivo support or to grievance@kartivo.example.
+
+Support for seller orders
+
+For Seller Fulfilled items (shown as "Sold and shipped by" a seller), Kartivo support can help you contact the seller. If a Seller Fulfilled item arrives damaged, defective, wrong or with missing parts, report it within 7 days of delivery. If the seller does not resolve it within 48 hours, you can raise a Kartivo Promise claim within 30 days of delivery, and Kartivo refunds the full amount.
+
+Support contact summary
+
+Chat 24 hours. Phone 8 am to 10 pm, or 24 hours for Kartivo Plus members. Email reply within 24 hours. Callback within 2 hours, 8 am to 10 pm. Escalation after 48 hours to grievance@kartivo.example.

@@ -1,0 +1,87 @@
+Offers, Coupons and Kartivo Coins
+
+Last updated: 1 November 2026
+
+This page explains how sales, coupons, bank offers and Kartivo Coins work on Kartivo. Offers can change, and the exact terms of each offer are shown on its offer page and at checkout.
+
+The Big Kartivo Sale
+
+The Big Kartivo Sale is Kartivo's biggest sale event. It runs twice a year, in January and October, with discounts across electronics, fashion and home and kitchen.
+
+Kartivo Plus members get early access to the Big Kartivo Sale: they can shop the sale 24 hours before everyone else. Early access is a member benefit of the main Kartivo Plus account and is not shared through household sharing.
+
+Exact future sale dates are not published in advance. Watch the Kartivo app home page and your notifications for announcements.
+
+Coupons
+
+A coupon gives a discount on an eligible order when you apply the coupon code at checkout.
+
+- Only one coupon can be used per order. Two coupons cannot be combined on the same order.
+- A coupon can be combined with a bank offer on the same order.
+- Coupons cannot be used on gift cards.
+- Coupons cannot be used on Kartivo Plus membership.
+- Each coupon has its own minimum order value and validity, shown with the coupon.
+
+Example: you have a ₹100 welcome coupon and a 10% bank offer on your card. You can use both on one order. If you also have a second coupon, you must choose only one of the two coupons.
+
+Welcome coupon NEW100
+
+New customers can use the welcome coupon NEW100 to get ₹100 off their first order of ₹499 or more. NEW100 works only on your first Kartivo order, and the order value must be at least ₹499. Like other coupons, NEW100 cannot be combined with another coupon but can be combined with a bank offer.
+
+Bank offers
+
+Bank offers give an instant discount when you pay with a card from a partner bank.
+
+- Bank offer discount: 10% instant discount on partner-bank cards.
+- Minimum order value for the bank offer: ₹5,000.
+- Maximum bank offer discount: ₹1,500 per order.
+- The partner banks for each offer are shown on the offer page.
+
+Example: an order of ₹20,000 paid with a partner-bank card gets 10%, which would be ₹2,000, but the bank offer discount is capped at ₹1,500. An order of ₹4,000 does not qualify, because it is below the ₹5,000 minimum.
+
+Kartivo Coins
+
+Kartivo Coins are Kartivo's reward points. 1 Kartivo Coin is worth ₹1.
+
+How you earn Kartivo Coins
+
+You earn Kartivo Coins on Kartivo Fulfilled items only.
+
+- Non-members earn Kartivo Coins at 1% of the item price.
+- Kartivo Plus members earn Kartivo Coins at 5% of the item price.
+- Seller Fulfilled items do not earn Kartivo Coins.
+
+Kartivo Coins are credited 7 days after delivery. For fashion items, Kartivo Coins are credited after the return window ends.
+
+Example: a Kartivo Plus member buys a Kartivo Fulfilled air fryer for ₹5,999 and earns about 300 Kartivo Coins (5%). A non-member buying the same air fryer earns about 60 Kartivo Coins (1%).
+
+How you use Kartivo Coins
+
+You can pay for up to ₹500 of an order with Kartivo Coins. The rest of the order must be paid with another payment method. Apply Coins on the payment page at checkout.
+
+Kartivo Coin expiry
+
+Kartivo Coins expire 12 months after they are credited. Coins that expire cannot be restored. You can see your balance and expiry dates in Account → Kartivo Coins.
+
+Coins on returns and cancellations
+
+If you return or cancel an order on which you used Kartivo Coins, the Coins you used are returned to you as Coins, not as money.
+
+Putting it all together: an example order
+
+A Kartivo Plus member buys a Kartivo Fulfilled Lumora 43" 4K Smart TV for ₹27,990 during a sale and pays with a partner-bank credit card.
+
+- Coupon: the member applies one coupon. A second coupon cannot be added.
+- Bank offer: the order is above ₹5,000, so the 10% bank offer applies, but the discount is capped at ₹1,500.
+- Kartivo Coins: the member can use up to ₹500 of Coins on this order.
+- Coins earned: as a Plus member buying a Kartivo Fulfilled item, the member earns Coins at 5%, credited 7 days after delivery.
+
+The same order from a non-member gets the same coupon and bank offer rules but earns Coins at only 1%.
+
+Price drops
+
+Prices on Kartivo change from time to time. If the price of an item drops after you have bought it, Kartivo does not refund the difference.
+
+Offer questions
+
+If a coupon or bank offer did not apply as expected, contact Kartivo customer support by chat in the app, by phone on 1800 555 0199, or by email at support@kartivo.example. Keep your order number ready.
