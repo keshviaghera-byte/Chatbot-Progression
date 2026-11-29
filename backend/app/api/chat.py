@@ -36,6 +36,7 @@ def _service(
         sessionmaker=request.app.state.db.sessionmaker,
         runtime=runtime,
         embedder=request.app.state.embedder,
+        reranker=getattr(request.app.state, "reranker", None),
     )
 
 

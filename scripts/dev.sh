@@ -47,7 +47,8 @@ case "$cmd" in
   eval)
     dirty=$( [ -n "$(git status --porcelain 2>/dev/null)" ] && echo yes || echo no )
     docker compose --profile test run --rm --build -e GIT_COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)" \
-      -e GIT_DIRTY="$dirty" tests python -m app.evaluation.run "$@"
+      -e GIT_DIRTY="$dirty" -e RERANK_CACHE_DIR=/rerank-cache -v ai-assistant-rerank-cache:/rerank-cache \
+      tests python -m app.evaluation.run "$@"
     ;;
   check)
     docker compose --profile test run --rm --build tests sh -c "ruff check . && ruff format --check ."

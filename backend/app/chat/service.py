@@ -122,8 +122,10 @@ class ChatService:
         sessionmaker: async_sessionmaker[AsyncSession],
         runtime: RuntimeSettings,
         embedder: Embedder | None = None,
+        reranker: Any = None,
     ) -> None:
         self.settings = settings
+        self.reranker = reranker  # V3 step 5 (app/retrieval/rerank.py); None = search order
         self.registry = registry
         self.provider = provider
         self.sessionmaker = sessionmaker
@@ -306,6 +308,8 @@ class ChatService:
             retrieval_mode=self.settings.retrieval_mode,
             hybrid_candidates=self.settings.hybrid_candidates,
             rrf_k=self.settings.rrf_k,
+            reranker=self.reranker,
+            rerank_candidates=self.settings.rerank_candidates,
         )
 
     @staticmethod

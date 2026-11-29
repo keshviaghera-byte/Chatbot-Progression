@@ -103,6 +103,10 @@ class Settings(BaseSettings):
     retrieval_mode: Literal["vector", "hybrid"] = "hybrid"  # kept by measurement: docs/eval/hybrid.md
     hybrid_candidates: int = Field(default=20, ge=1, le=100)  # taken from each list before merging
     rrf_k: int = Field(default=60, ge=1, le=1000)
+    # V3 step 5: cross-encoder reranking of the top candidates ("" turns it off). Bundled in the image.
+    rerank_model: str = "jinaai/jina-reranker-v1-tiny-en"  # kept by measurement: docs/eval/rerank.md
+    rerank_candidates: int = Field(default=10, ge=2, le=50)
+    rerank_threads: int = Field(default=2, ge=1, le=16)
     customer_instructions_max_chars: int = Field(default=1000, ge=0, le=4000)
 
     # --- V2 documents: storage and upload limits (security; not runtime-editable, §6.3) ---

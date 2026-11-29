@@ -25,6 +25,7 @@ import sys
 import tempfile
 import time
 from collections import defaultdict
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -154,7 +155,9 @@ def search_query(case: Case) -> str:
     return case.question
 
 
-async def run_case(app: Any, case: Case, settings: Settings) -> dict[str, Any]:
+async def run_case(
+    app: Any, case: Case, settings: Settings, reranker: Any = None, rerank_n: int = SEARCH_K
+) -> dict[str, Any]:
     runtime = app.state.runtime.current
     embedder = app.state.embedder
     query = search_query(case)
@@ -174,6 +177,10 @@ async def run_case(app: Any, case: Case, settings: Settings) -> dict[str, Any]:
             rrf_k=settings.rrf_k,
         )
     t2 = time.perf_counter()
+    if reranker is not None:
+        head = await asyncio.to_thread(reranker.rerank, query, candidates[:rerank_n])
+        candidates = head + [replace(c, rank=len(head) + i + 1) for i, c in enumerate(candidates[rerank_n:])]
+    t3 = time.perf_counter()
     hits = [Hit(c.rank or i + 1, c.title, c.text, c.score) for i, c in enumerate(candidates)]
     evidence = search.select_evidence(
         attachment_candidates=[],
@@ -203,6 +210,10 @@ async def run_case(app: Any, case: Case, settings: Settings) -> dict[str, Any]:
         ],
         "embed_ms": round((t1 - t0) * 1000, 1),
         "search_ms": round((t2 - t1) * 1000, 1),
+        "rerank_ms": round((t3 - t2) * 1000, 1),
+        "best_rerank_score": max(
+            (c.rerank_score for c in candidates if c.rerank_score is not None), default=None
+        ),
     }
     if case.answerable:
         row.update(
@@ -225,7 +236,7 @@ async def run_case(app: Any, case: Case, settings: Settings) -> dict[str, Any]:
 def summarise(rows: list[dict[str, Any]]) -> dict[str, Any]:
     ans = [r for r in rows if r["answerable"]]
     unans = [r for r in rows if not r["answerable"]]
-    latency = [r["embed_ms"] + r["search_ms"] for r in rows]
+    latency = [r["embed_ms"] + r["search_ms"] + r.get("rerank_ms", 0) for r in rows]
     out: dict[str, Any] = {"cases": len(rows), "answerable": len(ans), "unanswerable": len(unans)}
     for k in KS:
         out[f"hit@{k}"] = mean([float(r[f"hit@{k}"]) for r in ans])
@@ -242,7 +253,24 @@ def summarise(rows: list[dict[str, Any]]) -> dict[str, Any]:
     out["latency_ms_p50"] = percentile(latency, 50)
     out["latency_ms_p95"] = percentile(latency, 95)
     out["threshold"] = threshold_report([r["best_score"] for r in ans], [r["best_score"] for r in unans])
+    if all(r.get("best_rerank_score") is not None for r in rows):
+        out["rerank_separation"] = separation(
+            [r["best_rerank_score"] for r in ans], [r["best_rerank_score"] for r in unans]
+        )
     return out
+
+
+def separation(answerable: list[float], unanswerable: list[float]) -> dict[str, Any]:
+    """Fewest answerable/unanswerable errors for any cut-off on the reranker's best score (any scale)."""
+    if not answerable or not unanswerable:
+        return {}
+    cuts = sorted(set(answerable + unanswerable))
+    best = min(((sum(s < c for s in answerable) + sum(s >= c for s in unanswerable)), c) for c in cuts)
+    return {
+        "misclassified_best_cut": best[0],
+        "best_cut": round(best[1], 4),
+        "cases": len(answerable) + len(unanswerable),
+    }
 
 
 def threshold_report(answerable: list[float], unanswerable: list[float]) -> dict[str, Any]:
@@ -337,6 +365,12 @@ def print_report(result: dict[str, Any]) -> None:
             f"max {th['unanswerable_best_max']}. Fewest errors at min_score {th['suggested_min_score']} "
             f"({th['misclassified_at_suggestion']} misclassified)."
         )
+    sep = s.get("rerank_separation") or {}
+    if sep:
+        print(
+            f"Reranker score as a not-found signal: best cut {sep['best_cut']} misclassifies "
+            f"{sep['misclassified_best_cut']} of {sep['cases']} cases."
+        )
     leaks = [r["id"] for r in result["cases"] if not r["answerable"] and not r["abstains"]]
     if leaks:
         print(f"\nUnanswerable cases with passages above the threshold ({len(leaks)}): {', '.join(leaks)}")
@@ -428,12 +462,22 @@ async def main(args: argparse.Namespace) -> int:
         if app.state.embedder is None:
             raise SystemExit("The embedding model did not load.")
         index = await index_kartivo(app, kb_mod.build(KARTIVO / "kb", tmp / "kb"))
-        rows = [await run_case(app, c, settings) for c in cases]
+        reranker = None if args.no_rerank else app.state.reranker
+        if args.rerank:
+            from app.retrieval.rerank import CrossEncoderReranker
+
+            reranker = await asyncio.to_thread(
+                CrossEncoderReranker, args.rerank, cache_dir=os.environ.get("RERANK_CACHE_DIR"), threads=2
+            )
+        rerank_n = args.rerank_n or settings.rerank_candidates
+        rows = [await run_case(app, c, settings, reranker, rerank_n) for c in cases]
         runtime = app.state.runtime.current
         config = {
             "retrieval_mode": settings.retrieval_mode,
             "hybrid_candidates": settings.hybrid_candidates,
             "rrf_k": settings.rrf_k,
+            "rerank_model": getattr(reranker, "name", None),
+            "rerank_candidates": rerank_n if reranker else None,
             "retrieval_top_k": runtime.retrieval_top_k,
             "retrieval_min_score": runtime.retrieval_min_score,
             "evidence_budget_tokens": runtime.evidence_budget_tokens,
@@ -484,6 +528,13 @@ def cli() -> None:
     parser.add_argument(
         "--mode", choices=["vector", "hybrid"], help="retrieval mode (default: RETRIEVAL_MODE)"
     )
+    parser.add_argument(
+        "--rerank", help="cross-encoder model to try instead of RERANK_MODEL (from the cache volume)"
+    )
+    parser.add_argument(
+        "--rerank-n", type=int, help="how many search results to rerank (default: RERANK_CANDIDATES)"
+    )
+    parser.add_argument("--no-rerank", action="store_true", help="measure without the reranker")
     parser.add_argument("--fail-on-regression", action="store_true")
     parser.add_argument("--only", help="comma-separated case ids (debugging)")
     parser.add_argument("--no-save", action="store_true", help="don't write a results file")
