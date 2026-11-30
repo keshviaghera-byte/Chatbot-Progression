@@ -25,8 +25,10 @@ export function startUpload(conversationId: string, file: File, onDone: (a: Atta
     set(uploads.map((u) => (u.id === id ? { ...u, progress: p } : u))),
   )
     .then((a) => {
-      set(uploads.filter((u) => u.id !== id));
+      // Hand the new file over before the upload disappears, so something always shows it as pending
+      // (a message held for it must not slip through in between).
       onDone(a);
+      set(uploads.filter((u) => u.id !== id));
     })
     .catch((err: unknown) =>
       set(uploads.map((u) => (u.id === id ? { ...u, error: err instanceof Error ? err.message : "Upload failed." } : u))),

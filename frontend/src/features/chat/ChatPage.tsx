@@ -4,16 +4,18 @@ import { Settings2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { api } from "../../api/client";
+import type { Attachment } from "../../api/types";
 import { Button } from "../../components/ui/button";
 import { conversationsKey, useConversation } from "../conversations/queries";
 import { attachmentsKey, checkFile, unfinished, useAssistantInfo, useAttachments, waitingFor } from "./attachmentsData";
 import { SettingsPanel } from "./SettingsPanel";
 import { ChatActionsContext } from "./chatActions";
 import { Thread } from "./Thread";
+import { handOver, takeOver, useHandedOver } from "./pendingMessages";
 import { startUpload, useUploads } from "./uploads";
 import { toNotice, useConversationChat, type Notice, type UiMessage } from "./useConversationChat";
 
-type PendingState = { pendingMessage?: string; draft?: string } | null;
+type DraftState = { draft?: string } | null;
 
 function toThreadMessage(m: UiMessage): ThreadMessageLike {
   const status: ThreadMessageLike["status"] =
@@ -53,7 +55,10 @@ export function ChatPage({ conversationId }: { conversationId?: string }) {
   const [showSettings, setShowSettings] = useState(false);
   const [held, setHeld] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
-  const sentPending = useRef(false);
+  // New-chat screen: the chat an attached file is creating (with its uploads started), so a message sent
+  // meanwhile goes to the SAME chat instead of creating a second one; and whether it did.
+  const attachFlow = useRef<Promise<string | null> | null>(null);
+  const messageQueued = useRef(false);
 
   const waitMax = info?.attachment_wait_max_s ?? 120;
   const files = attachments.data ?? [];
@@ -67,30 +72,26 @@ export function ChatPage({ conversationId }: { conversationId?: string }) {
     return () => clearInterval(t);
   }, [ticking]);
 
-  // Deliver the first message typed on the "new chat" screen once its conversation exists.
-  const state = location.state as PendingState;
-  const pending = state?.pendingMessage;
-  useEffect(() => {
-    if (!conversationId || !pending || sentPending.current || chat.isLoading) return;
-    sentPending.current = true;
-    navigate(location.pathname, { replace: true, state: null });
-    void chat.send(pending);
-  }, [conversationId, pending, chat, navigate, location.pathname]);
+  const state = location.state as DraftState;
+  const handed = useHandedOver(conversationId);
 
   // A held message goes out as soon as nothing blocks it any more (files ready or the wait is over).
   useEffect(() => {
-    if (!held || waiting.length > 0 || chat.isRunning) return;
+    // Also wait until the chat's file list has loaded: before that, "nothing pending" isn't known yet.
+    if (!held || waiting.length > 0 || chat.isRunning || chat.isLoading || attachments.isLoading) return;
     const text = held;
     void Promise.resolve().then(() => {
       setHeld(null);
       return chat.send(text);
     });
-  }, [held, waiting.length, chat]);
+  }, [held, waiting.length, chat, attachments.isLoading]); // chat.isLoading is part of `chat`
 
   const onNew = async (text: string) => {
     if (conversationId) {
-      if (waiting.length > 0) {
-        setHeld(text); // §12.1: "Waiting for invoice.pdf…"
+      // §12.1: "Waiting for invoice.pdf…". Also while the chat is still loading (just opened): sending
+      // then would be dropped, and the text is already gone from the box.
+      if (waiting.length > 0 || chat.isLoading) {
+        setHeld(text);
         return;
       }
       await chat.send(text);
@@ -98,11 +99,16 @@ export function ChatPage({ conversationId }: { conversationId?: string }) {
     }
     setCreating(true);
     setLocalNotice(null);
+    messageQueued.current = true;
     try {
-      const conv = await api.createConversation();
+      // A file attached a moment ago is already creating this chat: use it, don't create another.
+      const fromAttach = attachFlow.current ? await attachFlow.current : null;
+      const id = fromAttach ?? (await api.createConversation()).id;
       void qc.invalidateQueries({ queryKey: conversationsKey });
-      navigate(`/c/${conv.id}`, { state: { pendingMessage: text } });
+      handOver(id, text);
+      navigate(`/c/${id}`);
     } catch (err) {
+      messageQueued.current = false;
       setLocalNotice(toNotice(err));
       setCreating(false);
     }
@@ -111,7 +117,8 @@ export function ChatPage({ conversationId }: { conversationId?: string }) {
   const runtime = useExternalStoreRuntime({
     messages: chat.messages,
     isRunning: chat.isRunning || creating,
-    isDisabled: chat.isLoading,
+    // Not disabled while the chat loads: a message sent then is held and goes out once it has loaded.
+    isDisabled: false,
     isSendDisabled: chat.serverBusy || !!held,
     convertMessage: toThreadMessage,
     onNew: async (message) => {
@@ -123,6 +130,17 @@ export function ChatPage({ conversationId }: { conversationId?: string }) {
     },
     onCancel: async () => chat.cancel(),
   });
+
+  // Deliver the first message typed on the "new chat" screen once its conversation exists. It goes through
+  // the hold, so it also waits for a file attached on that screen (§12.1).
+  useEffect(() => {
+    if (!conversationId || handed === undefined || chat.isLoading) return;
+    const text = takeOver(conversationId);
+    if (text === undefined) return;
+    // The same text may also have arrived as the restored draft (typed, then a file navigated): it was sent.
+    if (runtime.thread.composer.getState().text.trim() === text) runtime.thread.composer.setText("");
+    void Promise.resolve().then(() => setHeld(text));
+  }, [conversationId, handed, chat.isLoading, runtime]);
 
   // Restore a draft typed on the new-chat screen before a file was attached there.
   const draft = state?.draft;
@@ -138,22 +156,39 @@ export function ChatPage({ conversationId }: { conversationId?: string }) {
     const ok = picked.filter((f) => !checkFile(f, info?.attachment_max_bytes));
     if (problems.length) setLocalNotice({ text: problems.join(" ") });
     if (!ok.length) return;
-    let cid = conversationId;
-    if (!cid) {
-      // Attaching on the new-chat screen creates the chat first, titled with the file name
-      // until the first message renames it (§12.1).
-      try {
-        const conv = await api.createConversation({ title: ok[0].name.slice(0, 200) });
-        cid = conv.id;
-        void qc.invalidateQueries({ queryKey: conversationsKey });
-      } catch (err) {
-        setLocalNotice(toNotice(err));
-        return;
-      }
+    const upload = (target: string) => {
+      for (const f of ok)
+        startUpload(target, f, (a) => {
+          // The upload's response is the file's row ("queued"): show it at once, then refresh from the server.
+          qc.setQueryData<Attachment[]>(attachmentsKey(target), (old) => [...(old ?? []).filter((x) => x.id !== a.id), a]);
+          void qc.invalidateQueries({ queryKey: attachmentsKey(target) });
+        });
+    };
+    if (conversationId) {
+      upload(conversationId);
+      return;
     }
-    const target = cid;
-    for (const f of ok) startUpload(target, f, () => void qc.invalidateQueries({ queryKey: attachmentsKey(target) }));
-    if (!conversationId) {
+    // Attaching on the new-chat screen creates the chat first, titled with the file name until the first
+    // message renames it (§12.1). The uploads start before anyone navigates, so the next page sees them.
+    const flow =
+      attachFlow.current ??
+      api
+        .createConversation({ title: ok[0].name.slice(0, 200) })
+        .then((conv) => {
+          void qc.invalidateQueries({ queryKey: conversationsKey });
+          return conv.id;
+        })
+        .catch((err: unknown) => {
+          setLocalNotice(toNotice(err));
+          attachFlow.current = null;
+          return null;
+        });
+    attachFlow.current = flow;
+    const target = await flow;
+    if (!target) return;
+    upload(target);
+    // A message sent meanwhile navigates itself (with the message); otherwise keep any typed draft.
+    if (!messageQueued.current) {
       navigate(`/c/${target}`, { state: { draft: runtime.thread.composer.getState().text } });
     }
   };
@@ -192,7 +227,7 @@ export function ChatPage({ conversationId }: { conversationId?: string }) {
           <div className="flex min-h-0 flex-1">
             <div className="min-w-0 flex-1">
               <Thread
-                loading={chat.isLoading || !!pending}
+                loading={chat.isLoading || handed !== undefined}
                 notice={chat.notice ?? localNotice}
                 onDismissNotice={() => {
                   chat.dismissNotice();
@@ -201,7 +236,7 @@ export function ChatPage({ conversationId }: { conversationId?: string }) {
                 composer={{
                   conversationId,
                   onFiles: (f) => void onFiles(f),
-                  held: held ? { text: held, waitingFor: waiting } : null,
+                  held: held && waiting.length > 0 ? { text: held, waitingFor: waiting } : null,
                   onCancelHeld: () => setHeld(null),
                   now,
                 }}

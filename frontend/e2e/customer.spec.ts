@@ -143,6 +143,46 @@ test("general answers are a labelled callout; markdown can't load images or run 
   await page.screenshot({ path: shots("32-customer-general-and-markdown"), fullPage: true });
 });
 
+test("a question sent while an attached file is still creating the chat goes to that chat and waits for the file", async ({ page }) => {
+  // Regression: the message created a second chat and the page then moved to the file's chat, so the
+  // question was lost (flaky "My files" / "bottom sheet" tests). Delay chat creation to hit it every time.
+  await register(page);
+  await page.route("**/api/conversations", async (route) => {
+    if (route.request().method() === "POST") await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  await attach(page, "invoice-4471.txt", INVOICE);
+  await page.getByLabel("Message").fill("[fake:cite] What is the due date?");
+  await page.getByLabel("Message").press("Enter");
+
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]{36}$/);
+  await expect(lastReply(page)).toContainText("(fake reply)", { timeout: 60_000 });
+  await expect(lastReply(page).getByTestId("sources-list")).toContainText("invoice-4471.txt");
+  await expect(page.getByTestId("attachment-bar")).toContainText("invoice-4471.txt");
+  await page.unroute("**/api/conversations");
+  // Exactly one chat was created.
+  const list = await page.request.get("/api/conversations");
+  expect(await list.json()).toHaveLength(1);
+});
+
+test("a question sent while a just-opened chat is still loading is held, not lost", async ({ page }) => {
+  // Regression: Enter on a chat page that hadn't loaded its messages yet emptied the box and sent nothing.
+  await register(page);
+  await page.route("**/api/conversations/*/messages", async (route) => {
+    if (route.request().method() === "GET") await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  // Typed first, so it arrives on the chat page as the restored draft; Enter while that page still loads.
+  await page.getByLabel("Message").fill("[fake:cite] What is the due date?");
+  await attach(page, "invoice-4471.txt", INVOICE);
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]{36}$/);
+  await expect(page.getByLabel("Message")).toHaveValue("[fake:cite] What is the due date?");
+  await page.getByLabel("Message").press("Enter");
+  await expect(lastReply(page)).toContainText("(fake reply)", { timeout: 60_000 });
+  await expect(lastReply(page).getByTestId("sources-list")).toContainText("invoice-4471.txt");
+  await page.unroute("**/api/conversations/*/messages");
+});
+
 test("My files lists attachments; deleting one keeps past answers and marks the source as deleted", async ({ page }) => {
   await register(page);
   await attach(page, "invoice-4471.txt", INVOICE);
