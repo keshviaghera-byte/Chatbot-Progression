@@ -120,6 +120,10 @@ def validate(cases: list[Case], kb_dir: Path, subset: list[str] | None = None) -
         if c.id in seen:
             problems.append(f"{c.id}: duplicate id")
         seen.add(c.id)
+        for name in ("expected_sources", "evidence", "expected_facts"):
+            if bad := [v for v in getattr(c, name) if not isinstance(v, str)]:
+                # YAML reads a bare yes/no/on/off as a boolean: quote it ("no").
+                problems.append(f"{c.id}: {name} has non-text values {bad!r}; quote them")
         if unknown := c.tags - TAGS:
             problems.append(f"{c.id}: unknown tags {sorted(unknown)}")
         if c.answerable and not (c.expected_sources and c.evidence):

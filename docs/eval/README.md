@@ -12,6 +12,7 @@ Concepts: `learning/v3/v3-advanced-rag-guide.md`. Decisions: `docs/v3-discussion
 | `kartivo/review-checklist.md` | What the owners check by hand |
 | `results/` | One JSON file per saved run: scores, per-case details, configuration, git commit |
 | `v2-seed.yaml` | The small V2 Acme set (kept for the V2 calibration script) |
+| `baseline-v2.md` … `selection.md`, `answers.md` | What each V3 step measured and decided; overall result in `docs/v3-acceptance.md` |
 
 ## Run
 
@@ -24,6 +25,14 @@ Concepts: `learning/v3/v3-advanced-rag-guide.md`. Decisions: `docs/v3-discussion
 It takes about a minute and **calls no LLM** (no Groq quota). It wipes and rebuilds only the
 `assistant_eval` database; dev and test data are never touched. The dataset is validated first, and the
 run stops if an answer key is broken.
+
+**Answer quality** (LLM judge, uses Groq quota, ~3.4k tokens per case). On a machine with little free
+memory, run the 25-case subset in batches of 5 and merge them (`answers.md`):
+
+```bash
+./scripts/dev.sh answers --only id1,id2,id3,id4,id5 --label b1   # repeat for each batch
+./scripts/dev.sh answers --merge FILE1,FILE2,... --label full    # no LLM calls
+```
 
 ## Read the report
 

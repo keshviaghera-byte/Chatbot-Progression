@@ -10,6 +10,7 @@ The host only needs Docker and git. First-time setup is still scripts\setup.ps1.
   .\scripts\dev.ps1 e2e                browser tests in a separate, throw-away stack
   .\scripts\dev.ps1 check              lint, format check, typecheck and frontend build
   .\scripts\dev.ps1 eval [args]        retrieval evaluation on the Kartivo set (no LLM; --help)
+  .\scripts\dev.ps1 answers [args]     answer quality with an LLM judge (uses Groq quota; --help)
   .\scripts\dev.ps1 migrate            apply database migrations
   .\scripts\dev.ps1 revision "msg"     create a new Alembic migration (autogenerate)
   .\scripts\dev.ps1 shell              shell inside the api container
@@ -31,7 +32,7 @@ Set-Location (Split-Path -Parent $PSScriptRoot)
 $devFiles = @("-f", "docker-compose.yml", "-f", "docker-compose.dev.yml")
 $e2e = @("-p", "ai-assistant-e2e", "-f", "docker-compose.e2e.yml")
 
-function Show-Help { Get-Content $PSCommandPath | Select-Object -Skip 1 -First 19 }
+function Show-Help { Get-Content $PSCommandPath | Select-Object -Skip 1 -First 20 }
 
 switch ($Command) {
     "up"      { docker compose up -d --build }
@@ -61,6 +62,12 @@ switch ($Command) {
         $dirty = if (git status --porcelain 2>$null) { "yes" } else { "no" }
         docker compose --profile test run --rm --build -e "GIT_COMMIT=$commit" -e "GIT_DIRTY=$dirty" `
             tests python -m app.evaluation.run @Rest
+        exit $LASTEXITCODE
+    }
+    "answers" {
+        $commit = git rev-parse --short HEAD 2>$null
+        if (-not $commit) { $commit = "unknown" }
+        docker compose --profile test run --rm --build -e "GIT_COMMIT=$commit" tests python -m app.evaluation.answers @Rest
         exit $LASTEXITCODE
     }
     "migrate" { docker compose exec api alembic upgrade head }

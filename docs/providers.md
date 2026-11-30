@@ -26,6 +26,14 @@ The listed context window is 131072 for the qwen and gpt-oss models. **The real 
 
 Headers: `x-ratelimit-limit-{requests,tokens}`, `x-ratelimit-remaining-{requests,tokens}`, `x-ratelimit-reset-{requests,tokens}` (durations like `1m26.4s` or `787ms`), and `retry-after` (seconds) on errors.
 
+**Re-probed 2026-11-29 for V3 evaluation** (`probe_results/groq-20261129-175706.json`, `qwen/qwen3.8-27b`):
+chat, streaming, tools, JSON mode and JSON schema all OK. Limits: `x-ratelimit-limit-requests: 1000` with
+`reset-requests: 1m26.4s` after one request, i.e. 86.4 s per request = 24 h / 1000, so the request limit
+is **1,000 requests per day**; `x-ratelimit-limit-tokens: 8000` per minute. **No daily token limit is
+reported** by the headers, so it is unknown; long evaluation runs must stop cleanly on a 429 instead of
+recording failed answers as scores. One judged evaluation run (25 answers + 25 judge calls) uses ~50
+requests.
+
 ## Protocol details the adapter must handle
 
 - **Endpoint:** `POST https://api.groq.com/openai/v1/chat/completions` with Bearer auth.

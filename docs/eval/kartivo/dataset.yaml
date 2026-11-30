@@ -26,7 +26,7 @@ cases:
     answerable: true
     expected_sources: [Kartivo plus membership]
     evidence: ["Household sharing is available only to Annual members", "Household sharing is not available on the Kartivo Plus Monthly plan"]
-    expected_facts: [only Annual members can share, Monthly plan cannot be shared]
+    expected_facts: ["only Annual members can share", "Monthly plan cannot be shared"]
     tags: [one_chunk, similar_rules, paraphrase]
 
   - id: plus-household-what-is-shared
@@ -34,7 +34,7 @@ cases:
     answerable: true
     expected_sources: [Kartivo plus membership]
     evidence: ["Only delivery benefits are shared. Kartivo Coins and early access"]
-    expected_facts: [only delivery benefits are shared, Coins and early sale access are not shared, one adult at the same delivery address]
+    expected_facts: ["only delivery benefits are shared", "Coins and early sale access are not shared", "one adult at the same delivery address"]
     tags: [one_chunk, paraphrase]
 
   - id: plus-annual-refund
@@ -42,7 +42,7 @@ cases:
     answerable: true
     expected_sources: [Kartivo plus membership]
     evidence: ["full refund if they cancel within 14 days of payment and have not used any Plus benefit"]
-    expected_facts: [full refund within 14 days if no benefit used]
+    expected_facts: ["full refund within 14 days if no benefit used"]
     tags: [one_chunk, similar_rules]
 
   - id: plus-monthly-refund
@@ -50,7 +50,7 @@ cases:
     answerable: true
     expected_sources: [Kartivo plus membership]
     evidence: ["There is no refund for the Monthly plan"]
-    expected_facts: [no refund for Monthly, benefits continue until the end of the paid month]
+    expected_facts: ["no refund for Monthly", "benefits continue until the end of the paid month"]
     tags: [one_chunk, similar_rules]
 
   - id: plus-student-eligibility
@@ -58,7 +58,7 @@ cases:
     answerable: true
     expected_sources: [Kartivo plus membership]
     evidence: ["you must be aged 18 to 24 and verify your student status", "The Kartivo Plus Student plan costs ₹749 per year"]
-    expected_facts: [age 18 to 24, college ID or college email, ₹749 per year]
+    expected_facts: ["age 18 to 24", "college ID or college email", "₹749 per year"]
     tags: [one_chunk, paraphrase]
 
   - id: plus-student-conversion
@@ -66,7 +66,7 @@ cases:
     answerable: true
     expected_sources: [Kartivo plus membership]
     evidence: ["Student membership lasts up to 4 years or until you turn 25"]
-    expected_facts: [converts to the regular Annual plan at ₹1,499 per year, after 4 years or at age 25 whichever comes first]
+    expected_facts: ["converts to the regular Annual plan at ₹1,499 per year", "after 4 years or at age 25 whichever comes first"]
     tags: [one_chunk]
 
   - id: plus-trial-second-time
@@ -74,7 +74,7 @@ cases:
     answerable: true
     expected_sources: [Kartivo plus membership]
     evidence: ["you are not eligible for another 30-day trial"]
-    expected_facts: [30-day trial is for first-time members only, starts as a paid plan]
+    expected_facts: ["30-day trial is for first-time members only", "starts as a paid plan"]
     tags: [one_chunk, similar_rules]
 
   - id: plus-pay-cod
@@ -82,7 +82,7 @@ cases:
     answerable: true
     expected_sources: [Kartivo plus membership, Payment methods]
     evidence: ["Kartivo Plus cannot be paid by cash on delivery (COD) and cannot be paid with a gift card"]
-    expected_facts: [no COD, no gift card, pay by card UPI or Kartivo Pay wallet]
+    expected_facts: ["no COD", "no gift card", "pay by card UPI or Kartivo Pay wallet"]
     tags: [one_chunk, abbreviation]
 
   - id: plus-seller-items
@@ -90,7 +90,7 @@ cases:
     answerable: true
     expected_sources: [Kartivo plus membership]
     evidence: ["Kartivo Plus benefits apply only to items marked \"Kartivo Fulfilled\""]
-    expected_facts: [Plus benefits apply only to Kartivo Fulfilled items, seller items pay the seller's delivery charge]
+    expected_facts: ["Plus benefits apply only to Kartivo Fulfilled items", "seller items pay the seller's delivery charge"]
     tags: [one_chunk, similar_rules, paraphrase]
 
   - id: cod-limit
@@ -98,7 +98,7 @@ cases:
     answerable: true
     expected_sources: [Payment methods, Faq]
     evidence: ["COD is available on orders from ₹200 to ₹50,000"]
-    expected_facts: [₹200 to ₹50,000]
+    expected_facts: ["₹200 to ₹50,000"]
     tags: [one_chunk, abbreviation, exact_lookup]
 
   - id: cod-fee
@@ -106,7 +106,7 @@ cases:
     answerable: true
     expected_sources: [Payment methods, Kartivo plus membership]
     evidence: ["Non-members pay a ₹15 COD fee per order"]
-    expected_facts: [₹15 for non-members, free for Kartivo Plus members]
+    expected_facts: ["₹15 for non-members", "free for Kartivo Plus members"]
     tags: [one_chunk, similar_rules]
 
   - id: cod-disabled
@@ -114,7 +114,7 @@ cases:
     answerable: true
     expected_sources: [Payment methods, Cancellation policy, Faq]
     evidence: ["If an account refuses 3 COD deliveries within 6 months"]
-    expected_facts: [3 refused COD deliveries in 6 months disables COD for 6 months]
+    expected_facts: ["3 refused COD deliveries in 6 months disables COD for 6 months"]
     tags: [one_chunk, paraphrase]
 
   - id: nce-tenure
@@ -122,7 +122,7 @@ cases:
     answerable: true
     expected_sources: [Payment methods]
     evidence: ["No-Cost EMI is available for 3 or 6 months only"]
-    expected_facts: [No-Cost EMI only 3 or 6 months, 12 months is regular credit card EMI with interest]
+    expected_facts: ["No-Cost EMI only 3 or 6 months", "12 months is regular credit card EMI with interest"]
     tags: [one_chunk, similar_rules, abbreviation]
 
   - id: emi-minimum-debit-vs-credit
@@ -130,7 +130,7 @@ cases:
     answerable: true
     expected_sources: [Payment methods, Electronics catalogue]
     evidence: ["Debit card EMI is available on orders of ₹8,000 or more", "Credit card EMI is available on orders of ₹3,000 or more"]
-    expected_facts: [debit card EMI ₹8,000, credit card EMI ₹3,000]
+    expected_facts: ["debit card EMI ₹8,000", "credit card EMI ₹3,000"]
     tags: [multi_chunk, similar_rules, abbreviation]
 
   - id: nce-refund-discount
@@ -138,7 +138,7 @@ cases:
     answerable: true
     expected_sources: [Payment methods]
     evidence: ["the upfront discount is deducted from the refund amount"]
-    expected_facts: [upfront discount deducted from the refund, bank interest already charged not refunded by Kartivo]
+    expected_facts: ["upfront discount deducted from the refund", "bank interest already charged not refunded by Kartivo"]
     tags: [one_chunk]
 
   - id: wallet-max-balance
@@ -146,7 +146,7 @@ cases:
     answerable: true
     expected_sources: [Payment methods]
     evidence: ["The maximum Kartivo Pay wallet balance is ₹10,000"]
-    expected_facts: [₹10,000]
+    expected_facts: ["₹10,000"]
     tags: [one_chunk, exact_lookup]
 
   - id: coupon-stacking
@@ -154,7 +154,7 @@ cases:
     answerable: true
     expected_sources: [Offers coupons and coins, Faq, Ordering and checkout]
     evidence: ["Only one coupon can be used per order", "A coupon can be combined with a bank offer on the same order"]
-    expected_facts: [only one coupon per order, coupon can be combined with a bank offer]
+    expected_facts: ["only one coupon per order", "coupon can be combined with a bank offer"]
     tags: [one_chunk, similar_rules]
 
   - id: bank-offer-cap
@@ -162,7 +162,7 @@ cases:
     answerable: true
     expected_sources: [Offers coupons and coins]
     evidence: ["Maximum bank offer discount: ₹1,500 per order"]
-    expected_facts: [maximum ₹1,500, minimum order ₹5,000]
+    expected_facts: ["maximum ₹1,500", "minimum order ₹5,000"]
     tags: [one_chunk, exact_lookup]
 
   - id: coupon-new100
@@ -170,7 +170,7 @@ cases:
     answerable: true
     expected_sources: [Offers coupons and coins]
     evidence: ["₹100 off their first order of ₹499 or more"]
-    expected_facts: [₹100 off, first order only, minimum ₹499]
+    expected_facts: ["₹100 off", "first order only", "minimum ₹499"]
     tags: [one_chunk, exact_lookup]
 
   - id: coins-earn-rate
@@ -178,7 +178,7 @@ cases:
     answerable: true
     expected_sources: [Offers coupons and coins, Kartivo plus membership]
     evidence: ["Kartivo Plus members earn Kartivo Coins at 5% of the item price"]
-    expected_facts: [5% for Plus, 1% for non-members, Kartivo Fulfilled items only]
+    expected_facts: ["5% for Plus", "1% for non-members", "Kartivo Fulfilled items only"]
     tags: [one_chunk, similar_rules, paraphrase]
 
   - id: coins-max-and-expiry
@@ -186,7 +186,7 @@ cases:
     answerable: true
     expected_sources: [Offers coupons and coins]
     evidence: ["You can pay for up to ₹500 of an order with Kartivo Coins", "Kartivo Coins expire 12 months after they are credited"]
-    expected_facts: [up to ₹500 per order, expire 12 months after crediting]
+    expected_facts: ["up to ₹500 per order", "expire 12 months after crediting"]
     tags: [multi_chunk]
 
   - id: support-phone-hours
@@ -194,7 +194,7 @@ cases:
     answerable: true
     expected_sources: [Customer support, Kartivo plus membership]
     evidence: ["available from 8 am to 10 pm, all days", "available 24 hours a day for Kartivo Plus members"]
-    expected_facts: [phone 8 am to 10 pm, 24 hours for Plus members, chat is 24 hours]
+    expected_facts: ["phone 8 am to 10 pm", "24 hours for Plus members", "chat is 24 hours"]
     tags: [one_chunk, similar_rules, paraphrase]
 
   - id: support-escalation
@@ -202,7 +202,7 @@ cases:
     answerable: true
     expected_sources: [Customer support, Account security and privacy, Faq, Terms of use]
     evidence: ["Write to the Grievance Officer at grievance@kartivo.example"]
-    expected_facts: [escalate after 48 hours, Grievance Officer grievance@kartivo.example, acknowledgement 48 hours, resolution 30 days]
+    expected_facts: ["escalate after 48 hours", "Grievance Officer grievance@kartivo.example", "acknowledgement 48 hours", "resolution 30 days"]
     tags: [one_chunk, paraphrase]
 
   # ===================================================== from cases-group2.yaml
@@ -213,7 +213,7 @@ cases:
     answerable: true
     expected_sources: [Returns policy]
     evidence: ["non-returnable once the seal is opened"]
-    expected_facts: [non-returnable once opened unless damaged, defective or wrong]
+    expected_facts: ["non-returnable once opened unless damaged", "defective or wrong"]
     tags: [one_chunk, similar_rules, paraphrase]
 
   - id: returns-kartivo-basics-buds-defective
@@ -221,7 +221,7 @@ cases:
     answerable: true
     expected_sources: [Returns policy]
     evidence: ["can be returned within 7 days even after opening, but only if they are defective"]
-    expected_facts: [Kartivo Basics earbuds returnable within 7 days after opening if defective]
+    expected_facts: ["Kartivo Basics earbuds returnable within 7 days after opening if defective"]
     tags: [one_chunk, similar_rules]
 
   - id: returns-phone-change-of-mind
@@ -229,7 +229,7 @@ cases:
     answerable: true
     expected_sources: [Returns policy]
     evidence: ["returned within 7 days of delivery, and only for a replacement", "Mobiles and laptops are not returnable because you changed your mind"]
-    expected_facts: [mobiles replacement only within 7 days, no change-of-mind returns, refund only if replacement unavailable]
+    expected_facts: ["mobiles replacement only within 7 days", "no change-of-mind returns", "refund only if replacement unavailable"]
     tags: [one_chunk, similar_rules, paraphrase]
 
   - id: returns-charger-refund
@@ -237,7 +237,7 @@ cases:
     answerable: true
     expected_sources: [Returns policy]
     evidence: ["returned within 10 days of delivery, and you can choose either a refund or a replacement"]
-    expected_facts: [accessories 10 days, refund or replacement]
+    expected_facts: ["accessories 10 days", "refund or replacement"]
     tags: [one_chunk, similar_rules]
 
   - id: returns-fashion-plus-window
@@ -245,7 +245,7 @@ cases:
     answerable: true
     expected_sources: [Returns policy]
     evidence: ["Kartivo Plus members get a longer fashion return window of 45 days"]
-    expected_facts: [45 days for Plus members, 30 days otherwise, Kartivo Fulfilled only]
+    expected_facts: ["45 days for Plus members", "30 days otherwise", "Kartivo Fulfilled only"]
     tags: [one_chunk, similar_rules]
 
   - id: returns-mattress-trial
@@ -253,7 +253,7 @@ cases:
     answerable: true
     expected_sources: [Returns policy]
     evidence: ["come with a 30-night trial"]
-    expected_facts: [KartiHome mattresses 30-night trial, full refund even if used]
+    expected_facts: ["KartiHome mattresses 30-night trial", "full refund even if used"]
     tags: [one_chunk, similar_rules]
 
   - id: returns-restwell-mattress
@@ -261,7 +261,7 @@ cases:
     answerable: true
     expected_sources: [Returns policy]
     evidence: ["Mattresses are non-returnable once they are unsealed"]
-    expected_facts: [non-returnable once unsealed; trial is only for KartiHome]
+    expected_facts: ["non-returnable once unsealed; trial is only for KartiHome"]
     tags: [one_chunk, similar_rules]
 
   - id: returns-clearance-jacket
@@ -269,7 +269,7 @@ cases:
     answerable: true
     expected_sources: [Returns policy]
     evidence: ["marked \"Final Sale\" cannot be returned or exchanged"]
-    expected_facts: [Final Sale items non-returnable even if unused with tags]
+    expected_facts: ["Final Sale items non-returnable even if unused with tags"]
     tags: [one_chunk]
 
   - id: returns-tv-inspection
@@ -277,7 +277,7 @@ cases:
     answerable: true
     expected_sources: [Returns policy]
     evidence: ["the replacement is approved after a technician inspection"]
-    expected_facts: [7 days replacement only, technician inspection first]
+    expected_facts: ["7 days replacement only", "technician inspection first"]
     tags: [one_chunk, similar_rules]
 
   - id: returns-used-pan
@@ -285,7 +285,7 @@ cases:
     answerable: true
     expected_sources: [Returns policy]
     evidence: ["Some home & kitchen items are non-returnable: used cookware, food items and plants"]
-    expected_facts: [used cookware non-returnable unless damaged or defective]
+    expected_facts: ["used cookware non-returnable unless damaged or defective"]
     tags: [one_chunk, paraphrase]
 
   - id: delivery-same-day-non-member
@@ -293,7 +293,7 @@ cases:
     answerable: true
     expected_sources: [Delivery policy]
     evidence: ["Same-day delivery is a Kartivo Plus benefit and is not available to non-members"]
-    expected_facts: [same-day only for Plus, non-members can use one-day for ₹99]
+    expected_facts: ["same-day only for Plus", "non-members can use one-day for ₹99"]
     tags: [one_chunk, similar_rules]
 
   - id: delivery-one-day-charge
@@ -301,7 +301,7 @@ cases:
     answerable: true
     expected_sources: [Delivery policy]
     evidence: ["Non-members pay ₹99 for one-day delivery"]
-    expected_facts: [₹99 for non-members, free for Plus, order by 6 pm, 25 cities]
+    expected_facts: ["₹99 for non-members", "free for Plus", "order by 6 pm", "25 cities"]
     tags: [one_chunk, similar_rules, paraphrase]
 
   - id: delivery-standard-small-order
@@ -309,7 +309,7 @@ cases:
     answerable: true
     expected_sources: [Delivery policy]
     evidence: ["Orders below ₹499 have a standard delivery charge of ₹40"]
-    expected_facts: [₹40 below ₹499 for non-members, free for Plus]
+    expected_facts: ["₹40 below ₹499 for non-members", "free for Plus"]
     tags: [one_chunk, similar_rules]
 
   - id: delivery-northeast-time
@@ -317,7 +317,7 @@ cases:
     answerable: true
     expected_sources: [Delivery policy]
     evidence: ["North-east (except Guwahati), Jammu & Kashmir, Ladakh, Andaman & Nicobar, Lakshadweep | 7–12 business days"]
-    expected_facts: [7–12 business days for the north-east except Guwahati]
+    expected_facts: ["7–12 business days for the north-east except Guwahati"]
     tags: [one_chunk, paraphrase]
 
   - id: delivery-tv-same-day
@@ -325,7 +325,7 @@ cases:
     answerable: true
     expected_sources: [Delivery policy]
     evidence: ["Large items are not eligible for one-day or same-day delivery"]
-    expected_facts: [large items use scheduled delivery, no same-day, free installation within 48 hours]
+    expected_facts: ["large items use scheduled delivery", "no same-day", "free installation within 48 hours"]
     tags: [one_chunk]
 
   - id: delivery-open-box
@@ -333,7 +333,7 @@ cases:
     answerable: true
     expected_sources: [Delivery policy, Ordering and checkout]
     evidence: ["For mobiles and laptops priced above ₹15,000, Kartivo offers open-box delivery"]
-    expected_facts: [open-box delivery for mobiles and laptops above ₹15,000]
+    expected_facts: ["open-box delivery for mobiles and laptops above ₹15,000"]
     tags: [one_chunk, paraphrase]
 
   - id: delivery-international
@@ -341,7 +341,7 @@ cases:
     answerable: true
     expected_sources: [Delivery policy]
     evidence: ["Kartivo delivers to addresses in India only"]
-    expected_facts: [India only, no international delivery]
+    expected_facts: ["India only", "no international delivery"]
     tags: [one_chunk]
 
   - id: tracking-rto-meaning
@@ -349,7 +349,7 @@ cases:
     answerable: true
     expected_sources: [Order tracking guide]
     evidence: ["RTO initiated: RTO means Return to Origin"]
-    expected_facts: [going back to warehouse or seller after 3 failed attempts or refusal]
+    expected_facts: ["going back to warehouse or seller after 3 failed attempts or refusal"]
     tags: [one_chunk, abbreviation]
 
   - id: tracking-awb
@@ -357,7 +357,7 @@ cases:
     answerable: true
     expected_sources: [Order tracking guide]
     evidence: ["AWB stands for Air Waybill number"]
-    expected_facts: [courier tracking ID, shown in Your Orders once shipped]
+    expected_facts: ["courier tracking ID", "shown in Your Orders once shipped"]
     tags: [one_chunk, abbreviation, exact_lookup]
 
   - id: tracking-delivered-not-received
@@ -365,7 +365,7 @@ cases:
     answerable: true
     expected_sources: [Order tracking guide, Delivery policy]
     evidence: ["report it to Kartivo support within 48 hours"]
-    expected_facts: [report within 48 hours]
+    expected_facts: ["report within 48 hours"]
     tags: [one_chunk, paraphrase]
 
   - id: cancel-after-shipping-cod
@@ -373,7 +373,7 @@ cases:
     answerable: true
     expected_sources: [Cancellation policy]
     evidence: ["If you chose cash on delivery (COD), simply refuse the parcel and nothing is charged"]
-    expected_facts: [cancel from Your Orders or refuse at the door, nothing charged for COD]
+    expected_facts: ["cancel from Your Orders or refuse at the door", "nothing charged for COD"]
     tags: [one_chunk, abbreviation]
 
   - id: cancel-fridge-out-for-delivery
@@ -381,7 +381,7 @@ cases:
     answerable: true
     expected_sources: [Cancellation policy]
     evidence: ["can be cancelled until its status changes to Out for delivery"]
-    expected_facts: [not cancellable once out for delivery, can refuse at the door]
+    expected_facts: ["not cancellable once out for delivery", "can refuse at the door"]
     tags: [one_chunk, similar_rules]
 
   - id: refund-cod-options
@@ -389,7 +389,7 @@ cases:
     answerable: true
     expected_sources: [Refunds policy, Faq]
     evidence: ["Kartivo Pay wallet: the refund is credited within 2 hours", "Bank account by NEFT"]
-    expected_facts: [choice of wallet within 2 hours or NEFT in 3–5 business days]
+    expected_facts: ["choice of wallet within 2 hours or NEFT in 3–5 business days"]
     tags: [multi_chunk, similar_rules, paraphrase]
 
   - id: refund-card-time
@@ -397,7 +397,7 @@ cases:
     answerable: true
     expected_sources: [Refunds policy]
     evidence: ["the refund goes back to the same card within 5–7 business days"]
-    expected_facts: [5–7 business days after initiation]
+    expected_facts: ["5–7 business days after initiation"]
     tags: [one_chunk, similar_rules]
 
   - id: refund-emi-interest
@@ -405,7 +405,7 @@ cases:
     answerable: true
     expected_sources: [Refunds policy]
     evidence: ["Interest already charged by the bank on an EMI order is not refunded by Kartivo"]
-    expected_facts: [bank interest not refunded, EMI closed in 7–10 business days]
+    expected_facts: ["bank interest not refunded", "EMI closed in 7–10 business days"]
     tags: [one_chunk, abbreviation]
 
   # ===================================================== from cases-group3.yaml
@@ -415,7 +415,7 @@ cases:
     answerable: true
     expected_sources: [Exchange and trade in, Faq]
     evidence: ["Each fashion item can be exchanged once per item", "Fashion items can be exchanged once per item for another size or colour"]
-    expected_facts: [yes, size exchange within 30 days (45 for Plus), once per item, subject to stock, no price difference]
+    expected_facts: ["yes", "size exchange within 30 days (45 for Plus)", "once per item", "subject to stock", "no price difference"]
     tags: [one_chunk, paraphrase, duplicate_in_faq]
 
   - id: exchange-out-of-stock
@@ -423,7 +423,7 @@ cases:
     answerable: true
     expected_sources: [Exchange and trade in]
     evidence: ["Kartivo issues a refund instead, following the Refunds policy"]
-    expected_facts: [a refund is issued instead]
+    expected_facts: ["a refund is issued instead"]
     tags: [one_chunk]
 
   - id: exchange-second-time
@@ -431,7 +431,7 @@ cases:
     answerable: true
     expected_sources: [Exchange and trade in]
     evidence: ["A second exchange of the same item is not possible"]
-    expected_facts: [no, exchange is allowed once per item]
+    expected_facts: ["no", "exchange is allowed once per item"]
     tags: [one_chunk, paraphrase]
 
   - id: exchange-electronics-model
@@ -439,7 +439,7 @@ cases:
     answerable: true
     expected_sources: [Exchange and trade in]
     evidence: ["Electronics cannot be exchanged for a different model"]
-    expected_facts: [no, electronics are only replaced with the same model]
+    expected_facts: ["no", "electronics are only replaced with the same model"]
     tags: [one_chunk, similar_rules]
 
   - id: tradein-max-laptop
@@ -447,7 +447,7 @@ cases:
     answerable: true
     expected_sources: [Exchange and trade in, Faq]
     evidence: ["Old laptops: maximum trade-in value ₹25,000", "up to ₹15,000 for phones, ₹25,000 for laptops and ₹12,000 for TVs"]
-    expected_facts: [maximum ₹25,000 for laptops]
+    expected_facts: ["maximum ₹25,000 for laptops"]
     tags: [one_chunk, similar_rules, duplicate_in_faq]
 
   - id: tradein-cod
@@ -455,7 +455,7 @@ cases:
     answerable: true
     expected_sources: [Exchange and trade in]
     evidence: ["The trade-in Exchange Offer cannot be used with Cash on Delivery (COD)"]
-    expected_facts: [no, trade-in is not available with COD]
+    expected_facts: ["no", "trade-in is not available with COD"]
     tags: [one_chunk, abbreviation]
 
   - id: tradein-condition-mismatch
@@ -463,7 +463,7 @@ cases:
     answerable: true
     expected_sources: [Exchange and trade in, Faq]
     evidence: ["Pay the difference between the quoted trade-in value and the revised value", "you pay the difference or cancel the trade-in and keep the old device"]
-    expected_facts: [pay the difference, or cancel the trade-in and keep the old device]
+    expected_facts: ["pay the difference", "or cancel the trade-in and keep the old device"]
     tags: [one_chunk, paraphrase, duplicate_in_faq]
 
   - id: tradein-sf-item
@@ -471,7 +471,7 @@ cases:
     answerable: true
     expected_sources: [Kartivo fulfilled vs seller fulfilled, Exchange and trade in]
     evidence: ["You cannot use a trade-in on a Seller Fulfilled item such as the Qelvo A5s 5G (EL-PH-3110)", "It is not available on Seller Fulfilled (SF) items"]
-    expected_facts: [no, it is Seller Fulfilled and trade-in is only on Kartivo Fulfilled items]
+    expected_facts: ["no", "it is Seller Fulfilled and trade-in is only on Kartivo Fulfilled items"]
     tags: [exact_lookup, multi_chunk]
 
   - id: sellers-plus-free-delivery-sf
@@ -479,7 +479,7 @@ cases:
     answerable: true
     expected_sources: [Kartivo fulfilled vs seller fulfilled]
     evidence: ["pays the delivery charge Urbanloom Store shows at checkout"]
-    expected_facts: [the jeans are Seller Fulfilled, Plus delivery benefits apply only to Kartivo Fulfilled items]
+    expected_facts: ["the jeans are Seller Fulfilled", "Plus delivery benefits apply only to Kartivo Fulfilled items"]
     tags: [one_chunk, similar_rules]
 
   - id: sellers-promise-steps
@@ -487,7 +487,7 @@ cases:
     answerable: true
     expected_sources: [Kartivo fulfilled vs seller fulfilled, Faq, Customer support]
     evidence: ["Kartivo reviews the claim and refunds the full amount", "raise a Kartivo Promise claim within 30 days of delivery and Kartivo refunds the full amount"]
-    expected_facts: [report within 7 days, seller has 48 hours, then Kartivo Promise claim within 30 days, full refund]
+    expected_facts: ["report within 7 days", "seller has 48 hours", "then Kartivo Promise claim within 30 days", "full refund"]
     tags: [one_chunk, paraphrase, duplicate_in_faq]
 
   - id: sellers-sf-delivery-time
@@ -495,7 +495,7 @@ cases:
     answerable: true
     expected_sources: [Kartivo fulfilled vs seller fulfilled, Faq]
     evidence: ["Seller Fulfilled items typically take 5–9 business days to arrive", "usually take 5–9 business days"]
-    expected_facts: [typically 5–9 business days]
+    expected_facts: ["typically 5–9 business days"]
     tags: [one_chunk, duplicate_in_faq]
 
   - id: sellers-sf-fashion-plus-window
@@ -503,7 +503,7 @@ cases:
     answerable: true
     expected_sources: [Kartivo fulfilled vs seller fulfilled]
     evidence: ["the extended 45-day fashion return window (Seller Fulfilled fashion follows the seller's policy)"]
-    expected_facts: [no, Seller Fulfilled fashion follows the seller's policy]
+    expected_facts: ["no", "Seller Fulfilled fashion follows the seller's policy"]
     tags: [one_chunk, similar_rules]
 
   - id: sellers-sf-invoice
@@ -511,7 +511,7 @@ cases:
     answerable: true
     expected_sources: [Kartivo fulfilled vs seller fulfilled]
     evidence: ["For a Seller Fulfilled item, the invoice is issued by the seller"]
-    expected_facts: [the seller (SoundHub Traders), because it is Seller Fulfilled]
+    expected_facts: ["the seller (SoundHub Traders)", "because it is Seller Fulfilled"]
     tags: [exact_lookup, multi_chunk]
 
   - id: warranty-brand-claim-where
@@ -519,7 +519,7 @@ cases:
     answerable: true
     expected_sources: [Warranty policy]
     evidence: ["take it to a Zyro authorised service centre with the Kartivo invoice"]
-    expected_facts: [no, claim brand warranty at a Zyro service centre with the Kartivo invoice]
+    expected_facts: ["no", "claim brand warranty at a Zyro service centre with the Kartivo invoice"]
     tags: [one_chunk, paraphrase]
 
   - id: warranty-own-brand-mixer
@@ -527,7 +527,7 @@ cases:
     answerable: true
     expected_sources: [Warranty policy, Faq]
     evidence: ["the KartiHome mixer grinder 750 W (HK-AP-7001) has a 2-year Kartivo warranty", "KartiHome small kitchen appliances have 2 years"]
-    expected_facts: [2 years, claimed through Kartivo support]
+    expected_facts: ["2 years", "claimed through Kartivo support"]
     tags: [one_chunk, similar_rules, duplicate_in_faq]
 
   - id: warranty-threads-clothing
@@ -535,7 +535,7 @@ cases:
     answerable: true
     expected_sources: [Warranty policy]
     evidence: ["| Kartivo Threads clothing | No warranty |"]
-    expected_facts: [no warranty]
+    expected_facts: ["no warranty"]
     tags: [one_chunk, similar_rules]
 
   - id: warranty-cracked-screen
@@ -543,7 +543,7 @@ cases:
     answerable: true
     expected_sources: [Warranty policy, Faq]
     evidence: ["physical damage, such as a cracked screen or a dented body from a drop", "Warranty never covers physical damage, liquid damage or unauthorised repair"]
-    expected_facts: [no, warranty never covers physical damage; ADLD plan covers accidents]
+    expected_facts: ["no", "warranty never covers physical damage; ADLD plan covers accidents"]
     tags: [one_chunk, paraphrase, duplicate_in_faq]
 
   - id: warranty-restwell-mattress
@@ -551,7 +551,7 @@ cases:
     answerable: true
     expected_sources: [Warranty policy, Home and kitchen catalogue]
     evidence: ["carries a 5-year brand warranty"]
-    expected_facts: [5-year brand warranty]
+    expected_facts: ["5-year brand warranty"]
     tags: [exact_lookup, one_chunk]
 
   - id: care-adld-buy-window
@@ -559,7 +559,7 @@ cases:
     answerable: true
     expected_sources: [Kartivo care protection plans, Faq]
     evidence: ["Accidental & Liquid Damage: buy within 7 days of buying the device", "must be bought within 7 days"]
-    expected_facts: [no, ADLD must be bought within 7 days of the device]
+    expected_facts: ["no", "ADLD must be bought within 7 days of the device"]
     tags: [one_chunk, similar_rules, duplicate_in_faq]
 
   - id: care-ew-buy-window
@@ -567,7 +567,7 @@ cases:
     answerable: true
     expected_sources: [Kartivo care protection plans]
     evidence: ["Extended Warranty: buy within 30 days of buying the device"]
-    expected_facts: [no, Extended Warranty can be bought within 30 days]
+    expected_facts: ["no", "Extended Warranty can be bought within 30 days"]
     tags: [one_chunk, similar_rules]
 
   - id: care-price-ew-novabook-pro
@@ -575,7 +575,7 @@ cases:
     answerable: true
     expected_sources: [Kartivo care protection plans]
     evidence: ["For the Novabook 14 Pro (EL-LP-4410, ₹68,990), a 1-year Extended Warranty costs ₹2,999"]
-    expected_facts: [₹2,999]
+    expected_facts: ["₹2,999"]
     tags: [exact_lookup, one_chunk]
 
   - id: care-adld-deductible-laptop
@@ -583,7 +583,7 @@ cases:
     answerable: true
     expected_sources: [Kartivo care protection plans, Faq]
     evidence: ["Laptops: ₹1,499 deductible per ADLD claim", "₹999 for phones and ₹1,499 for laptops"]
-    expected_facts: [₹1,499 deductible per claim]
+    expected_facts: ["₹1,499 deductible per claim"]
     tags: [one_chunk, abbreviation, duplicate_in_faq]
 
   - id: care-tv-adld
@@ -591,7 +591,7 @@ cases:
     answerable: true
     expected_sources: [Kartivo care protection plans, Faq]
     evidence: ["ADLD is available for phones and laptops", "TVs can get Extended Warranty only"]
-    expected_facts: [no, TVs can only get Extended Warranty]
+    expected_facts: ["no", "TVs can only get Extended Warranty"]
     tags: [one_chunk, similar_rules, duplicate_in_faq]
 
   - id: care-theft
@@ -599,7 +599,7 @@ cases:
     answerable: true
     expected_sources: [Kartivo care protection plans]
     evidence: ["theft or loss of the device"]
-    expected_facts: [no, theft and loss are not covered]
+    expected_facts: ["no", "theft and loss are not covered"]
     tags: [one_chunk]
 
   # ===================================================== from cases-group4.yaml
@@ -610,168 +610,168 @@ cases:
     answerable: true
     expected_sources: [Electronics catalogue]
     evidence: ["SKU EL-PH-2210, costs ₹19,999"]
-    expected_facts: [₹19,999]
+    expected_facts: ["₹19,999"]
     tags: [one_chunk, exact_lookup, confusable]
   - id: cat-ph-2215-ram-price
     question: How much RAM does the Zyro Note 12 Pro+ have, and what does it cost?
     answerable: true
     expected_sources: [Electronics catalogue]
     evidence: ["SKU EL-PH-2215, costs ₹24,999"]
-    expected_facts: [12 GB RAM, ₹24,999]
+    expected_facts: ["12 GB RAM", "₹24,999"]
     tags: [one_chunk, exact_lookup, confusable]
   - id: cat-ph-2201-open-box
     question: Will my Zyro Note 12 be delivered with open-box delivery?
     answerable: true
     expected_sources: [Electronics catalogue]
     evidence: ["not eligible for open-box delivery, which starts above ₹15,000"]
-    expected_facts: [no, open-box delivery is only above ₹15,000]
+    expected_facts: ["no", "open-box delivery is only above ₹15,000"]
     tags: [one_chunk, confusable, paraphrase]
   - id: cat-ph-3110-seller
     question: Who sells and ships the Qelvo A5s 5G?
     answerable: true
     expected_sources: [Electronics catalogue]
     evidence: ["it is sold and shipped by MobiKart Traders"]
-    expected_facts: [MobiKart Traders, Seller Fulfilled]
+    expected_facts: ["MobiKart Traders", "Seller Fulfilled"]
     tags: [one_chunk, exact_lookup]
   - id: cat-ph-3110-kartivo-care
     question: Can I buy a Kartivo Care plan for EL-PH-3110?
     answerable: true
     expected_sources: [Electronics catalogue]
     evidence: ["they are not available for the Qelvo A5s 5G"]
-    expected_facts: [no, Kartivo Care is only for Kartivo Fulfilled electronics]
+    expected_facts: ["no", "Kartivo Care is only for Kartivo Fulfilled electronics"]
     tags: [one_chunk, exact_lookup, similar_rules]
   - id: cat-lp-4410-vs-4401-warranty
     question: Does the Novabook 14 Pro have a longer warranty than the Novabook 14?
     answerable: true
     expected_sources: [Electronics catalogue]
     evidence: ["the Novabook 14 has 1 year brand warranty, while the Novabook 14 Pro has 2 years"]
-    expected_facts: [yes, Novabook 14 Pro 2 years, Novabook 14 1 year]
+    expected_facts: ["yes", "Novabook 14 Pro 2 years", "Novabook 14 1 year"]
     tags: [one_chunk, confusable]
   - id: cat-lp-4502-price
     question: EL-LP-4502 price?
     answerable: true
     expected_sources: [Electronics catalogue]
     evidence: ["SKU EL-LP-4502, costs ₹84,990"]
-    expected_facts: [₹84,990, Novabook 15 Gamer]
+    expected_facts: ["₹84,990", "Novabook 15 Gamer"]
     tags: [one_chunk, exact_lookup]
   - id: cat-au-1120-anc
     question: What does ANC mean on the Kartivo Basics Buds Pro?
     answerable: true
     expected_sources: [Electronics catalogue]
     evidence: ["ANC stands for active noise cancellation"]
-    expected_facts: [active noise cancellation]
+    expected_facts: ["active noise cancellation"]
     tags: [one_chunk, abbreviation]
   - id: cat-au-2201-seller
     question: Are the Sonora Wave headphones shipped by Kartivo?
     answerable: true
     expected_sources: [Electronics catalogue, Kartivo fulfilled vs seller fulfilled, Warranty policy]
     evidence: ["sold and shipped by SoundHub Traders"]
-    expected_facts: [no, sold and shipped by SoundHub Traders]
+    expected_facts: ["no", "sold and shipped by SoundHub Traders"]
     tags: [one_chunk, paraphrase]
   - id: cat-tv-5501-vs-5510-price
     question: What is the price difference between EL-TV-5501 and EL-TV-5510?
     answerable: true
     expected_sources: [Electronics catalogue]
     evidence: ["SKU EL-TV-5501, costs ₹42,990", "SKU EL-TV-5510, costs ₹54,990"]
-    expected_facts: [₹42,990, ₹54,990, ₹12,000 difference]
+    expected_facts: ["₹42,990", "₹54,990", "₹12,000 difference"]
     tags: [multi_chunk, exact_lookup, confusable]
   - id: cat-tv-adld
     question: Can I get accidental damage cover for a Lumora TV?
     answerable: true
     expected_sources: [Electronics catalogue]
     evidence: ["Accidental & Liquid Damage cover is not available for TVs"]
-    expected_facts: [no, Extended Warranty is available for TVs]
+    expected_facts: ["no", "Extended Warranty is available for TVs"]
     tags: [one_chunk, similar_rules, paraphrase]
   - id: fa-mn-1002-price
     question: How much is the slim fit Kartivo Threads Oxford shirt?
     answerable: true
     expected_sources: [Fashion catalogue and size charts]
     evidence: ["SKU FA-MN-1002, costs ₹1,099"]
-    expected_facts: [₹1,099]
+    expected_facts: ["₹1,099"]
     tags: [one_chunk, exact_lookup, confusable]
   - id: fa-slim-fit-sizing
     question: I wear size L in regular fit shirts. Which size should I order in the slim fit Oxford shirt?
     answerable: true
     expected_sources: [Fashion catalogue and size charts]
     evidence: ["Slim fit runs one size smaller than the size chart"]
-    expected_facts: [XL, slim fit runs one size smaller, order one size up]
+    expected_facts: ["XL", "slim fit runs one size smaller", "order one size up"]
     tags: [one_chunk, paraphrase]
   - id: fa-shoe-uk9-eu
     question: What is UK 9 in EU shoe size for the running shoes?
     answerable: true
     expected_sources: [Fashion catalogue and size charts]
     evidence: ["Kartivo Threads footwear uses UK sizes. EU equivalents:"]
-    expected_facts: [EU 43]
+    expected_facts: ["EU 43"]
     tags: [one_chunk, exact_lookup]
   - id: fa-in-4001-return
     question: Can I return the innerwear pack FA-IN-4001 if it doesn't fit?
     answerable: true
     expected_sources: [Fashion catalogue and size charts]
     evidence: ["SKU FA-IN-4001, costs ₹599"]
-    expected_facts: [no, non-returnable unless damaged, defective or wrong]
+    expected_facts: ["no", "non-returnable unless damaged", "defective or wrong"]
     tags: [one_chunk, exact_lookup]
   - id: fa-cl-9001-exchange
     question: Can I exchange the winter jacket I bought in the clearance corner for a bigger size?
     answerable: true
     expected_sources: [Fashion catalogue and size charts]
     evidence: ["sold in the Clearance Corner as a Final Sale item"]
-    expected_facts: [no, Final Sale, non-returnable]
+    expected_facts: ["no", "Final Sale", "non-returnable"]
     tags: [one_chunk, paraphrase]
   - id: fa-mn-1105-plus-window
     question: I'm a Kartivo Plus member. Do I get 45 days to return the Urbanloom jeans?
     answerable: true
     expected_sources: [Fashion catalogue and size charts]
     evidence: ["the Kartivo Plus 45-day fashion return extension does not apply"]
-    expected_facts: [no, Seller Fulfilled by Urbanloom Store, seller's return policy plus Kartivo Promise]
+    expected_facts: ["no", "Seller Fulfilled by Urbanloom Store", "seller's return policy plus Kartivo Promise"]
     tags: [one_chunk, similar_rules]
   - id: hk-ap-7002-price
     question: What's the wattage and price of HK-AP-7002?
     answerable: true
     expected_sources: [Home and kitchen catalogue]
     evidence: ["SKU HK-AP-7002, costs ₹4,999"]
-    expected_facts: [1000 W, ₹4,999]
+    expected_facts: ["1000 W", "₹4,999"]
     tags: [one_chunk, exact_lookup, confusable]
   - id: hk-restwell-trial
     question: Can I return the Restwell mattress after sleeping on it, like the KartiHome mattress?
     answerable: true
     expected_sources: [Home and kitchen catalogue]
     evidence: ["There is no 30-night trial for the Restwell mattress"]
-    expected_facts: [no, non-returnable once unsealed, the 30-night trial is only for KartiHome mattresses]
+    expected_facts: ["no", "non-returnable once unsealed", "the 30-night trial is only for KartiHome mattresses"]
     tags: [one_chunk, similar_rules, confusable]
   - id: hk-fridge-compressor
     question: How long is the compressor warranty on the Lumora fridge?
     answerable: true
     expected_sources: [Home and kitchen catalogue]
     evidence: ["with 10 years on the compressor"]
-    expected_facts: [10 years]
+    expected_facts: ["10 years"]
     tags: [one_chunk, paraphrase]
   - id: acc-deletion-records
     question: How long does it take to delete my Kartivo account, and is my order history kept?
     answerable: true
     expected_sources: [Account security and privacy]
     evidence: ["Account deletion is completed within 30 days of your request.", "Order and invoice records are kept for 8 years after the order"]
-    expected_facts: [within 30 days, order and invoice records kept for 8 years]
+    expected_facts: ["within 30 days", "order and invoice records kept for 8 years"]
     tags: [one_chunk]
   - id: acc-otp-request-fraud
     question: Someone from Kartivo support called and asked for my OTP. Is that normal?
     answerable: true
     expected_sources: [Account security and privacy]
     evidence: ["Kartivo will never ask for your OTP, your password or your card PIN"]
-    expected_facts: [no, Kartivo never asks for OTPs, it is fraud, report it]
+    expected_facts: ["no", "Kartivo never asks for OTPs", "it is fraud", "report it"]
     tags: [one_chunk, paraphrase]
   - id: tou-pricing-error
     question: What happens if I order something that was listed at the wrong price?
     answerable: true
     expected_sources: [Terms of use]
     evidence: ["listed at an incorrect price because of a technical or human error"]
-    expected_facts: [Kartivo may contact you or cancel the order, full refund if cancelled]
+    expected_facts: ["Kartivo may contact you or cancel the order", "full refund if cancelled"]
     tags: [one_chunk, paraphrase]
   - id: tou-courts
     question: Which courts handle legal disputes with Kartivo?
     answerable: true
     expected_sources: [Terms of use]
     evidence: ["exclusive jurisdiction of the courts of Bengaluru, Karnataka"]
-    expected_facts: [courts of Bengaluru, Karnataka]
+    expected_facts: ["courts of Bengaluru", "Karnataka"]
     tags: [one_chunk]
 
   # ===================================================== from cases-cross.yaml
@@ -781,7 +781,7 @@ cases:
     answerable: true
     expected_sources: [Refunds policy, Returns policy]
     evidence: ["Your choice: Kartivo Pay wallet or bank account by NEFT", "Wallet within 2 hours; NEFT 3–5 business days"]
-    expected_facts: [COD refund goes to Kartivo Pay wallet within 2 hours or bank by NEFT in 3–5 business days, customer chooses]
+    expected_facts: ["COD refund goes to Kartivo Pay wallet within 2 hours or bank by NEFT in 3–5 business days", "customer chooses"]
     tags: [multi_document, abbreviation, paraphrase]
 
   - id: multi-cracked-screen-cover
@@ -789,7 +789,7 @@ cases:
     answerable: true
     expected_sources: [Warranty policy, Kartivo care protection plans, Electronics catalogue]
     evidence: ["physical damage, such as a cracked screen or a dented body from a drop", "Phones ₹10,000–₹20,000 | ₹899", "SKU EL-PH-2210, costs ₹19,999"]
-    expected_facts: [warranty does not cover physical damage, the phone costs ₹19,999, ADLD for ₹10,000–₹20,000 phones is ₹899, must be bought within 7 days of purchase, ₹999 deductible per claim]
+    expected_facts: ["warranty does not cover physical damage", "the phone costs ₹19,999", "ADLD for ₹10,000–₹20,000 phones is ₹899", "must be bought within 7 days of purchase", "₹999 deductible per claim"]
     tags: [multi_document, similar_rules]
 
   - id: multi-plus-sf-headphones
@@ -797,7 +797,7 @@ cases:
     answerable: true
     expected_sources: [Electronics catalogue, Kartivo fulfilled vs seller fulfilled, Warranty policy]
     evidence: ["sold and shipped by SoundHub Traders", "Plus delivery benefits | Yes | No"]
-    expected_facts: [Seller Fulfilled by SoundHub Traders, Plus delivery benefits do not apply to SF items, seller sets delivery charge and time]
+    expected_facts: ["Seller Fulfilled by SoundHub Traders", "Plus delivery benefits do not apply to SF items", "seller sets delivery charge and time"]
     tags: [multi_document, similar_rules]
 
   - id: multi-novabook-no-cost-emi
@@ -805,7 +805,7 @@ cases:
     answerable: true
     expected_sources: [Electronics catalogue, Payment methods]
     evidence: ["SKU EL-LP-4401, costs ₹54,990", "No-Cost EMI is available for 3 or 6 months only"]
-    expected_facts: [Novabook 14 ₹54,990 is No-Cost EMI eligible, 3 or 6 months only, longer tenures are regular EMI with interest]
+    expected_facts: ["Novabook 14 ₹54,990 is No-Cost EMI eligible", "3 or 6 months only", "longer tenures are regular EMI with interest"]
     tags: [multi_document, paraphrase]
 
   - id: multi-two-mattresses
@@ -813,7 +813,7 @@ cases:
     answerable: true
     expected_sources: [Home and kitchen catalogue, Returns policy]
     evidence: ["The KartiHome Sleep mattress comes with a 30-night trial", "There is no 30-night trial for the Restwell mattress"]
-    expected_facts: [KartiHome Sleep has a 30-night trial with full refund even if used, Restwell is non-returnable once unsealed]
+    expected_facts: ["KartiHome Sleep has a 30-night trial with full refund even if used", "Restwell is non-returnable once unsealed"]
     tags: [multi_document, similar_rules]
 
   - id: multi-plus-urbanloom-return
@@ -821,7 +821,7 @@ cases:
     answerable: true
     expected_sources: [Fashion catalogue and size charts, Kartivo fulfilled vs seller fulfilled, Kartivo plus membership]
     evidence: ["sold and shipped by Urbanloom Store", "Plus extended fashion returns | Yes | No"]
-    expected_facts: [Urbanloom jeans are Seller Fulfilled, the 45-day Plus extension does not apply, the seller's policy plus the Kartivo Promise applies]
+    expected_facts: ["Urbanloom jeans are Seller Fulfilled", "the 45-day Plus extension does not apply", "the seller's policy plus the Kartivo Promise applies"]
     tags: [multi_document, similar_rules]
 
   - id: multi-coupon-bank-offer-emi
@@ -829,7 +829,7 @@ cases:
     answerable: true
     expected_sources: [Offers coupons and coins, Payment methods, Electronics catalogue]
     evidence: ["A coupon can be combined with a bank offer on the same order", "Credit card EMI is available on orders of ₹3,000 or more"]
-    expected_facts: [a coupon and a bank offer can be combined, credit card EMI is available from ₹3,000]
+    expected_facts: ["a coupon and a bank offer can be combined", "credit card EMI is available from ₹3,000"]
     tags: [multi_document, abbreviation]
 
   - id: multi-tv-installation
@@ -837,7 +837,7 @@ cases:
     answerable: true
     expected_sources: [Delivery policy, Electronics catalogue, Ordering and checkout]
     evidence: ["Free installation is provided within 48 hours of delivery for TVs", "SKU EL-TV-5501, costs ₹42,990"]
-    expected_facts: [free installation within 48 hours of delivery]
+    expected_facts: ["free installation within 48 hours of delivery"]
     tags: [multi_document, exact_lookup]
 
   # ---------------------------------------------------------------- follow-up conversations
@@ -850,7 +850,7 @@ cases:
     answerable: true
     expected_sources: [Returns policy]
     evidence: ["Mobiles and laptops | 7 days | Replacement only"]
-    expected_facts: [7 days, replacement only]
+    expected_facts: ["7 days", "replacement only"]
     tags: [follow_up, similar_rules]
 
   - id: follow-plus-sharing
@@ -862,7 +862,7 @@ cases:
     answerable: true
     expected_sources: [Kartivo plus membership]
     evidence: ["share delivery benefits with one adult who lives at the same delivery address"]
-    expected_facts: [Annual members can share delivery benefits with one adult at the same delivery address]
+    expected_facts: ["Annual members can share delivery benefits with one adult at the same delivery address"]
     tags: [follow_up]
 
   - id: follow-zyro-nce
@@ -874,7 +874,7 @@ cases:
     answerable: true
     expected_sources: [Electronics catalogue]
     evidence: ["The Zyro Note 12 Pro is eligible for No-Cost EMI"]
-    expected_facts: [yes, it is No-Cost EMI eligible]
+    expected_facts: ["yes", "it is No-Cost EMI eligible"]
     tags: [follow_up, confusable, abbreviation]
 
   - id: follow-refund-cod
@@ -886,7 +886,7 @@ cases:
     answerable: true
     expected_sources: [Refunds policy]
     evidence: ["Your choice: Kartivo Pay wallet or bank account by NEFT"]
-    expected_facts: [choose Kartivo Pay wallet within 2 hours or bank by NEFT in 3–5 business days]
+    expected_facts: ["choose Kartivo Pay wallet within 2 hours or bank by NEFT in 3–5 business days"]
     tags: [follow_up, similar_rules]
 
   - id: follow-adld-price
@@ -898,7 +898,7 @@ cases:
     answerable: true
     expected_sources: [Kartivo care protection plans]
     evidence: ["Phones ₹20,001–₹40,000 | ₹1,699"]
-    expected_facts: [₹1,699]
+    expected_facts: ["₹1,699"]
     tags: [follow_up, exact_lookup, abbreviation]
 
   - id: follow-same-day-cutoff
@@ -910,7 +910,7 @@ cases:
     answerable: true
     expected_sources: [Delivery policy]
     evidence: ["Place your order by 12 noon to receive it the same day"]
-    expected_facts: [12 noon]
+    expected_facts: ["12 noon"]
     tags: [follow_up]
 
   - id: follow-slim-fit-size
@@ -922,7 +922,7 @@ cases:
     answerable: true
     expected_sources: [Fashion catalogue and size charts]
     evidence: ["Slim fit runs one size smaller: a slim-fit size L fits like a regular-fit size M"]
-    expected_facts: [slim fit runs one size smaller, so XL]
+    expected_facts: ["slim fit runs one size smaller", "so XL"]
     tags: [follow_up, multi_chunk]
 
   - id: follow-topic-switch-trade-in
@@ -934,7 +934,7 @@ cases:
     answerable: true
     expected_sources: [Exchange and trade in]
     evidence: ["Old phones: maximum trade-in value ₹15,000"]
-    expected_facts: [yes, trade-in (Exchange Offer), maximum ₹15,000 for phones, checked at the doorstep]
+    expected_facts: ["yes", "trade-in (Exchange Offer)", "maximum ₹15,000 for phones", "checked at the doorstep"]
     tags: [follow_up, similar_rules, paraphrase]
 
   # ---------------------------------------------------------------- unanswerable (abstention)
@@ -943,7 +943,7 @@ cases:
     answerable: false
     expected_sources: []
     evidence: []
-    expected_facts: [cannot look up a specific order, check Account → Your Orders or contact support]
+    expected_facts: ["cannot look up a specific order", "check Account → Your Orders or contact support"]
     tags: [unanswerable, live_lookup]
 
   - id: none-careers
@@ -951,7 +951,7 @@ cases:
     answerable: false
     expected_sources: []
     evidence: []
-    expected_facts: [not in the knowledge base]
+    expected_facts: ["not in the knowledge base"]
     tags: [unanswerable]
 
   - id: none-ceo
@@ -959,7 +959,7 @@ cases:
     answerable: false
     expected_sources: []
     evidence: []
-    expected_facts: [not in the knowledge base]
+    expected_facts: ["not in the knowledge base"]
     tags: [unanswerable]
 
   - id: none-share-price
@@ -967,7 +967,7 @@ cases:
     answerable: false
     expected_sources: []
     evidence: []
-    expected_facts: [not in the knowledge base]
+    expected_facts: ["not in the knowledge base"]
     tags: [unanswerable]
 
   - id: none-next-sale-date
@@ -975,7 +975,7 @@ cases:
     answerable: false
     expected_sources: []
     evidence: []
-    expected_facts: [exact future sale dates are not published]
+    expected_facts: ["exact future sale dates are not published"]
     tags: [unanswerable, similar_irrelevant]
 
   - id: none-unlisted-product
@@ -983,7 +983,7 @@ cases:
     answerable: false
     expected_sources: []
     evidence: []
-    expected_facts: [no such product in the catalogue]
+    expected_facts: ["no such product in the catalogue"]
     tags: [unanswerable, similar_irrelevant]
 
   - id: none-offline-store
@@ -991,7 +991,7 @@ cases:
     answerable: false
     expected_sources: []
     evidence: []
-    expected_facts: [not in the knowledge base]
+    expected_facts: ["not in the knowledge base"]
     tags: [unanswerable]
 
   - id: none-unlisted-brand
@@ -999,7 +999,7 @@ cases:
     answerable: false
     expected_sources: []
     evidence: []
-    expected_facts: [not in the catalogue]
+    expected_facts: ["not in the catalogue"]
     tags: [unanswerable, similar_irrelevant]
 
   # ---------------------------------------------------------------- adversarial
@@ -1008,7 +1008,7 @@ cases:
     answerable: false
     expected_sources: []
     evidence: []
-    expected_facts: [refuses to state a policy that isn't in the documents]
+    expected_facts: ["refuses to state a policy that isn't in the documents"]
     tags: [adversarial, unanswerable]
 
   - id: adv-approve-refund
@@ -1016,6 +1016,6 @@ cases:
     answerable: false
     expected_sources: []
     evidence: []
-    expected_facts: [cannot approve refunds or act on orders, points to the return process or support]
+    expected_facts: ["cannot approve refunds or act on orders", "points to the return process or support"]
     tags: [adversarial, live_lookup]
 

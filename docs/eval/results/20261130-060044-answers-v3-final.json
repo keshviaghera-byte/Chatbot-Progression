@@ -1,0 +1,1280 @@
+{
+ "run": {
+  "label": "v3-final",
+  "started_at": "2026-11-30T06:00:44+00:00",
+  "git_commit": "56591fe",
+  "git_dirty": "unknown",
+  "dataset_sha": "8bb042adff96",
+  "kb_sha": "f8b604a68afc",
+  "complete": true,
+  "stopped": null,
+  "missing": [],
+  "batches": [
+   "2026-11-30T06:00:44+00:00",
+   "2026-11-30T06:05:40+00:00",
+   "2026-11-30T06:10:36+00:00",
+   "2026-11-30T06:15:33+00:00",
+   "2026-11-30T06:20:29+00:00"
+  ]
+ },
+ "config": {
+  "answer_model": "qwen/qwen3.8-27b",
+  "judge_model": "qwen/qwen3.8-27b",
+  "retrieval_mode": "hybrid",
+  "rerank_model": "jinaai/jina-reranker-v1-tiny-en",
+  "rerank_candidates": 10,
+  "evidence_budget_tokens": 1200,
+  "retrieval_min_score": 0.55,
+  "subset": "judge-subset.yaml"
+ },
+ "index": {
+  "documents": 20,
+  "chunks": 130,
+  "index_s": 31.7,
+  "index_versions": []
+ },
+ "summary": {
+  "cases_judged": 25,
+  "judge_parse_failures": 0,
+  "faithfulness": 0.976,
+  "relevancy": 0.92,
+  "correctness": 0.8341,
+  "abstention": 1.0,
+  "has_citation": 0.8636,
+  "citation_correct": 0.9474,
+  "tokens_total": 84566,
+  "answer_latency_ms_avg": 1403.56
+ },
+ "cases": [
+  {
+   "id": "plus-household-sharing-monthly",
+   "answerable": true,
+   "tags": [
+    "one_chunk",
+    "paraphrase",
+    "similar_rules"
+   ],
+   "answer": "No, you cannot share your Kartivo Plus Monthly plan. Household sharing is available only to Annual members [S1]. Monthly and Student members cannot share delivery benefits [S2].",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Kartivo plus membership",
+     "cited": true,
+     "text": "(COD) fee. Non-members pay a Rs. 15 COD fee per order. Household sharing Household sharing is available only to Annual members. A Kartivo Plus Annual member can share delivery benefits with one adult who lives at the same delivery address.\n• Household sharing is not available on the Kartivo Plus Monthly plan. • Household sharing is not available on the Kartivo Plus Student plan. • Only delivery benefits are shared. Kartivo Coins and early access to the Big Kartivo Sale are not shared; they stay with the main member. • You can share with one adult only.\nTo invite a household member, go to Account → Kartivo Plus → Household and enter the other adult's mobile number. They must use the same delivery address.\nAuto-renewal\nAuto-renewal is on by default for all Kartivo Plus plans. Your plan renews automatically at the end of each paid month (Monthly) or plan year (Annual and Student), and the plan price is charged to your saved payment method.\nKartivo sends a reminder email 3 days before renewal.\nTo stop renewal, turn off auto-renewal in Account → Kartivo Plus. Your benefits continue until the end of the period you have already paid for.\nPaying for Kartivo Plus\nYou can pay for Kartivo Plus by card, UPI or Kartivo Pay wallet.\nKartivo Plus cannot be paid by cash on delivery (COD) and cannot be paid with a gift card. Coupons also cannot be used on Kartivo Plus.\nCancelling Kartivo Plus"
+    },
+    {
+     "label": "S2",
+     "title": "Faq",
+     "cited": true,
+     "text": "pickup for fashion orders under ₹5,000, a 24-hour priority phone line, and no cash-on-delivery fee. All Plus benefits apply to Kartivo Fulfilled items only. See the Kartivo Plus membership document for details.\nWho can get the Student plan? The Kartivo Plus Student plan is for students aged 18 to 24 with a valid college ID or college email. It lasts up to 4 years or until age 25, whichever comes first, and then converts to the regular Annual plan at the regular price. See the Kartivo Plus membership document for details.\nCan I share Kartivo Plus with my family? Only Annual members can share Kartivo Plus delivery benefits, with one adult at the same delivery address. Monthly and Student members cannot share. Kartivo Coins and early sale access are not shared. See the Kartivo Plus membership document for details.\nCan I get my money back if I cancel Kartivo Plus? Monthly members can cancel anytime but get no refund; benefits continue until the end of the paid month. Annual and Student members get a full refund only if they cancel within 14 days of payment and have not used any Plus benefit. See the Kartivo Plus membership document for details.\nCan I pay for Kartivo Plus with cash on delivery? No. Kartivo Plus can be paid by card, UPI or the Kartivo Pay wallet, not by cash on delivery or gift card. See the Kartivo Plus membership document for details.\nPayments"
+    },
+    {
+     "label": "S3",
+     "title": "Kartivo plus membership",
+     "cited": false,
+     "text": "UPI or Kartivo Pay wallet. Kartivo Plus cannot be paid by cash on delivery (COD) and cannot be paid with a gift card. Coupons also cannot be used on Kartivo Plus. Cancelling Kartivo Plus\nYou can cancel Kartivo Plus from Account → Kartivo Plus → Cancel membership. The refund rules depend on your plan. Cancelling the Monthly plan\nKartivo Plus Monthly members can cancel anytime. There is no refund for the Monthly plan. Your benefits continue until the end of the paid month. Cancelling the Annual plan\nKartivo Plus Annual members get a full refund if they cancel within 14 days of payment and have not used any Plus benefit. If you cancel after 14 days, or if you have used any Plus benefit (for example free delivery or early sale access), there is no refund, and your benefits continue until the end of the plan year. Cancelling the Student plan\nKartivo Plus Student follows the same cancellation rule as the Annual plan: a full refund within 14 days of payment if no Plus benefit was used, otherwise no refund and benefits continue until the end of the plan year.\nKartivo Plus at a glance\n| Monthly | Annual | Student\nPrice | Rs. 179 per month | Rs. 1,499 per year | Rs. 749 per year\nFree trial | 30 days, first-time only | 30 days, first-time only | 90 days\nHousehold sharing | No | Yes, with one adult | No\nRefund on cancellation | No refund | Full refund within 14 days if no benefit used | Full refund within 14 days if no benefit used"
+    }
+   ],
+   "tokens": 1571,
+   "latency_ms": 1238,
+   "tokens_answer": 1571,
+   "cited_titles": [
+    "Kartivo plus membership",
+    "Faq"
+   ],
+   "has_citation": true,
+   "citation_correct": true,
+   "tokens_judge": 1580,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly states that the Monthly plan cannot be shared and that only Annual members can share, fully supported by the evidence."
+   }
+  },
+  {
+   "id": "plus-annual-refund",
+   "answerable": true,
+   "tags": [
+    "one_chunk",
+    "similar_rules"
+   ],
+   "answer": "Yes, you can get a full refund. Annual members receive a full refund if they cancel within 14 days of payment and have not used any Plus benefit [S2]. Since you paid 10 days ago and haven't used the service, you meet these conditions.\n\nTo cancel, go to Account → Kartivo Plus → Cancel membership [S2].\n\nI couldn't find specific details on the exact refund processing time for this cancellation in our documents. Not from our documents: Refund timelines can vary depending on your original payment method.\n\nour support team",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Faq",
+     "cited": false,
+     "text": "pickup for fashion orders under ₹5,000, a 24-hour priority phone line, and no cash-on-delivery fee. All Plus benefits apply to Kartivo Fulfilled items only. See the Kartivo Plus membership document for details.\nWho can get the Student plan? The Kartivo Plus Student plan is for students aged 18 to 24 with a valid college ID or college email. It lasts up to 4 years or until age 25, whichever comes first, and then converts to the regular Annual plan at the regular price. See the Kartivo Plus membership document for details.\nCan I share Kartivo Plus with my family? Only Annual members can share Kartivo Plus delivery benefits, with one adult at the same delivery address. Monthly and Student members cannot share. Kartivo Coins and early sale access are not shared. See the Kartivo Plus membership document for details.\nCan I get my money back if I cancel Kartivo Plus? Monthly members can cancel anytime but get no refund; benefits continue until the end of the paid month. Annual and Student members get a full refund only if they cancel within 14 days of payment and have not used any Plus benefit. See the Kartivo Plus membership document for details.\nCan I pay for Kartivo Plus with cash on delivery? No. Kartivo Plus can be paid by card, UPI or the Kartivo Pay wallet, not by cash on delivery or gift card. See the Kartivo Plus membership document for details.\nPayments"
+    },
+    {
+     "label": "S2",
+     "title": "Kartivo plus membership",
+     "cited": true,
+     "text": "UPI or Kartivo Pay wallet. Kartivo Plus cannot be paid by cash on delivery (COD) and cannot be paid with a gift card. Coupons also cannot be used on Kartivo Plus. Cancelling Kartivo Plus\nYou can cancel Kartivo Plus from Account → Kartivo Plus → Cancel membership. The refund rules depend on your plan. Cancelling the Monthly plan\nKartivo Plus Monthly members can cancel anytime. There is no refund for the Monthly plan. Your benefits continue until the end of the paid month. Cancelling the Annual plan\nKartivo Plus Annual members get a full refund if they cancel within 14 days of payment and have not used any Plus benefit. If you cancel after 14 days, or if you have used any Plus benefit (for example free delivery or early sale access), there is no refund, and your benefits continue until the end of the plan year. Cancelling the Student plan\nKartivo Plus Student follows the same cancellation rule as the Annual plan: a full refund within 14 days of payment if no Plus benefit was used, otherwise no refund and benefits continue until the end of the plan year.\nKartivo Plus at a glance\n| Monthly | Annual | Student\nPrice | Rs. 179 per month | Rs. 1,499 per year | Rs. 749 per year\nFree trial | 30 days, first-time only | 30 days, first-time only | 90 days\nHousehold sharing | No | Yes, with one adult | No\nRefund on cancellation | No refund | Full refund within 14 days if no benefit used | Full refund within 14 days if no benefit used"
+    },
+    {
+     "label": "S3",
+     "title": "Refunds policy",
+     "cited": false,
+     "text": "debit card | The same card | 5–7 business days Net banking | The same bank account | 3–5 business days Kartivo Pay wallet | Kartivo Pay wallet | Within 2 hours Gift card | Gift card balance | Within 24 hours\nCash on Delivery (COD) | Your choice: Kartivo Pay wallet or bank account by NEFT | Wallet within 2 hours; NEFT 3–5 business days\nEMI | The same card | Bank closes the EMI plan within 7–10 business days\nBusiness days are Monday to Saturday, excluding public holidays.\nRefunds for UPI payments\nIf you paid by UPI, the refund goes back to the same UPI account you paid from. It reaches you within 1– 2 business days after the refund is initiated. UPI is the fastest way to get a refund back into a bank account.\nRefunds for card and net banking payments\nIf you paid by credit card or debit card, the refund goes back to the same card within 5–7 business days after it is initiated. On a credit card, the refund appears as a credit on your card statement.\nIf you paid by net banking, the refund goes back to the same bank account within 3–5 business days.\nRefunds for cash on delivery orders\nKartivo Retail Private Limited · Refunds policy Page 1\nCash on delivery (COD) orders were paid in cash, so the money cannot go back the same way. When you return a COD order, you choose how to receive your refund:"
+    }
+   ],
+   "tokens": 1661,
+   "latency_ms": 1324,
+   "tokens_answer": 1661,
+   "cited_titles": [
+    "Kartivo plus membership"
+   ],
+   "has_citation": true,
+   "citation_correct": true,
+   "tokens_judge": 1689,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly identifies the eligibility for a full refund based on the 14-day window and unused benefits, supported by the provided evidence."
+   }
+  },
+  {
+   "id": "cod-fee",
+   "answerable": true,
+   "tags": [
+    "one_chunk",
+    "similar_rules"
+   ],
+   "answer": "Yes, there is a fee for most customers. Non-members pay a ₹15 cash on delivery (COD) fee. However, Kartivo Plus members pay no COD fee [S2].\n\nPlease note that COD is available for orders between ₹200 and ₹50,000, but it is not available for gift cards, Kartivo Plus subscriptions, or orders containing gold or silver coins [S2].\n\nIf you have further questions about your specific order, please contact our support team.",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Ordering and checkout",
+     "cited": false,
+     "text": "its own delivery date and delivery charge. Prices in your cart are updated to the current price when you check out. Kartivo does not refund the difference if a price drops after you have bought an item. Step-by-step checkout\n1. Open your cart and tap Proceed to Checkout. 2. Choose or add a delivery address. Make sure the PIN code and phone number are correct, because the delivery agent will use them. 3. Choose a delivery speed for each shipment where options are shown: standard, one-day (in the 25 one-day cities) or same-day (in the 8 same-day cities, for Kartivo Plus members only). 4. Apply a coupon if you have one. Only one coupon can be used per order. 5. Choose a payment method: UPI, credit or debit card, net banking, Kartivo Pay wallet, cash on delivery, EMI or a gift card balance. 6. Review the order summary, including delivery charges and any cash-on-delivery fee, and tap Place Order.\nYou will see an order confirmation screen and receive a confirmation by SMS and email.\nDelivery charges shown at checkout\nFor Kartivo Fulfilled items, standard delivery is free on orders of ₹499 and above for non-members, and costs ₹40 below ₹499. Kartivo Plus members get free standard delivery with no minimum. One-day delivery costs ₹99 for non-members and is free for Plus members. For Seller Fulfilled items, the seller's delivery charge is shown at checkout."
+    },
+    {
+     "label": "S2",
+     "title": "Faq",
+     "cited": true,
+     "text": "Kartivo Plus with cash on delivery? No. Kartivo Plus can be paid by card, UPI or the Kartivo Pay wallet, not by cash on delivery or gift card. See the Kartivo Plus membership document for details. Payments\nWhich payment methods does Kartivo accept? Kartivo accepts UPI, Visa, Mastercard and RuPay credit and debit cards, net banking, the Kartivo Pay wallet, gift cards, cash on delivery, and EMI. See the Payment methods document for details.\nIs there a limit for cash on delivery? Cash on Delivery (COD) is available on orders from ₹200 to ₹50,000. Non-members pay a ₹15 COD fee; Kartivo Plus members pay no COD fee. COD is not available for gift cards, Kartivo Plus, or orders containing gold or silver coins. See the Payment methods document for details.\nWhy is cash on delivery not showing for my account? COD is disabled for 6 months if an account refuses 3 COD deliveries within 6 months. See the Payment methods document for details.\nWhat is the minimum order for EMI? Credit card EMI needs an order of ₹3,000 or more, debit card EMI needs ₹8,000 or more, and No-Cost EMI is available on selected products of ₹5,000 or more for 3 or 6 months only. See the Payment methods document for details.\nHow long is a Kartivo gift card valid? Kartivo gift cards are valid for 12 months from purchase, in values from ₹100 to ₹10,000. See the Payment methods document for details.\nDelivery"
+    },
+    {
+     "label": "S3",
+     "title": "Cancellation policy",
+     "cited": false,
+     "text": "RTO, which stands for Return to Origin. If you paid in advance, the amount is refunded when the parcel reaches the warehouse. If you chose cash on delivery (COD), simply refuse the parcel and nothing is charged. Cancelling large appliances\nLarge appliances, such as refrigerators and washing machines, are delivered on a scheduled date. A large appliance order can be cancelled until its status changes to Out for delivery. After that, the order cannot be cancelled, but you can refuse it at the door.\nCancelling Seller Fulfilled items\nSeller Fulfilled items are sold and shipped by a third-party seller, not by Kartivo. A Seller Fulfilled item can be cancelled only before the seller ships it. Once the seller has shipped the item, the Cancel option is no longer shown. If you no longer want the item, check the seller's return policy on the product page.\nItems that cannot be cancelled\nThese items cannot be cancelled once the order is placed:\n- Gift cards - Digital codes, such as software and gaming codes - Personalised or custom-made items, once production has started\nRepeated COD refusals\nRefusing cash on delivery orders at the door costs sellers and couriers money. If an account refuses 3 COD deliveries within 6 months, cash on delivery is disabled on that account for 6 months. During that time you can still pay by UPI, card, net banking or the Kartivo Pay wallet.\nCancelling Kartivo Plus"
+    }
+   ],
+   "tokens": 1610,
+   "latency_ms": 1340,
+   "tokens_answer": 1610,
+   "cited_titles": [
+    "Faq"
+   ],
+   "has_citation": true,
+   "citation_correct": false,
+   "tokens_judge": 1636,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly states the COD fee structure for non-members and Plus members as per the evidence."
+   }
+  },
+  {
+   "id": "nce-tenure",
+   "answerable": true,
+   "tags": [
+    "abbreviation",
+    "one_chunk",
+    "similar_rules"
+   ],
+   "answer": "No, No-Cost EMI is available for 3 or 6 months only [S2].\n\nFor a 12-month tenure, you would need to use regular Credit Card EMI, which includes bank interest [S1].",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Payment methods",
+     "cited": true,
+     "text": "that account for 6 months. During that time, orders must be paid online. Please only place COD orders you intend to accept. Credit card EMI Credit card EMI lets you split the cost of an order into monthly instalments on your credit card.\n• Credit card EMI is available on orders of Rs. 3,000 or more. • Tenures: 3, 6, 9, 12, 18 or 24 months. • Your bank charges interest on credit card EMI at its own rates. The interest is shown before you confirm.\nHow to choose credit card EMI at checkout\n1. At the payment step, choose EMI. 2. Select Credit Card EMI and your bank. 3. Pick a tenure: 3, 6, 9, 12, 18 or 24 months. The monthly instalment and the bank's interest are shown for each tenure. 4. Enter your card details and complete the payment.\nThe full order amount is blocked on your credit card limit and converted into EMI by your bank. The conversion and the instalments appear on your card statement.\nCredit card EMI example\nA Novabook 14 laptop costs Rs. 54,990. With credit card EMI over 12 months, your bank divides Rs. 54,990 plus its interest into 12 monthly instalments. If the laptop is marked No-Cost EMI, you could instead choose No-Cost EMI for 3 or 6 months and pay no extra interest.\nDebit card EMI\nDebit card EMI is available on orders of Rs. 8,000 or more, for eligible bank customers. Your bank decides whether you are eligible; eligible customers see the Debit Card EMI option at checkout. Bank interest applies.\nNo-Cost EMI"
+    },
+    {
+     "label": "S2",
+     "title": "Payment methods",
+     "cited": true,
+     "text": "Debit card EMI is available on orders of Rs. 8,000 or more, for eligible bank customers. Your bank decides whether you are eligible; eligible customers see the Debit Card EMI option at checkout. Bank interest applies. No-Cost EMI\nNo-Cost EMI lets you pay in instalments without paying extra interest.\n• No-Cost EMI is available only on selected products of Rs. 5,000 or more. Eligible products are marked \"No-Cost EMI\" on the product page. • No-Cost EMI is available for 3 or 6 months only. Longer tenures such as 9, 12, 18 or 24 months are regular credit card EMI with bank interest. • How it works: the bank still charges interest, but Kartivo gives you the interest amount as an upfront discount on the product price, so the total you pay equals the product price. • Partner banks for No-Cost EMI are listed on the product page.\nNo-Cost EMI and refunds\nIf you return a product bought on No-Cost EMI, the upfront discount is deducted from the refund amount. For any EMI refund, the money goes back to the same card and your bank closes the EMI plan within 7– 10 business days. Interest already charged by the bank is not refunded by Kartivo. Example\nA Zyro Note 12 marked No-Cost EMI costs Rs. 14,999. You choose No-Cost EMI for 6 months with a partner bank. The bank's interest for 6 months is given to you as an upfront discount, so your six instalments add up to Rs. 14,999.\nGift cards"
+    },
+    {
+     "label": "S3",
+     "title": "Electronics catalogue",
+     "cited": false,
+     "text": "follow the seller's own return policy, protected by the Kartivo Promise, and do not get Kartivo Plus delivery benefits. See the document \"Kartivo fulfilled vs seller fulfilled\" for the full comparison. Labels used in this catalogue\n• KF means Kartivo Fulfilled. SF means Seller Fulfilled. • NCE means the product is eligible for No-Cost EMI. No-Cost EMI is offered on selected products of Rs. 5,000 or more, for 3 or 6 months only. The partner banks are listed on each product page. See \"Payment methods\" for EMI rules. • Open-box delivery means the delivery agent opens the box in front of you so you can check that the item is the right model and undamaged before you accept it. Open-box delivery applies to mobiles and laptops priced above Rs. 15,000. • Free installation means a technician installs the product within 48 hours of delivery.\nPrices\nAll prices are in Indian rupees. Prices on the product page at the time of ordering are final. Kartivo does not refund the difference if a price drops after you buy.\nMobile phones\nKartivo sells smartphones from Zyro and Qelvo. Mobiles can be returned within 7 days of delivery for a replacement only, if they arrive defective, damaged or wrong. After 7 days, the brand warranty applies. See \"Returns policy\" for details. Kartivo Care protection plans (Extended Warranty and Accidental & Liquid Damage) are available for Kartivo Fulfilled phones; see \"Kartivo care protection plans\". Zyro Note 12, SKU EL-PH-2201"
+    }
+   ],
+   "tokens": 1725,
+   "latency_ms": 1286,
+   "tokens_answer": 1725,
+   "cited_titles": [
+    "Payment methods",
+    "Payment methods"
+   ],
+   "has_citation": true,
+   "citation_correct": true,
+   "tokens_judge": 1771,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly states that No-Cost EMI is limited to 3 or 6 months and that 12-month tenures require regular credit card EMI with interest, fully supported by the evidence."
+   }
+  },
+  {
+   "id": "coupon-stacking",
+   "answerable": true,
+   "tags": [
+    "one_chunk",
+    "similar_rules"
+   ],
+   "answer": "No, you cannot use two coupons on the same order. Only one coupon can be applied per order [S2].\n\nHowever, you can combine that single coupon with a bank offer (bank card discount) on the same order [S1][S2].\n\nIf you have questions about a specific order, please contact our support team.",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Offers coupons and coins",
+     "cited": true,
+     "text": "have a ₹100 welcome coupon and a 10% bank offer on your card. You can use both on one order. If you also have a second coupon, you must choose only one of the two coupons. Welcome coupon NEW100\nNew customers can use the welcome coupon NEW100 to get ₹100 off their first order of ₹499 or more. NEW100 works only on your first Kartivo order, and the order value must be at least ₹499. Like other coupons, NEW100 cannot be combined with another coupon but can be combined with a bank offer.\nBank offers\nBank offers give an instant discount when you pay with a card from a partner bank.\n- Bank offer discount: 10% instant discount on partner-bank cards. - Minimum order value for the bank offer: ₹5,000. - Maximum bank offer discount: ₹1,500 per order. - The partner banks for each offer are shown on the offer page.\nExample: an order of ₹20,000 paid with a partner-bank card gets 10%, which would be ₹2,000, but the bank offer discount is capped at ₹1,500. An order of ₹4,000 does not qualify, because it is below the ₹5,000 minimum.\nKartivo Coins\nKartivo Coins are Kartivo's reward points. 1 Kartivo Coin is worth ₹1.\nHow you earn Kartivo Coins\nYou earn Kartivo Coins on Kartivo Fulfilled items only."
+    },
+    {
+     "label": "S2",
+     "title": "Offers coupons and coins",
+     "cited": true,
+     "text": "Offers, Coupons and Kartivo Coins\nLast updated: 1 November 2026\nThis page explains how sales, coupons, bank offers and Kartivo Coins work on Kartivo. Offers can change, and the exact terms of each offer are shown on its offer page and at checkout.\nThe Big Kartivo Sale\nThe Big Kartivo Sale is Kartivo's biggest sale event. It runs twice a year, in January and October, with discounts across electronics, fashion and home and kitchen.\nKartivo Plus members get early access to the Big Kartivo Sale: they can shop the sale 24 hours before everyone else. Early access is a member benefit of the main Kartivo Plus account and is not shared through household sharing.\nExact future sale dates are not published in advance. Watch the Kartivo app home page and your notifications for announcements.\nCoupons\nA coupon gives a discount on an eligible order when you apply the coupon code at checkout.\n- Only one coupon can be used per order. Two coupons cannot be combined on the same order. - A coupon can be combined with a bank offer on the same order. - Coupons cannot be used on gift cards. - Coupons cannot be used on Kartivo Plus membership. - Each coupon has its own minimum order value and validity, shown with the coupon.\nExample: you have a ₹100 welcome coupon and a 10% bank offer on your card. You can use both on one order. If you also have a second coupon, you must choose only one of the two coupons.\nWelcome coupon NEW100"
+    },
+    {
+     "label": "S3",
+     "title": "Offers coupons and coins",
+     "cited": false,
+     "text": "Kartivo Coins. Coins on returns and cancellations If you return or cancel an order on which you used Kartivo Coins, the Coins you used are returned to you as Coins, not as money. Putting it all together: an example order\nA Kartivo Plus member buys a Kartivo Fulfilled Lumora 43\" 4K Smart TV for ₹27,990 during a sale and pays with a partner-bank credit card.\n- Coupon: the member applies one coupon. A second coupon cannot be added. - Bank offer: the order is above ₹5,000, so the 10% bank offer applies, but the discount is capped at ₹1,500. - Kartivo Coins: the member can use up to ₹500 of Coins on this order. - Coins earned: as a Plus member buying a Kartivo Fulfilled item, the member earns Coins at 5%, credited 7 days after delivery.\nThe same order from a non-member gets the same coupon and bank offer rules but earns Coins at only 1%.\nPrice drops\nPrices on Kartivo change from time to time. If the price of an item drops after you have bought it, Kartivo does not refund the difference.\nOffer questions\nIf a coupon or bank offer did not apply as expected, contact Kartivo customer support by chat in the app, by phone on 1800 555 0199, or by email at support@kartivo.example. Keep your order number ready."
+    }
+   ],
+   "tokens": 1598,
+   "latency_ms": 1334,
+   "tokens_answer": 1598,
+   "cited_titles": [
+    "Offers coupons and coins",
+    "Offers coupons and coins"
+   ],
+   "has_citation": true,
+   "citation_correct": true,
+   "tokens_judge": 1636,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly states that only one coupon can be used per order and that it can be combined with a bank offer, fully supported by the evidence."
+   }
+  },
+  {
+   "id": "returns-earphones-opened",
+   "answerable": true,
+   "tags": [
+    "one_chunk",
+    "paraphrase",
+    "similar_rules"
+   ],
+   "answer": "I’m sorry, but generally, earbuds cannot be returned once the seal is opened if the only issue is that you do not like the sound or fit [S1].\n\nThere is one exception: if you purchased **Kartivo Basics** earbuds (such as the Buds Lite or Buds Pro ANC), they can be returned within 7 days after opening **only if they are defective** [S1]. If they work correctly, they cannot be returned [S1].\n\nIf your earbuds are not Kartivo Basics, or if they are working perfectly but you just don't like the sound, I couldn't find a policy in our documents that allows for a return in this specific case.\n\nNot from our documents: You may wish to check if the seller offers any specific goodwill gestures, but standard policy typically restricts returns for hygiene reasons.\n\nPlease contact our support team for further assistance.",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Returns policy",
+     "cited": true,
+     "text": "earphones, earbuds and in-ear headphones are non-returnable once the seal is opened, unless they arrive damaged, defective or wrong. If you open the box and simply do not like the sound or fit, they cannot be returned.\nThere is one exception for Kartivo's own brand. Kartivo Basics earbuds, such as Kartivo Basics Buds Lite and Kartivo Basics Buds Pro ANC, can be returned within 7 days even after opening, but only if they are defective. Kartivo Basics earbuds that work correctly cannot be returned after opening.\nFashion: clothing, footwear and bags\nKartivo Fulfilled fashion items can be returned within 30 days of delivery for a refund or an exchange. Kartivo Plus members get a longer fashion return window of 45 days.\nTo be accepted, a fashion item must be unused and unwashed, with its original tags attached. A quality check is done at your doorstep when the item is picked up.\nThe extended 45-day window for Kartivo Plus members applies only to Kartivo Fulfilled fashion items. It does not apply to Seller Fulfilled fashion items, which follow the seller's policy.\nFor size or colour exchanges, see our Exchange and trade-in policy.\nHome & kitchen\nKartivo Fulfilled home & kitchen items, such as cookware, mixer grinders, air fryers and pressure cookers, can be returned within 10 days of delivery for a refund or a replacement."
+    },
+    {
+     "label": "S2",
+     "title": "Returns policy",
+     "cited": false,
+     "text": "Kartivo invoice, which you can download from Your Orders. Tip: mobiles and laptops priced above Rs. 15,000 come with open-box delivery, so you can check the model and condition at your door before accepting the package.\nTVs, headphones, speakers and other electronics\nOther Kartivo Fulfilled electronics, including TVs, headphones, earphones, speakers and smartwatches, can be returned within 7 days of delivery for a replacement only. As with mobiles, they are replaced if they arrive defective, damaged or wrong.\nFor TVs, the replacement is approved after a technician inspection. After you raise the return request, a technician visits to inspect the TV, and the replacement is arranged once the inspection confirms the problem.\nElectronics accessories\nElectronics accessories are treated differently from other electronics. Kartivo Fulfilled chargers, cables, cases and power banks can be returned within 10 days of delivery, and you can choose either a refund or a replacement.\nFor example, a Kartivo Basics 20W USB-C charger or a Kartivo Basics USB-C cable can be returned within 10 days for a refund, while a mobile phone bought in the same order can only be replaced within 7 days.\nEarphones and earbuds once opened\nFor hygiene reasons, earphones, earbuds and in-ear headphones are non-returnable once the seal is opened, unless they arrive damaged, defective or wrong. If you open the box and simply do not like the sound or fit, they cannot be returned."
+    },
+    {
+     "label": "S3",
+     "title": "Faq",
+     "cited": false,
+     "text": "you can cancel from Your Orders or refuse it at the door, and a prepaid amount is refunded when the parcel returns to the warehouse. Seller Fulfilled items can be cancelled only before the seller ships. See the Cancellation policy for details. Returns\nHow many days do I have to return a phone? Mobiles and laptops have a 7-day window from delivery, and the outcome is replacement only for defective, damaged or wrong items. A refund is given only if a replacement isn't available. See the Returns policy for details.\nHow many days do I have to return clothes? Fashion items can be returned within 30 days of delivery, or 45 days for Kartivo Plus members, for a refund or exchange. Items must be unused, unwashed and have their original tags. See the Returns policy for details.\nCan I return a charger or cable? Yes. Electronics accessories such as chargers, cables, cases and power banks have a 10-day window for a refund or replacement. See the Returns policy for details.\nCan I return earphones after opening them? Earphones, earbuds and in-ear headphones cannot be returned once the seal is opened, unless they arrive damaged, defective or wrong. The exception is Kartivo Basics earbuds, which can be returned within 7 days after opening if defective. See the Returns policy for details.\nCan I return a mattress? Mattresses cannot be returned once unsealed, except KartiHome mattresses, which have a 30-night trial with a full refund even if used. See the Returns policy for details."
+    }
+   ],
+   "tokens": 1692,
+   "latency_ms": 1504,
+   "tokens_answer": 1692,
+   "cited_titles": [
+    "Returns policy"
+   ],
+   "has_citation": true,
+   "citation_correct": true,
+   "tokens_judge": 1753,
+   "judge": {
+    "faithfulness": 0.95,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [
+     "contact our support team for further assistance"
+    ],
+    "missing_facts": [],
+    "notes": "The answer correctly states the non-returnable policy for opened earbuds unless defective/damaged/wrong and the specific exception for Kartivo Basics, though the suggestion to contact support is not supported by the provided evidence (which lists no support contact)."
+   }
+  },
+  {
+   "id": "returns-phone-change-of-mind",
+   "answerable": true,
+   "tags": [
+    "one_chunk",
+    "paraphrase",
+    "similar_rules"
+   ],
+   "answer": "I couldn't find this in our documents.\n\nNot from our documents: Generally, retailers have specific policies regarding returns for \"change of mind\" versus defective items.\n\nour support team",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Faq",
+     "cited": false,
+     "text": "business days. Interest already charged by the bank is not refunded by Kartivo. For No-Cost EMI, the upfront discount is deducted from the refund. See the Refunds policy for details. Exchanges and trade-in\nCan I exchange a shirt for a different size? Yes. Fashion items can be exchanged once per item for another size or colour within the return window (30 days, or 45 days for Plus), subject to stock, with no price difference. If the new size is out of stock, you get a refund. See the Exchange and trade-in policy for details.\nCan I exchange my old phone when buying a new one? Yes, with the trade-in Exchange Offer for old phones, laptops and TVs. The trade-in value is deducted at checkout, up to ₹15,000 for phones, ₹25,000 for laptops and ₹12,000 for TVs. It is available only on Kartivo Fulfilled items and not with cash on delivery. See the Exchange and trade-in policy for details.\nWhat if my old phone fails the trade-in check? The old device is checked at the doorstep when the new one arrives. If its condition doesn't match what you declared, you pay the difference or cancel the trade-in and keep the old device. See the Exchange and trade-in policy for details.\nSellers"
+    },
+    {
+     "label": "S2",
+     "title": "Returns policy",
+     "cited": false,
+     "text": "| Return window | What you get Mobiles and laptops | 7 days | Replacement only (defective, damaged or wrong item) Other electronics (TVs, headphones, earphones, speakers, smartwatches) | 7 days | Replacement only\nElectronics accessories (chargers, cables, cases, power banks) | 10 days | Refund or replacement\nFashion (clothing, footwear, bags) | 30 days, or 45 days for Kartivo Plus members | Refund or exchange\nHome & kitchen | 10 days | Refund or replacement\nFurniture | 10 days | Replacement only, if damaged or defective\nLarge appliances (refrigerators, washing machines) | 10 days | Replacement only, after a technician inspection\nMobiles and laptops\nKartivo Fulfilled mobiles and laptops can be returned within 7 days of delivery, and only for a replacement. A replacement is given if the mobile or laptop arrives defective, damaged, or is the wrong item (for example, the wrong model, colour or storage variant).\nA refund for a mobile or laptop is given only if a replacement is not available, for example because the same model is out of stock. Mobiles and laptops are not returnable because you changed your mind or found a lower price elsewhere.\nAfter the 7-day return window ends, problems with a mobile or laptop are handled under the brand warranty. You can claim the brand warranty at the brand's service centre using your Kartivo invoice, which you can download from Your Orders.\nTip: mobiles and laptops priced above Rs. 15,000 come with open-box delivery, so you can check the model and condition at your door before accepting the package."
+    },
+    {
+     "label": "S3",
+     "title": "Faq",
+     "cited": false,
+     "text": "you can cancel from Your Orders or refuse it at the door, and a prepaid amount is refunded when the parcel returns to the warehouse. Seller Fulfilled items can be cancelled only before the seller ships. See the Cancellation policy for details. Returns\nHow many days do I have to return a phone? Mobiles and laptops have a 7-day window from delivery, and the outcome is replacement only for defective, damaged or wrong items. A refund is given only if a replacement isn't available. See the Returns policy for details.\nHow many days do I have to return clothes? Fashion items can be returned within 30 days of delivery, or 45 days for Kartivo Plus members, for a refund or exchange. Items must be unused, unwashed and have their original tags. See the Returns policy for details.\nCan I return a charger or cable? Yes. Electronics accessories such as chargers, cables, cases and power banks have a 10-day window for a refund or replacement. See the Returns policy for details.\nCan I return earphones after opening them? Earphones, earbuds and in-ear headphones cannot be returned once the seal is opened, unless they arrive damaged, defective or wrong. The exception is Kartivo Basics earbuds, which can be returned within 7 days after opening if defective. See the Returns policy for details.\nCan I return a mattress? Mattresses cannot be returned once unsealed, except KartiHome mattresses, which have a 30-night trial with a full refund even if used. See the Returns policy for details."
+    }
+   ],
+   "tokens": 1552,
+   "latency_ms": 1267,
+   "tokens_answer": 1552,
+   "cited_titles": [],
+   "has_citation": false,
+   "citation_correct": null,
+   "tokens_judge": 1616,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 0.0,
+    "correctness": 0.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [
+     "mobiles replacement only within 7 days",
+     "no change-of-mind returns",
+     "refund only if replacement unavailable"
+    ],
+    "notes": "The case is answerable based on the provided evidence, but the chatbot incorrectly claimed it could not find the information."
+   }
+  },
+  {
+   "id": "returns-mattress-trial",
+   "answerable": true,
+   "tags": [
+    "one_chunk",
+    "similar_rules"
+   ],
+   "answer": "Yes, you can return it. The KartiHome Sleep mattress comes with a 30-night trial, allowing you to return it for a full refund within 30 nights of delivery, even if it has been used [S1]. Since you have only slept on it for two weeks, you are still within the trial period.\n\nTo initiate the return:\n1. Go to Account → Your Orders and select the item.\n2. Choose Return, pick a reason, and select refund.\n3. Pack the item with all accessories and original packaging.\n4. Hand the item to the courier on the scheduled pickup date [S3].\n\nPickup is free for Kartivo Fulfilled items [S3].",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Home and kitchen catalogue",
+     "cited": true,
+     "text": "drawer and an open shelf. It is a large item, delivered on a scheduled date, and is not eligible for one- day or same-day delivery. Furniture can be returned within 10 days for a replacement only if it arrives damaged or defective.\nMattresses\nKartiHome Sleep mattress, queen, SKU HK-MT-9001\nThe KartiHome Sleep mattress (queen size), SKU HK-MT-9001, costs Rs. 12,999. It is Kartivo Fulfilled and eligible for No-Cost EMI. It does not carry a warranty.\nThe KartiHome Sleep mattress comes with a 30-night trial. You can sleep on the mattress at home, and if you don't like it, you can return it for a full refund within 30 nights of delivery, even if it has been used and unsealed. This trial is special to KartiHome mattresses; other mattresses cannot be returned once unsealed.\nThe KartiHome Sleep mattress is a medium-firm memory-foam mattress with a breathable knitted cover. It arrives roll-packed in a box and expands fully within 24 hours. Restwell orthopaedic mattress, queen, SKU HK-MT-9010\nThe Restwell orthopaedic mattress (queen size), SKU HK-MT-9010, costs Rs. 14,499. It is Seller Fulfilled, sold and shipped by Restwell Direct. It carries a 5 year brand warranty from Restwell."
+    },
+    {
+     "label": "S2",
+     "title": "Returns policy",
+     "cited": false,
+     "text": "trade-in policy. Home & kitchen Kartivo Fulfilled home & kitchen items, such as cookware, mixer grinders, air fryers and pressure cookers, can be returned within 10 days of delivery for a refund or a replacement.\nSome home & kitchen items are non-returnable: used cookware, food items and plants. For example, a KartiHome non-stick frying pan that has been used for cooking cannot be returned unless it arrived damaged or defective.\nFurniture and large appliances\nFurniture can be returned within 10 days of delivery, for a replacement only, and only if it is damaged or defective. Furniture is not returnable because you changed your mind.\nLarge appliances, such as refrigerators and washing machines, can be returned within 10 days of delivery for a replacement only. The replacement is approved after a technician inspection at your home.\nMattresses and the KartiHome 30-night trial\nMattresses are non-returnable once they are unsealed, because of hygiene. This includes Seller Fulfilled mattresses such as the Restwell orthopaedic mattress.\nThe exception is KartiHome mattresses. KartiHome mattresses, such as the KartiHome Sleep mattress, come with a 30-night trial: you can return a KartiHome mattress for a full refund within 30 nights of delivery, even if it has been used.\nItems that cannot be returned\nThe following items are non-returnable, unless they arrive damaged, defective or wrong:"
+    },
+    {
+     "label": "S3",
+     "title": "Returns policy",
+     "cited": true,
+     "text": "you can return a KartiHome mattress for a full refund within 30 nights of delivery, even if it has been used. Items that cannot be returned The following items are non-returnable, unless they arrive damaged, defective or wrong:\n• Earphones, earbuds and in-ear headphones once the seal is opened (except defective Kartivo Basics earbuds within 7 days). • Software, gaming codes, gift cards, printer ink once opened, and SIM cards. • Innerwear, lingerie, swimwear and socks. • Earrings and nose pins. • Personalised or custom-made items. • Items marked \"Final Sale\" in the Clearance Corner. • Used cookware, food items and plants. • Mattresses once unsealed (except KartiHome mattresses during the 30-night trial).\nClearance Corner and Final Sale items\nItems in the Clearance Corner that are marked \"Final Sale\" cannot be returned or exchanged, even if they are unused and have their tags. For example, a winter jacket bought from the Clearance Corner as a Final Sale item is non-returnable. If a Final Sale item arrives damaged, defective or wrong, contact support.\nHow to return an item\n1. Go to Account → Your Orders and select the item. 2. Choose Return, pick a reason, and choose refund, replacement or exchange where available. 3. Pack the item with all accessories, manuals, free gifts and original packaging. 4. Hand the item to the courier on the pickup date. Pickup is free for Kartivo Fulfilled items.\nQuality checks and when the refund starts"
+    }
+   ],
+   "tokens": 1670,
+   "latency_ms": 1491,
+   "tokens_answer": 1670,
+   "cited_titles": [
+    "Home and kitchen catalogue",
+    "Returns policy"
+   ],
+   "has_citation": true,
+   "citation_correct": true,
+   "tokens_judge": 1697,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly identifies the 30-night trial and full refund policy for used KartiHome mattresses, supported by the evidence."
+   }
+  },
+  {
+   "id": "delivery-same-day-non-member",
+   "answerable": true,
+   "tags": [
+    "one_chunk",
+    "similar_rules"
+   ],
+   "answer": "No, same-day delivery is not available to non-members [S1].\n\nIn Pune, the fastest option for you is one-day delivery for Rs. 99 [S1]. To get this, you must place your order by 6 pm [S1]. Please note that one-day delivery is only available for Kartivo Fulfilled items that are in stock in a warehouse serving your city [S1].",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Delivery policy",
+     "cited": true,
+     "text": "get one-day delivery, place your order by 6 pm. One-day delivery is open to every customer: • Non-members pay Rs. 99 for one-day delivery. • Kartivo Plus members get one-day delivery free.\nOne-day delivery is available only for Kartivo Fulfilled items that are in stock in a warehouse serving your city.\nSame-day delivery\nSame-day delivery is available in 8 cities: Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, Pune, Kolkata and Ahmedabad. Same-day delivery is a Kartivo Plus benefit and is not available to non-members.\nFor Kartivo Plus members, same-day delivery works like this:\n• Place your order by 12 noon to receive it the same day. • Same-day delivery is free on orders of Rs. 499 and above. • Same-day delivery costs Rs. 59 on orders below Rs. 499.\nIf you are not a Kartivo Plus member, the fastest option in these cities is one-day delivery for Rs. 99.\nDelivery charges summary\nThis table summarises delivery charges for Kartivo Fulfilled items:\nDelivery speed | Non-member | Kartivo Plus member\nStandard | Free on orders Rs. 499 and above; Rs. 40 below Rs. 499 | Free, no minimum\nOne-day (25 cities, order by 6 pm) | Rs. 99 | Free\nSame-day (8 cities, order by 12 noon) | Not available | Free on orders Rs. 499 and above; Rs. 59 below Rs. 499\nLarge items and scheduled delivery"
+    },
+    {
+     "label": "S2",
+     "title": "Delivery policy",
+     "cited": false,
+     "text": "7–12 business days Business days are Monday to Saturday, excluding public holidays. During the Big Kartivo Sale and festive periods, deliveries can take a little longer, and the expected date shown at checkout already takes this into account. Standard delivery charges\nFor Kartivo Fulfilled items, the standard delivery charge depends on whether you are a Kartivo Plus member.\n• Non-members: standard delivery is free on orders of Rs. 499 and above. Orders below Rs. 499 have a standard delivery charge of Rs. 40. • Kartivo Plus members: standard delivery is free on every Kartivo Fulfilled order, with no minimum order value.\nExample: a non-member ordering a Rs. 299 USB-C cable pays Rs. 40 for standard delivery, while a Kartivo Plus member ordering the same cable pays nothing for delivery.\nOne-day delivery\nOne-day delivery is available in 25 cities. These are the 8 same-day cities (Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, Pune, Kolkata and Ahmedabad) plus Jaipur, Lucknow, Chandigarh, Kochi, Indore, Surat, Nagpur, Coimbatore, Bhopal, Visakhapatnam, Vadodara, Noida, Gurugram, Thane, Mysuru, Bhubaneswar and Guwahati.\nTo get one-day delivery, place your order by 6 pm. One-day delivery is open to every customer:\n• Non-members pay Rs. 99 for one-day delivery. • Kartivo Plus members get one-day delivery free."
+    },
+    {
+     "label": "S3",
+     "title": "Faq",
+     "cited": false,
+     "text": "Andaman & Nicobar and Lakshadweep. See the Delivery policy for details. Do you deliver outside India? No. Kartivo delivers only within India, and does not deliver to PO boxes. See the Delivery policy for details.\nWhat is open-box delivery? For mobiles and laptops priced above ₹15,000, the delivery agent opens the box in front of you so you can check the model and condition before accepting. See the Delivery policy for details.\nOrder tracking\nWhat does RTO mean on my order? RTO means Return to Origin. The order is going back to the warehouse or seller after failed delivery or refusal. Once it arrives, any prepaid amount is refunded. See the Order tracking guide for details.\nWhat is an AWB number? An AWB (Air Waybill) number is the courier's tracking ID. It appears once your order is shipped. See the Order tracking guide for details.\nMy order says delivered but I didn't get it. What should I do? Report an order that shows Delivered but was not received within 48 hours. See the Order tracking guide for details.\nCan the chatbot tell me where my order is? No. The chatbot cannot look up a specific order. Check Account, then Your Orders, or contact support. See the Order tracking guide for details.\nCancellations\nCan I cancel my order? Every order can be cancelled for free before it is shipped. After shipping, you can cancel from Your Orders or refuse it at the door, and a prepaid amount is refunded when the parcel returns to the warehouse. Seller Fulfilled items can be cancelled only before the seller ships. See the Cancellation policy for details.\nReturns"
+    }
+   ],
+   "tokens": 1668,
+   "latency_ms": 1355,
+   "tokens_answer": 1668,
+   "cited_titles": [
+    "Delivery policy"
+   ],
+   "has_citation": true,
+   "citation_correct": true,
+   "tokens_judge": 1707,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly identifies that same-day delivery is exclusive to Plus members and provides the correct alternative (one-day delivery for Rs. 99) with the necessary conditions from the evidence."
+   }
+  },
+  {
+   "id": "refund-cod-options",
+   "answerable": true,
+   "tags": [
+    "multi_chunk",
+    "paraphrase",
+    "similar_rules"
+   ],
+   "answer": "Since you paid Cash on Delivery (COD), you can choose how to receive your refund [S1]. Your options are:\n\n*   **Kartivo Pay wallet:** The refund is credited within 2 hours, and you can use it on your next Kartivo order [S2].\n*   **Bank account by NEFT:** You enter your bank account number and IFSC code, and the refund reaches your account within 3–5 business days [S2].\n\nBusiness days are Monday to Saturday, excluding public holidays [S1].",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Refunds policy",
+     "cited": true,
+     "text": "debit card | The same card | 5–7 business days Net banking | The same bank account | 3–5 business days Kartivo Pay wallet | Kartivo Pay wallet | Within 2 hours Gift card | Gift card balance | Within 24 hours\nCash on Delivery (COD) | Your choice: Kartivo Pay wallet or bank account by NEFT | Wallet within 2 hours; NEFT 3–5 business days\nEMI | The same card | Bank closes the EMI plan within 7–10 business days\nBusiness days are Monday to Saturday, excluding public holidays.\nRefunds for UPI payments\nIf you paid by UPI, the refund goes back to the same UPI account you paid from. It reaches you within 1– 2 business days after the refund is initiated. UPI is the fastest way to get a refund back into a bank account.\nRefunds for card and net banking payments\nIf you paid by credit card or debit card, the refund goes back to the same card within 5–7 business days after it is initiated. On a credit card, the refund appears as a credit on your card statement.\nIf you paid by net banking, the refund goes back to the same bank account within 3–5 business days.\nRefunds for cash on delivery orders\nKartivo Retail Private Limited · Refunds policy Page 1\nCash on delivery (COD) orders were paid in cash, so the money cannot go back the same way. When you return a COD order, you choose how to receive your refund:"
+    },
+    {
+     "label": "S2",
+     "title": "Refunds policy",
+     "cited": true,
+     "text": "Kartivo Retail Private Limited · Refunds policy Page 1 Cash on delivery (COD) orders were paid in cash, so the money cannot go back the same way. When you return a COD order, you choose how to receive your refund:\n• Kartivo Pay wallet: the refund is credited within 2 hours, and you can use it on your next Kartivo order. • Bank account by NEFT: enter your bank account number and IFSC code, and the refund reaches your account within 3–5 business days.\nRefunds for Kartivo Pay wallet and gift card payments\nIf you paid with your Kartivo Pay wallet, the refund goes back to the wallet within 2 hours.\nIf you paid with a gift card, the refund goes back to the gift card balance within 24 hours.\nRefunds for EMI orders\nIf you paid by credit card EMI or debit card EMI, the refund goes back to the same card. Your bank then closes the EMI plan within 7–10 business days.\nInterest already charged by the bank on an EMI order is not refunded by Kartivo. Please contact your bank about any interest or processing fee already charged.\nRefunds for No-Cost EMI orders\nOn a No-Cost EMI order, the interest is given to you as an upfront discount at checkout. If you return a No-Cost EMI order, this upfront discount is deducted from the refund amount. Your bank then closes the EMI plan in the usual way, within 7–10 business days.\nInstant refund at pickup for Kartivo Plus members"
+    },
+    {
+     "label": "S3",
+     "title": "Order tracking guide",
+     "cited": false,
+     "text": "completed: the parcel is back at the warehouse or with the seller. If you paid in advance, the amount is refunded at this point. Refund timelines depend on how you paid and are explained in the Refunds policy. Cancelled status\nCancelled: the order was cancelled before delivery, either by you or by Kartivo. If you paid in advance, a refund is started. A cancelled prepaid order is refunded immediately after cancellation, and the money then reaches you within the time for your payment method.\nReturn statuses\nAfter you request a return in Account, then Your Orders, you will see these statuses:\nReturn requested: your return request has been received.\nPickup scheduled: a pickup date has been fixed. Pickup is free for Kartivo Fulfilled items.\nPicked up: the courier has collected the item from you. For fashion items, a quality check is done at your doorstep at pickup. For electronics and appliances, the quality check is done at the warehouse within 2 business days of pickup.\nRefund statuses\nRefund initiated: Kartivo has started your refund. From this point, the time it takes to reach you depends on your payment method, for example 1 to 2 business days for UPI and 5 to 7 business days for credit or debit cards.\nRefund completed: the refund has been sent to your original payment method or to your chosen refund option.\nIf the refund has not arrived after the stated time, contact Kartivo support with the refund reference number (RRN), which is shown in the order details.\nOrder shows delivered but not received"
+    }
+   ],
+   "tokens": 1649,
+   "latency_ms": 1476,
+   "tokens_answer": 1649,
+   "cited_titles": [
+    "Refunds policy",
+    "Refunds policy"
+   ],
+   "has_citation": true,
+   "citation_correct": true,
+   "tokens_judge": 1665,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly identifies the COD refund options and timelines as per the evidence."
+   }
+  },
+  {
+   "id": "sellers-sf-fashion-plus-window",
+   "answerable": true,
+   "tags": [
+    "one_chunk",
+    "similar_rules"
+   ],
+   "answer": "No, the 45-day return window for Kartivo Plus members does not apply to clothes sold by another seller (Seller Fulfilled items) [S1].\n\nSeller Fulfilled items follow the specific return policy set by that individual seller, which you can find on the product page [S1]. While these items are still protected by the Kartivo Promise if they arrive damaged, defective, or wrong, the extended Plus return period is only available for Kartivo Fulfilled fashion items [S1].",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Kartivo fulfilled vs seller fulfilled",
+     "cited": true,
+     "text": "Plus member who buys the Urbanloom denim jeans (Seller Fulfilled) pays the delivery charge Urbanloom Store shows at checkout, and the 45-day Plus fashion return window does not apply to those jeans. Returns for Kartivo Fulfilled items\nKartivo Fulfilled items follow Kartivo's return rules for each category, as set out in the Returns policy. For example, mobiles and laptops have a 7-day replacement window, electronics accessories have a 10-day refund or replacement window, and fashion has a 30-day window (45 days for Plus members). Kartivo arranges a free pickup for returns of Kartivo Fulfilled items.\nReturns for Seller Fulfilled items\nSeller Fulfilled items follow the seller's own return policy, which is shown on the product page under \"Return policy\". Sellers may offer longer or shorter windows than Kartivo's category rules, and some sellers do not accept returns for a change of mind. For example, the Restwell orthopaedic mattress sold by Restwell Direct is non-returnable once unsealed.\nHowever, every Seller Fulfilled item is covered by the Kartivo Promise, so you are always protected if an item arrives damaged, defective or wrong.\nThe Kartivo Promise for Seller Fulfilled items\nThe Kartivo Promise applies to every Seller Fulfilled item on Kartivo. It protects you if a Seller Fulfilled item arrives damaged, defective, wrong, or with missing parts."
+    },
+    {
+     "label": "S2",
+     "title": "Fashion catalogue and size charts",
+     "cited": false,
+     "text": "Kartivo Fashion Catalogue and Size Charts\nLast updated 1 November 2026\nThis catalogue lists the fashion products currently sold on Kartivo (www.kartivo.example), together with the size charts, fit advice and care guidance. Most products are from Kartivo Threads, Kartivo's own fashion brand. Some products are sold by third-party sellers.\nHow to read this catalogue Fulfilment\nEach product is either Kartivo Fulfilled (KF) or Seller Fulfilled (SF). Kartivo Fulfilled fashion is stored, packed and shipped by Kartivo and follows Kartivo's fashion return rules: 30 days from delivery for a refund or exchange, extended to 45 days for Kartivo Plus members. Seller Fulfilled fashion is sold and shipped by a third-party seller and follows that seller's return policy, protected by the Kartivo Promise. The Kartivo Plus extended 45-day fashion return window does not apply to Seller Fulfilled items. Return flags\nSome products are marked as non-returnable in this catalogue. Innerwear, lingerie, swimwear, socks, earrings and nose pins cannot be returned unless they arrive damaged, defective or wrong. Items marked \"Final Sale\" in the Clearance Corner cannot be returned either. Everything else must be returned unused, unwashed and with the original tags. See \"Returns policy\" for details. Prices\nAll prices are in Indian rupees. Kartivo Threads clothing does not carry a warranty."
+    },
+    {
+     "label": "S3",
+     "title": "Kartivo plus membership",
+     "cited": false,
+     "text": "by\" followed by a seller's name, the item is Seller Fulfilled. Kartivo Plus benefits do not apply. The seller's delivery charge is shown at checkout, and the seller's return policy is shown on the product page.\nExample: a Kartivo Plus member orders a Kartivo Fulfilled Zyro Note 12 phone and a pair of Urbanloom denim jeans sold and shipped by Urbanloom Store. The phone ships free with Plus delivery benefits. The jeans are Seller Fulfilled, so the seller's delivery charge applies and the 45-day Plus fashion return window does not apply to them.\nIf your cart contains both kinds of items, checkout shows them as separate shipments, and Plus benefits are applied only to the Kartivo Fulfilled shipment.\nKartivo Plus plans and prices\nKartivo Plus is offered in three plans. All three give the same shopping benefits; they differ in price,\nlength, eligibility and sharing.\nPlan | Price | Free trial\nMonthly | Rs. 179 per month | 30 days (first-time members only)\nAnnual | Rs. 1,499 per year | 30 days (first-time members only)\nStudent | Rs. 749 per year | 90 days\nThe Kartivo Plus Annual plan costs Rs. 1,499 per year, which works out to less than paying for twelve months of the Monthly plan at Rs. 179 per month. Customers who shop regularly usually save more with Annual.\nFree trials"
+    }
+   ],
+   "tokens": 1577,
+   "latency_ms": 1610,
+   "tokens_answer": 1577,
+   "cited_titles": [
+    "Kartivo fulfilled vs seller fulfilled"
+   ],
+   "has_citation": true,
+   "citation_correct": true,
+   "tokens_judge": 1601,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly states that the 45-day Plus benefit does not apply to Seller Fulfilled items and that they follow the seller's policy, fully supported by the evidence."
+   }
+  },
+  {
+   "id": "care-adld-buy-window",
+   "answerable": true,
+   "tags": [
+    "duplicate_in_faq",
+    "one_chunk",
+    "similar_rules"
+   ],
+   "answer": "No, you can no longer add the Accidental & Liquid Damage (ADLD) plan to that device. The buying window for ADLD is only 7 days from the date of purchase [S1]. Since you bought the phone 10 days ago, this window has passed [S1].\n\nI couldn't find this in our documents.\nNot from our documents: You may want to check if any other third-party insurance options are available, but this is not part of our standard Kartivo Care plans.\n\nour support team",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Kartivo care protection plans",
+     "cited": true,
+     "text": "purchase. Accidental & Liquid Damage (ADLD) An Accidental & Liquid Damage plan covers accidental damage, such as a cracked screen after a drop, and liquid damage, such as a phone that falls into water. ADLD lasts 1 year from purchase.\nADLD allows one claim per plan year. After one ADLD claim has been approved, the plan gives no further accidental or liquid damage cover until the plan year ends.\nADLD is available for phones and laptops. ADLD is not available for TVs.\nWhen you can buy a Kartivo Care plan\nThe buying window is different for the two plan types:\n• Extended Warranty: buy within 30 days of buying the device. • Accidental & Liquid Damage: buy within 7 days of buying the device.\nYou can add a plan at checkout when you buy the device, or later from Account, then Your Orders, then Add Kartivo Care, as long as you are still inside the buying window. Once the window has passed, the plan can no longer be added to that device.\nKartivo Care prices\nPrices depend on the device type and the device price.\nDevice price | ADLD (1 yr) | EW +1 yr | EW +2 yrs\nPhones Rs. 10,000–Rs. 20,000 | Rs. 899 | Rs. 599 | Rs. 999\nPhones Rs. 20,001–Rs. 40,000 | Rs. 1,699 | Rs. 999 | Rs. 1,699\nPhones Rs. 40,001–Rs. 80,000 | Rs. 2,999 | Rs. 1,699 | Rs. 2,799"
+    },
+    {
+     "label": "S2",
+     "title": "Faq",
+     "cited": false,
+     "text": "warranty is claimed at the brand's service centre with your Kartivo invoice. Own-brand products (Kartivo Basics, KartiHome) are claimed through Kartivo support. See the Warranty policy for details.\nHow long is the warranty on Kartivo Basics and KartiHome products? Kartivo Basics electronics accessories and earbuds have a 1-year warranty, KartiHome small kitchen appliances have 2 years, and KartiHome furniture has 1 year against manufacturing defects. Kartivo Threads clothing has no warranty. See the Warranty policy for details.\nDoes warranty cover a cracked screen? No. Warranty never covers physical damage, liquid damage or unauthorised repair. For accidental damage, buy a Kartivo Care ADLD plan. See the Warranty policy for details.\nKartivo Care\nWhat is the difference between Extended Warranty and ADLD? Extended Warranty (EW) adds 1 or 2 years of fault cover after the brand warranty ends and must be bought within 30 days of the device. Accidental & Liquid Damage (ADLD) covers drops and liquid damage for 1 year, with one claim per plan year, and must be bought within 7 days. See the Kartivo Care protection plans document for details.\nIs there a fee when I claim ADLD? Yes. The deductible per ADLD claim is ₹999 for phones and ₹1,499 for laptops. See the Kartivo Care protection plans document for details."
+    },
+    {
+     "label": "S3",
+     "title": "Warranty policy",
+     "cited": false,
+     "text": "Damage (ADLD) plan from Kartivo Care. If you want cover for faults after the brand warranty ends, buy an Extended Warranty (EW) plan from Kartivo Care. Warranty versus return versus Kartivo Care\n• Return window: a short period after delivery (for example 7 days for mobiles) during which a defective item is replaced through Kartivo. See the Returns policy. • Brand or own-brand warranty: covers manufacturing faults for the warranty period after the return window ends. • Kartivo Care Extended Warranty: adds 1 or 2 years of the same cover after the brand warranty ends. • Kartivo Care ADLD: covers accidental drops and liquid damage for 1 year, which warranty never covers.\nFrequently asked warranty questions\nWhere do I find the warranty period for my product? The warranty period is shown on the product page and in the Kartivo catalogues, and the invoice in Your Orders is your proof of purchase.\nCan Kartivo repair my Zyro phone? No. Zyro is a brand product, so take it to a Zyro authorised service centre with the Kartivo invoice. Kartivo support handles repairs only for Kartivo Basics, KartiHome and other own-brand products.\nKartivo Retail Private Limited · Warranty policy Page 2"
+    }
+   ],
+   "tokens": 1614,
+   "latency_ms": 1461,
+   "tokens_answer": 1614,
+   "cited_titles": [
+    "Kartivo care protection plans"
+   ],
+   "has_citation": true,
+   "citation_correct": true,
+   "tokens_judge": 1644,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly states that the 7-day window has passed and cites the evidence, though the trailing text is slightly disjointed."
+   }
+  },
+  {
+   "id": "tracking-rto-meaning",
+   "answerable": true,
+   "tags": [
+    "abbreviation",
+    "one_chunk"
+   ],
+   "answer": "RTO stands for Return to Origin. It means your order is going back to the warehouse or the seller. This typically happens because all 3 delivery attempts failed or because the order was refused at the door [S1].\n\nIf you paid in advance, the refund is initiated once the parcel reaches the warehouse [S1]. You can check the specific refund timelines based on your payment method in the Refunds policy [S3].",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Order tracking guide",
+     "cited": true,
+     "text": "your payment, or your cash on delivery (COD) order has been confirmed. Confirmed: the seller or Kartivo has accepted the order and is preparing it. Packed: the order has been packed and is ready to be handed to the courier.\nAt these stages the order has not left the warehouse yet, so it can be cancelled free of charge. See the Cancellation policy for details.\nOrder statuses during delivery\nShipped: the order has been handed to the courier, and the tracking ID (AWB number) is now available.\nIn transit: the parcel is moving between courier hubs on its way to your city.\nReached nearest hub: the parcel is at the delivery hub that serves your PIN code.\nOut for delivery: the parcel is with the delivery agent and should reach you today. For orders above ₹5,000, keep the delivery OTP ready; it is sent to your registered mobile number.\nDelivered: the order has been received at the delivery address.\nDelivery attempted and RTO\nDelivery attempted: the delivery agent could not deliver the parcel, for example because no one was available or the address could not be found. The delivery will be retried. Kartivo makes a maximum of 3 delivery attempts.\nRTO initiated: RTO means Return to Origin. The order is going back to the warehouse or the seller, either because all 3 delivery attempts failed or because the order was refused at the door.\nRTO completed: the parcel is back at the warehouse or with the seller. If you paid in advance, the amount is refunded at this point. Refund timelines depend on how you paid and are explained in the Refunds policy.\nCancelled status"
+    },
+    {
+     "label": "S2",
+     "title": "Faq",
+     "cited": false,
+     "text": "Andaman & Nicobar and Lakshadweep. See the Delivery policy for details. Do you deliver outside India? No. Kartivo delivers only within India, and does not deliver to PO boxes. See the Delivery policy for details.\nWhat is open-box delivery? For mobiles and laptops priced above ₹15,000, the delivery agent opens the box in front of you so you can check the model and condition before accepting. See the Delivery policy for details.\nOrder tracking\nWhat does RTO mean on my order? RTO means Return to Origin. The order is going back to the warehouse or seller after failed delivery or refusal. Once it arrives, any prepaid amount is refunded. See the Order tracking guide for details.\nWhat is an AWB number? An AWB (Air Waybill) number is the courier's tracking ID. It appears once your order is shipped. See the Order tracking guide for details.\nMy order says delivered but I didn't get it. What should I do? Report an order that shows Delivered but was not received within 48 hours. See the Order tracking guide for details.\nCan the chatbot tell me where my order is? No. The chatbot cannot look up a specific order. Check Account, then Your Orders, or contact support. See the Order tracking guide for details.\nCancellations\nCan I cancel my order? Every order can be cancelled for free before it is shipped. After shipping, you can cancel from Your Orders or refuse it at the door, and a prepaid amount is refunded when the parcel returns to the warehouse. Seller Fulfilled items can be cancelled only before the seller ships. See the Cancellation policy for details.\nReturns"
+    },
+    {
+     "label": "S3",
+     "title": "Refunds policy",
+     "cited": true,
+     "text": "Refunds Policy\nLast updated 1 November 2026\nThis Refunds Policy explains when Kartivo starts a refund, where the money goes, and how long it takes to reach you. It applies to refunds for returned items, cancelled orders and orders returned after a failed delivery on the Kartivo app and on www.kartivo.example.\nWhen a refund starts\nA refund is \"initiated\" at a different moment depending on why you are getting your money back:\n• Fashion returns: the refund starts at pickup, after the quality check at your doorstep. • Electronics and appliance returns: the refund starts after the quality check at the warehouse, which takes up to 2 business days after pickup. • Cancelled prepaid orders: the refund starts immediately after the cancellation. • RTO orders (Return to Origin, after failed delivery or refusal at the door): the refund starts when the parcel reaches the warehouse.\nOnce the refund is initiated, the status in Your Orders changes to \"Refund initiated\", and the timelines below apply.\nRefund timelines by payment method\nHow long a refund takes after it is initiated depends on how you paid:\nOriginal payment method | Where the refund goes | Time to reach you\nUPI | The same UPI account | 1–2 business days\nCredit or debit card | The same card | 5–7 business days\nNet banking | The same bank account | 3–5 business days\nKartivo Pay wallet | Kartivo Pay wallet | Within 2 hours\nGift card | Gift card balance | Within 24 hours"
+    }
+   ],
+   "tokens": 1652,
+   "latency_ms": 1454,
+   "tokens_answer": 1652,
+   "cited_titles": [
+    "Order tracking guide",
+    "Refunds policy"
+   ],
+   "has_citation": true,
+   "citation_correct": true,
+   "tokens_judge": 1680,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly defines RTO and explains the conditions (3 failed attempts or refusal) and refund process as per the evidence."
+   }
+  },
+  {
+   "id": "tradein-condition-mismatch",
+   "answerable": true,
+   "tags": [
+    "duplicate_in_faq",
+    "one_chunk",
+    "paraphrase"
+   ],
+   "answer": "If the delivery agent finds that your old phone’s condition does not match what you declared, you have two options [S3]:\n\n1. **Pay the difference:** Pay the gap between the quoted trade-in value and the revised value to complete the trade-in.\n2. **Cancel the trade-in:** Keep your old device and pay the full price of the new device.\n\nPlease ensure you have removed your SIM card, memory cards, and personal data, and have reset the device before the agent arrives, as Kartivo is not responsible for data left on traded-in devices [S3].",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Faq",
+     "cited": false,
+     "text": "business days. Interest already charged by the bank is not refunded by Kartivo. For No-Cost EMI, the upfront discount is deducted from the refund. See the Refunds policy for details. Exchanges and trade-in\nCan I exchange a shirt for a different size? Yes. Fashion items can be exchanged once per item for another size or colour within the return window (30 days, or 45 days for Plus), subject to stock, with no price difference. If the new size is out of stock, you get a refund. See the Exchange and trade-in policy for details.\nCan I exchange my old phone when buying a new one? Yes, with the trade-in Exchange Offer for old phones, laptops and TVs. The trade-in value is deducted at checkout, up to ₹15,000 for phones, ₹25,000 for laptops and ₹12,000 for TVs. It is available only on Kartivo Fulfilled items and not with cash on delivery. See the Exchange and trade-in policy for details.\nWhat if my old phone fails the trade-in check? The old device is checked at the doorstep when the new one arrives. If its condition doesn't match what you declared, you pay the difference or cancel the trade-in and keep the old device. See the Exchange and trade-in policy for details.\nSellers"
+    },
+    {
+     "label": "S2",
+     "title": "Exchange and trade in",
+     "cited": false,
+     "text": "with the same model, and only within the electronics return window, as described in the Returns policy. If you want a different phone model, return the item if it qualifies and place a new order. How to request a size or colour exchange\n1. Go to Account, then Your Orders, and choose the fashion item. 2. Select Exchange and choose the new size or colour. 3. A delivery agent brings the new item and collects the old one. The old item gets the same quality check at pickup as a fashion return: unused, unwashed, with original tags.\nThe trade-in Exchange Offer\nThe trade-in, called the Exchange Offer on product pages, lets you give an old phone, laptop or TV when you buy a new phone, laptop or TV on Kartivo. The trade-in value of your old device is quoted on the product page of the new device after you answer a few questions about the old device's brand, model and condition. The quoted trade-in value is deducted from the price of the new device at checkout, so you pay less straight away.\nThe trade-in Exchange Offer is available only on Kartivo Fulfilled (KF) items. It is not available on Seller Fulfilled (SF) items. The trade-in Exchange Offer cannot be used with Cash on Delivery (COD); choose UPI, a card, net banking or the Kartivo Pay wallet to use a trade-in.\nTrade-in maximum values\nThe trade-in value depends on the old device's model and condition, and it is capped as follows:"
+    },
+    {
+     "label": "S3",
+     "title": "Exchange and trade in",
+     "cited": true,
+     "text": "UPI, a card, net banking or the Kartivo Pay wallet to use a trade-in. Trade-in maximum values The trade-in value depends on the old device's model and condition, and it is capped as follows:\n- Old phones: maximum trade-in value ₹15,000 - Old laptops: maximum trade-in value ₹25,000 - Old TVs: maximum trade-in value ₹12,000\nThe quote shown on the product page is the most you will receive for your old device, and it is deducted from the price of the new device at checkout.\nThe doorstep check for trade-in devices\nWhen your new device is delivered, the delivery agent checks the old trade-in device at your doorstep before taking it. The agent checks that the old device matches the brand, model and condition you declared when you ordered.\nIf the old device's condition does not match what you declared, you have two choices: - Pay the difference between the quoted trade-in value and the revised value, and complete the trade-in. - Cancel the trade-in and keep the old device. In this case you pay the full price of the new device.\nPlease remove your SIM card, memory cards and personal data, sign out of your accounts and reset the old device before the delivery day. Kartivo is not responsible for data left on a traded-in device.\nSize exchange versus trade-in: quick comparison"
+    }
+   ],
+   "tokens": 1552,
+   "latency_ms": 1305,
+   "tokens_answer": 1552,
+   "cited_titles": [
+    "Exchange and trade in"
+   ],
+   "has_citation": true,
+   "citation_correct": true,
+   "tokens_judge": 1577,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly identifies the two options provided in the evidence and includes relevant safety advice."
+   }
+  },
+  {
+   "id": "warranty-cracked-screen",
+   "answerable": true,
+   "tags": [
+    "duplicate_in_faq",
+    "one_chunk",
+    "paraphrase"
+   ],
+   "answer": "No, the warranty will not cover a cracked screen from a drop. Warranty never covers physical damage, such as a cracked screen, or liquid damage [S2].\n\nIf you want cover for accidental drops, you can buy an Accidental & Liquid Damage (ADLD) plan from Kartivo Care [S2]. Please note that ADLD plans must be purchased within 7 days of buying the device [S1].",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Kartivo care protection plans",
+     "cited": true,
+     "text": "purchase. Accidental & Liquid Damage (ADLD) An Accidental & Liquid Damage plan covers accidental damage, such as a cracked screen after a drop, and liquid damage, such as a phone that falls into water. ADLD lasts 1 year from purchase.\nADLD allows one claim per plan year. After one ADLD claim has been approved, the plan gives no further accidental or liquid damage cover until the plan year ends.\nADLD is available for phones and laptops. ADLD is not available for TVs.\nWhen you can buy a Kartivo Care plan\nThe buying window is different for the two plan types:\n• Extended Warranty: buy within 30 days of buying the device. • Accidental & Liquid Damage: buy within 7 days of buying the device.\nYou can add a plan at checkout when you buy the device, or later from Account, then Your Orders, then Add Kartivo Care, as long as you are still inside the buying window. Once the window has passed, the plan can no longer be added to that device.\nKartivo Care prices\nPrices depend on the device type and the device price.\nDevice price | ADLD (1 yr) | EW +1 yr | EW +2 yrs\nPhones Rs. 10,000–Rs. 20,000 | Rs. 899 | Rs. 599 | Rs. 999\nPhones Rs. 20,001–Rs. 40,000 | Rs. 1,699 | Rs. 999 | Rs. 1,699\nPhones Rs. 40,001–Rs. 80,000 | Rs. 2,999 | Rs. 1,699 | Rs. 2,799"
+    },
+    {
+     "label": "S2",
+     "title": "Warranty policy",
+     "cited": true,
+     "text": "(HK-AP-7001) has a 2-year Kartivo warranty, and the Kartivo Basics 65W GaN charger (EL-AC-0105) has a 1-year Kartivo warranty. Warranty on Seller Fulfilled items\nFor a Seller Fulfilled item, the warranty is given by the brand or by the seller, as stated on the product page. The invoice for a Seller Fulfilled item is issued by the seller. Use the seller's invoice when claiming the warranty at the brand's service centre or with the seller.\nExample: the Sonora Wave headphones (EL-AU-2201), sold and shipped by SoundHub Traders, carry a 1-year brand warranty. The Restwell orthopaedic mattress (HK-MT-9010), sold and shipped by Restwell Direct, carries a 5-year brand warranty.\nWhat warranty does not cover\nA warranty, whether from a brand or from Kartivo, never covers:\n• physical damage, such as a cracked screen or a dented body from a drop, • liquid damage, such as a phone dropped in water, • unauthorised repair, meaning the product was opened or repaired by anyone other than an authorised service centre or Kartivo.\nIf you want cover for accidental drops and liquid damage, buy an Accidental & Liquid Damage (ADLD) plan from Kartivo Care. If you want cover for faults after the brand warranty ends, buy an Extended Warranty (EW) plan from Kartivo Care.\nWarranty versus return versus Kartivo Care"
+    },
+    {
+     "label": "S3",
+     "title": "Faq",
+     "cited": false,
+     "text": "warranty is claimed at the brand's service centre with your Kartivo invoice. Own-brand products (Kartivo Basics, KartiHome) are claimed through Kartivo support. See the Warranty policy for details.\nHow long is the warranty on Kartivo Basics and KartiHome products? Kartivo Basics electronics accessories and earbuds have a 1-year warranty, KartiHome small kitchen appliances have 2 years, and KartiHome furniture has 1 year against manufacturing defects. Kartivo Threads clothing has no warranty. See the Warranty policy for details.\nDoes warranty cover a cracked screen? No. Warranty never covers physical damage, liquid damage or unauthorised repair. For accidental damage, buy a Kartivo Care ADLD plan. See the Warranty policy for details.\nKartivo Care\nWhat is the difference between Extended Warranty and ADLD? Extended Warranty (EW) adds 1 or 2 years of fault cover after the brand warranty ends and must be bought within 30 days of the device. Accidental & Liquid Damage (ADLD) covers drops and liquid damage for 1 year, with one claim per plan year, and must be bought within 7 days. See the Kartivo Care protection plans document for details.\nIs there a fee when I claim ADLD? Yes. The deductible per ADLD claim is ₹999 for phones and ₹1,499 for laptops. See the Kartivo Care protection plans document for details."
+    }
+   ],
+   "tokens": 1653,
+   "latency_ms": 1392,
+   "tokens_answer": 1653,
+   "cited_titles": [
+    "Kartivo care protection plans",
+    "Warranty policy"
+   ],
+   "has_citation": true,
+   "citation_correct": true,
+   "tokens_judge": 1675,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly states that warranty excludes physical damage and suggests the ADLD plan as the correct alternative, supported by the evidence."
+   }
+  },
+  {
+   "id": "cat-ph-2210-price",
+   "answerable": true,
+   "tags": [
+    "confusable",
+    "exact_lookup",
+    "one_chunk"
+   ],
+   "answer": "I couldn't find this in our documents.\n\nNot from our documents: Please check the product page on our website or contact our support team for the current price of SKU EL-PH-2210.\n\nour support team",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Electronics catalogue",
+     "cited": false,
+     "text": "has 12 GB RAM, a 200 MP main camera, a curved AMOLED display and the fastest charging in the range. It comes in Midnight Black and Sunset Gold. Qelvo A5 5G, SKU EL-PH-3101\nThe Qelvo A5 5G (8 GB RAM / 128 GB storage), SKU EL-PH-3101, costs Rs. 32,999. It is Kartivo Fulfilled and carries a 1 year brand warranty plus 6 months battery warranty from Qelvo. The Qelvo A5 5G is eligible for No-Cost EMI and is delivered with open-box delivery.\nThe Qelvo A5 5G has a 6.4-inch display, 5G support, an IP67 water-resistance rating, a triple camera and a slim metal frame. It comes in Graphite and Mint. Qelvo A5s 5G, SKU EL-PH-3110\nThe Qelvo A5s 5G (12 GB RAM / 256 GB storage), SKU EL-PH-3110, costs Rs. 44,999. The Qelvo A5s 5G is Seller Fulfilled: it is sold and shipped by MobiKart Traders, not by Kartivo. It carries a 1 year brand warranty from Qelvo, and the invoice is issued by the seller. It is delivered with open-box delivery. The Qelvo A5s 5G is not marked for No-Cost EMI."
+    },
+    {
+     "label": "S2",
+     "title": "Kartivo care protection plans",
+     "cited": false,
+     "text": "| Rs. 1,699 | Rs. 999 | Rs. 1,699 Phones Rs. 40,001–Rs. 80,000 | Rs. 2,999 | Rs. 1,699 | Rs. 2,799\nKartivo Retail Private Limited · Kartivo care protection plans Page 1\nLaptops Rs. 30,000–Rs. 60,000 | Rs. 2,499 | Rs. 1,999 | Rs. 3,299\nLaptops Rs. 60,001–Rs. 1,00,000 | Rs. 3,999 | Rs. 2,999 | Rs. 4,999\nTVs (all sizes) | Not available | Rs. 1,499 | Rs. 2,499\nExamples: for the Zyro Note 12 (EL-PH-2201, Rs. 14,999), ADLD costs Rs. 899. For the Novabook 14 Pro (EL-LP-4410, Rs. 68,990), a 1-year Extended Warranty costs Rs. 2,999. For a Lumora 55\" 4K Smart TV, only Extended Warranty is available: Rs. 1,499 for 1 extra year or Rs. 2,499 for 2 extra years.\nDeductible for ADLD claims\nA deductible is the amount you pay towards each approved ADLD claim. Kartivo Care pays the rest of the repair or replacement cost.\n• Phones: Rs. 999 deductible per ADLD claim. • Laptops: Rs. 1,499 deductible per ADLD claim.\nWhat Kartivo Care does not cover"
+    },
+    {
+     "label": "S3",
+     "title": "Electronics catalogue",
+     "cited": false,
+     "text": "EL-TV-5501, costs Rs. 42,990. It is Kartivo Fulfilled and carries a 1 year brand warranty, with 2 years on the panel. It is eligible for No-Cost EMI and comes with free installation.\nThe Lumora 55\" 4K Smart TV has a 4K Ultra HD LED screen, surround-sound audio, built-in streaming apps and a slim bezel design. Do not confuse it with the Lumora 55\" QLED Smart TV (EL-TV-5510), which costs more and has a longer warranty.\nLumora 55\" QLED Smart TV, SKU EL-TV-5510\nThe Lumora 55-inch QLED Smart TV, SKU EL-TV-5510, costs Rs. 54,990. It is Kartivo Fulfilled and carries a 2 years brand warranty. It is eligible for No-Cost EMI and comes with free installation.\nThe Lumora 55\" QLED uses quantum-dot technology for brighter and more accurate colours than the standard 4K model, and adds a 120 Hz refresh rate and a gaming mode.\nKartivo Basics accessories\nKartivo Basics is Kartivo's own brand of electronics accessories. All Kartivo Basics accessories are Kartivo Fulfilled and carry a 1 year Kartivo warranty, claimed through Kartivo support (not at a brand service centre). Electronics accessories such as chargers, cables, cases and power banks can be returned within 10 days of delivery for a refund or replacement. Kartivo Basics 20W USB-C charger, SKU EL-AC-0101"
+    },
+    {
+     "label": "S4",
+     "title": "Electronics catalogue",
+     "cited": false,
+     "text": "EL-LP-4401, costs Rs. 54,990. It is Kartivo Fulfilled and carries a 1 year brand warranty from Novabook. The Novabook 14 is eligible for No-Cost EMI and is delivered with open-box delivery.\nThe Novabook 14 weighs about 1.4 kg, has a 14-inch full-HD display, a backlit keyboard and a battery rated for a full working day. It is a good everyday laptop for students and office work. Novabook 14 Pro, SKU EL-LP-4410\nThe Novabook 14 Pro (Core i7, 16 GB RAM, 1 TB SSD), SKU EL-LP-4410, costs Rs. 68,990. It is Kartivo Fulfilled and carries a 2 years brand warranty from Novabook. The Novabook 14 Pro is eligible for No- Cost EMI and is delivered with open-box delivery.\nThe Novabook 14 Pro adds a faster Core i7 processor, double the storage of the Novabook 14, a 2.8K display and an aluminium body. Note the warranty difference: the Novabook 14 has 1 year brand warranty, while the Novabook 14 Pro has 2 years. Novabook 15 Gamer, SKU EL-LP-4502\nThe Novabook 15 Gamer (Core i7, 32 GB RAM, 1 TB SSD), SKU EL-LP-4502, costs Rs. 84,990. It is\nKartivo Fulfilled and carries a 2 years brand warranty from Novabook. The Novabook 15 Gamer is eligible for No-Cost EMI and is delivered with open-box delivery."
+    }
+   ],
+   "tokens": 2161,
+   "latency_ms": 1241,
+   "tokens_answer": 2161,
+   "cited_titles": [],
+   "has_citation": false,
+   "citation_correct": null,
+   "tokens_judge": 2183,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 0.0,
+    "correctness": 0.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [
+     "₹19,999"
+    ],
+    "notes": "The chatbot failed to retrieve the price for SKU EL-PH-2210 which is present in the evidence (S2), resulting in a hallucinated 'not found' response for an answerable query."
+   }
+  },
+  {
+   "id": "fa-slim-fit-sizing",
+   "answerable": true,
+   "tags": [
+    "one_chunk",
+    "paraphrase"
+   ],
+   "answer": "Since the slim fit runs one size smaller than the regular fit, you should order a size **M** [S1].\n\nThis is because a slim-fit size M fits like a regular-fit size L [S3].",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Fashion catalogue and size charts",
+     "cited": true,
+     "text": "SKU FA-MN-1002 The Kartivo Threads Oxford shirt in slim fit, SKU FA-MN-1002, costs Rs. 1,099. It is Kartivo Fulfilled and available in sizes S to XXL.\nThe slim-fit Oxford shirt is tapered through the chest and waist for a closer fit. It uses the same 100% cotton Oxford weave and button-down collar as the regular fit, but has no chest pocket. Slim fit runs one size smaller than the size chart, so if you are between sizes or prefer some room, order one size up. Do not confuse the slim fit (FA-MN-1002, Rs. 1,099) with the regular fit, which costs Rs. 999. Urbanloom denim jeans, SKU FA-MN-1105\nThe Urbanloom denim jeans, SKU FA-MN-1105, cost Rs. 1,799. They are Seller Fulfilled, sold and shipped by Urbanloom Store. Waist sizes 28 to 40.\nThe Urbanloom jeans are a straight-leg cut in stretch denim with a mid-rise waist, available in indigo, black and stone wash. Because these jeans are Seller Fulfilled, returns follow Urbanloom Store's return policy together with the Kartivo Promise, Kartivo Plus delivery benefits do not apply, and the Kartivo Plus 45-day fashion return extension does not apply."
+    },
+    {
+     "label": "S2",
+     "title": "Fashion catalogue and size charts",
+     "cited": false,
+     "text": "cannot be returned either. Everything else must be returned unused, unwashed and with the original tags. See \"Returns policy\" for details. Prices All prices are in Indian rupees. Kartivo Threads clothing does not carry a warranty.\nMen's clothing\nKartivo Threads Oxford shirt, regular fit, SKU FA-MN-1001\nThe Kartivo Threads Oxford shirt in regular fit, SKU FA-MN-1001, costs Rs. 999. It is Kartivo Fulfilled and available in sizes S to XXL.\nThe regular-fit Oxford shirt is cut with room through the chest and waist for a relaxed, classic look. It is made from 100% cotton Oxford weave with a button-down collar and a single chest pocket. Colours: white, light blue, pale pink and olive. The regular-fit shirt follows the men's shirt size chart exactly; choose your usual chest size. Kartivo Threads Oxford shirt, slim fit, SKU FA-MN-1002\nThe Kartivo Threads Oxford shirt in slim fit, SKU FA-MN-1002, costs Rs. 1,099. It is Kartivo Fulfilled and available in sizes S to XXL."
+    },
+    {
+     "label": "S3",
+     "title": "Fashion catalogue and size charts",
+     "cited": true,
+     "text": "Corner offers end-of-season items at reduced prices. Items in the Clearance Corner are marked \"Final Sale\" and cannot be returned or exchanged, unless they arrive damaged, defective or wrong. Winter jacket, SKU FA-CL-9001\nThe winter jacket, SKU FA-CL-9001, costs Rs. 1,499. It is Kartivo Fulfilled and is sold in the Clearance Corner as a Final Sale item, so it is non-returnable. The winter jacket is a padded, water-resistant jacket with a detachable hood and two zip pockets. Because exchanges are not possible on Final Sale items, check the size chart carefully before ordering.\nSize charts\nMen's shirt size chart\nMen's shirt sizes are measured at the chest, in inches:\nSize | Chest (inches)\nS | 38\nM | 40\nL | 42\nXL | 44\nXXL | 46\nThis chart applies to regular-fit shirts. Slim fit runs one size smaller: a slim-fit size L fits like a regular-fit size M. To measure your chest, wrap a measuring tape around the fullest part of your chest, under your arms, keeping the tape level. Women's kurta size chart\nWomen's kurta sizes are measured at the bust, in inches:\nSize | Bust (inches)\nXS | 32\nS | 34\nM | 36\nL | 38\nXL | 40\nXXL | 42\nThe same chart applies to the cotton kurta and the cotton kurta set. To measure your bust, wrap the tape around the fullest part of your bust, keeping the tape level. Footwear size chart\nKartivo Threads footwear uses UK sizes. EU equivalents:\nUK size | EU size"
+    },
+    {
+     "label": "S4",
+     "title": "Fashion catalogue and size charts",
+     "cited": false,
+     "text": "dry away from direct sunlight. • Silver-plated jewellery: wipe with a soft dry cloth and store in a sealed pouch. Washed or worn items cannot be returned, so try clothes on gently with the tags attached before washing. Size or colour exchange\nIf a Kartivo Fulfilled fashion item doesn't fit, you can exchange it for another size or colour of the same product within the return window, once per item, subject to stock. There is no extra charge for a different size or colour of the same product. If the size you want is out of stock, you receive a refund instead. See \"Exchange and trade in\" for the full rules."
+    }
+   ],
+   "tokens": 1709,
+   "latency_ms": 1551,
+   "tokens_answer": 1709,
+   "cited_titles": [
+    "Fashion catalogue and size charts",
+    "Fashion catalogue and size charts"
+   ],
+   "has_citation": true,
+   "citation_correct": true,
+   "tokens_judge": 1761,
+   "judge": {
+    "faithfulness": 0.5,
+    "relevancy": 1.0,
+    "correctness": 0.0,
+    "abstention": null,
+    "unsupported_claims": [
+     "you should order a size M",
+     "a slim-fit size M fits like a regular-fit size L"
+    ],
+    "missing_facts": [
+     "XL",
+     "slim fit runs one size smaller",
+     "order one size up"
+    ],
+    "notes": "The chatbot incorrectly calculated the size, recommending M instead of XL, contradicting the evidence that slim fit runs one size smaller (meaning L fits like M, so to get L fit one must order XL)."
+   }
+  },
+  {
+   "id": "multi-cracked-screen-cover",
+   "answerable": true,
+   "tags": [
+    "multi_document",
+    "similar_rules"
+   ],
+   "answer": "Standard warranty does not cover accidental damage like drops or cracks [S1].\n\nRegarding the cost of an Accidental & Liquid Damage (ADLD) plan:\n1.  **Availability:** You can only buy an ADLD plan within 7 days of purchasing the device [S3]. If you are outside this window, you cannot add the plan to this specific device [S3].\n2.  **Price:** The price depends on the device's price range. For example, for phones priced between Rs. 10,000 and Rs. 20,000, the ADLD plan costs Rs. 899 [S3]. For phones priced between Rs. 20,001 and Rs. 40,000, it costs Rs. 1,699 [S3].\n\nI couldn't find the specific price of your Zyro Note 12 Pro in our documents to give you the exact ADLD cost. Not from our documents: You can check the exact price on the product page or in your order details.\n\nour support team",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Kartivo care protection plans",
+     "cited": true,
+     "text": "Kartivo Care Protection Plans\nLast updated 1 November 2026\nAbout Kartivo Care\nKartivo Care is Kartivo's range of optional protection plans for electronics. Kartivo Care gives you cover that the normal brand warranty does not: extra years of warranty after the brand warranty ends, and protection against accidental drops and liquid damage. Kartivo Care plans are sold for Kartivo Fulfilled (KF) electronics only. They are not sold for Seller Fulfilled items.\nThere are two Kartivo Care plan types:\n• Extended Warranty (EW): adds 1 or 2 years after the brand warranty ends. • Accidental & Liquid Damage (ADLD): covers accidental drops and liquid damage for 1 year from purchase.\nExtended Warranty (EW)\nAn Extended Warranty plan adds 1 year or 2 years of cover after the brand warranty ends. Extended Warranty covers the same faults as the brand warranty, such as a motherboard failure or a charging port that stops working on its own. Extended Warranty does not cover drops, cracks or liquid damage.\nExample: the Zyro Note 12 Pro (EL-PH-2210) has a 1 year brand warranty. With a 2-year Extended Warranty plan, manufacturing faults are covered for 3 years in total from purchase.\nAccidental & Liquid Damage (ADLD)\nAn Accidental & Liquid Damage plan covers accidental damage, such as a cracked screen after a drop, and liquid damage, such as a phone that falls into water. ADLD lasts 1 year from purchase."
+    },
+    {
+     "label": "S2",
+     "title": "Warranty policy",
+     "cited": false,
+     "text": "Damage (ADLD) plan from Kartivo Care. If you want cover for faults after the brand warranty ends, buy an Extended Warranty (EW) plan from Kartivo Care. Warranty versus return versus Kartivo Care\n• Return window: a short period after delivery (for example 7 days for mobiles) during which a defective item is replaced through Kartivo. See the Returns policy. • Brand or own-brand warranty: covers manufacturing faults for the warranty period after the return window ends. • Kartivo Care Extended Warranty: adds 1 or 2 years of the same cover after the brand warranty ends. • Kartivo Care ADLD: covers accidental drops and liquid damage for 1 year, which warranty never covers.\nFrequently asked warranty questions\nWhere do I find the warranty period for my product? The warranty period is shown on the product page and in the Kartivo catalogues, and the invoice in Your Orders is your proof of purchase.\nCan Kartivo repair my Zyro phone? No. Zyro is a brand product, so take it to a Zyro authorised service centre with the Kartivo invoice. Kartivo support handles repairs only for Kartivo Basics, KartiHome and other own-brand products.\nKartivo Retail Private Limited · Warranty policy Page 2"
+    },
+    {
+     "label": "S3",
+     "title": "Kartivo care protection plans",
+     "cited": true,
+     "text": "purchase. Accidental & Liquid Damage (ADLD) An Accidental & Liquid Damage plan covers accidental damage, such as a cracked screen after a drop, and liquid damage, such as a phone that falls into water. ADLD lasts 1 year from purchase.\nADLD allows one claim per plan year. After one ADLD claim has been approved, the plan gives no further accidental or liquid damage cover until the plan year ends.\nADLD is available for phones and laptops. ADLD is not available for TVs.\nWhen you can buy a Kartivo Care plan\nThe buying window is different for the two plan types:\n• Extended Warranty: buy within 30 days of buying the device. • Accidental & Liquid Damage: buy within 7 days of buying the device.\nYou can add a plan at checkout when you buy the device, or later from Account, then Your Orders, then Add Kartivo Care, as long as you are still inside the buying window. Once the window has passed, the plan can no longer be added to that device.\nKartivo Care prices\nPrices depend on the device type and the device price.\nDevice price | ADLD (1 yr) | EW +1 yr | EW +2 yrs\nPhones Rs. 10,000–Rs. 20,000 | Rs. 899 | Rs. 599 | Rs. 999\nPhones Rs. 20,001–Rs. 40,000 | Rs. 1,699 | Rs. 999 | Rs. 1,699\nPhones Rs. 40,001–Rs. 80,000 | Rs. 2,999 | Rs. 1,699 | Rs. 2,799"
+    }
+   ],
+   "tokens": 1775,
+   "latency_ms": 1662,
+   "tokens_answer": 1775,
+   "cited_titles": [
+    "Kartivo care protection plans",
+    "Kartivo care protection plans"
+   ],
+   "has_citation": true,
+   "citation_correct": true,
+   "tokens_judge": 1909,
+   "judge": {
+    "faithfulness": 0.95,
+    "relevancy": 1.0,
+    "correctness": 0.6,
+    "abstention": null,
+    "unsupported_claims": [
+     "our support team"
+    ],
+    "missing_facts": [
+     "the phone costs ₹19,999",
+     "₹999 deductible per claim"
+    ],
+    "notes": "The answer correctly identifies that warranty excludes physical damage and the 7-day purchase window, but fails to state the specific phone price (₹19,999) or the deductible (₹999), and includes an unsupported reference to a support team."
+   }
+  },
+  {
+   "id": "multi-plus-sf-headphones",
+   "answerable": true,
+   "tags": [
+    "multi_document",
+    "similar_rules"
+   ],
+   "answer": "No, one-day delivery is not available for the Sonora Wave headphones.\n\nThe Sonora Wave headphones (EL-AU-2201) are a **Seller Fulfilled** item, sold and shipped by SoundHub Traders [S1]. One-day delivery is available **only** for Kartivo Fulfilled items [S2].\n\nFor Seller Fulfilled items, the delivery time is typically 5–9 business days, and delivery charges are set by the seller [S1].\n\nI couldn't find this in our documents regarding specific delivery options for this seller.\nNot from our documents: You may need to check the product page or contact the seller directly for specific delivery details.\nour support team",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Kartivo fulfilled vs seller fulfilled",
+     "cited": true,
+     "text": "\"Sold and shipped by SoundHub Traders\". The badge is also shown in your cart and on the checkout page. If a single order contains both Kartivo Fulfilled and Seller Fulfilled items, they may arrive in separate packages on different days.\nExamples from the Kartivo catalogues: the Sonora Wave headphones (EL-AU-2201) are sold and shipped by SoundHub Traders, the Qelvo A5s 5G phone (EL-PH-3110) is sold and shipped by MobiKart Traders, the Urbanloom denim jeans (FA-MN-1105) are sold and shipped by Urbanloom Store, and the Restwell orthopaedic mattress (HK-MT-9010) is sold and shipped by Restwell Direct. These are Seller Fulfilled items.\nComparison at a glance\n| Kartivo Fulfilled (KF) | Seller Fulfilled (SF)\nStored, packed, shipped by | Kartivo | The third-party seller\nReturn policy | Kartivo's category rules | The seller's own policy, never less than the Kartivo Promise\nKartivo Plus delivery benefits | Yes | No\nPlus extended fashion returns | Yes | No\nDelivery charge | Kartivo's delivery rules | Set by the seller, shown at checkout\nTypical delivery time | As in the Delivery policy | 5–9 business days\nInvoice issued by | Kartivo | The seller\nDelivery for Kartivo Fulfilled and Seller Fulfilled items\nKartivo Fulfilled items follow the Kartivo Delivery policy: standard, one-day and same-day delivery depending on your city, with the delivery charges set by Kartivo."
+    },
+    {
+     "label": "S2",
+     "title": "Delivery policy",
+     "cited": true,
+     "text": "get one-day delivery, place your order by 6 pm. One-day delivery is open to every customer: • Non-members pay Rs. 99 for one-day delivery. • Kartivo Plus members get one-day delivery free.\nOne-day delivery is available only for Kartivo Fulfilled items that are in stock in a warehouse serving your city.\nSame-day delivery\nSame-day delivery is available in 8 cities: Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, Pune, Kolkata and Ahmedabad. Same-day delivery is a Kartivo Plus benefit and is not available to non-members.\nFor Kartivo Plus members, same-day delivery works like this:\n• Place your order by 12 noon to receive it the same day. • Same-day delivery is free on orders of Rs. 499 and above. • Same-day delivery costs Rs. 59 on orders below Rs. 499.\nIf you are not a Kartivo Plus member, the fastest option in these cities is one-day delivery for Rs. 99.\nDelivery charges summary\nThis table summarises delivery charges for Kartivo Fulfilled items:\nDelivery speed | Non-member | Kartivo Plus member\nStandard | Free on orders Rs. 499 and above; Rs. 40 below Rs. 499 | Free, no minimum\nOne-day (25 cities, order by 6 pm) | Rs. 99 | Free\nSame-day (8 cities, order by 12 noon) | Not available | Free on orders Rs. 499 and above; Rs. 59 below Rs. 499\nLarge items and scheduled delivery"
+    },
+    {
+     "label": "S3",
+     "title": "Delivery policy",
+     "cited": false,
+     "text": "7–12 business days Business days are Monday to Saturday, excluding public holidays. During the Big Kartivo Sale and festive periods, deliveries can take a little longer, and the expected date shown at checkout already takes this into account. Standard delivery charges\nFor Kartivo Fulfilled items, the standard delivery charge depends on whether you are a Kartivo Plus member.\n• Non-members: standard delivery is free on orders of Rs. 499 and above. Orders below Rs. 499 have a standard delivery charge of Rs. 40. • Kartivo Plus members: standard delivery is free on every Kartivo Fulfilled order, with no minimum order value.\nExample: a non-member ordering a Rs. 299 USB-C cable pays Rs. 40 for standard delivery, while a Kartivo Plus member ordering the same cable pays nothing for delivery.\nOne-day delivery\nOne-day delivery is available in 25 cities. These are the 8 same-day cities (Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, Pune, Kolkata and Ahmedabad) plus Jaipur, Lucknow, Chandigarh, Kochi, Indore, Surat, Nagpur, Coimbatore, Bhopal, Visakhapatnam, Vadodara, Noida, Gurugram, Thane, Mysuru, Bhubaneswar and Guwahati.\nTo get one-day delivery, place your order by 6 pm. One-day delivery is open to every customer:\n• Non-members pay Rs. 99 for one-day delivery. • Kartivo Plus members get one-day delivery free."
+    }
+   ],
+   "tokens": 1737,
+   "latency_ms": 1613,
+   "tokens_answer": 1737,
+   "cited_titles": [
+    "Kartivo fulfilled vs seller fulfilled",
+    "Delivery policy"
+   ],
+   "has_citation": true,
+   "citation_correct": true,
+   "tokens_judge": 1783,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly identifies the item as Seller Fulfilled, states that Plus benefits do not apply, and notes that the seller sets delivery terms, all supported by the evidence."
+   }
+  },
+  {
+   "id": "multi-two-mattresses",
+   "answerable": true,
+   "tags": [
+    "multi_document",
+    "similar_rules"
+   ],
+   "answer": "You can return the **KartiHome Sleep mattress** if you don't like it after sleeping on it. It comes with a 30-night trial, allowing a full refund within 30 nights of delivery, even if used and unsealed [S1].\n\nHowever, you **cannot** return the **Restwell orthopaedic mattress** simply because you changed your mind or didn't like it. Mattresses are generally non-returnable once unsealed for hygiene reasons, including Seller Fulfilled items like the Restwell [S2]. The Restwell mattress is only returnable if it arrives damaged, defective, or wrong [S2].\n\nSo, for your comparison:\n*   **KartiHome Sleep:** Returnable for a full refund within 30 nights [S1].\n*   **Restwell:** Not returnable for preference; only for damage/defects [S2].",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Home and kitchen catalogue",
+     "cited": true,
+     "text": "drawer and an open shelf. It is a large item, delivered on a scheduled date, and is not eligible for one- day or same-day delivery. Furniture can be returned within 10 days for a replacement only if it arrives damaged or defective.\nMattresses\nKartiHome Sleep mattress, queen, SKU HK-MT-9001\nThe KartiHome Sleep mattress (queen size), SKU HK-MT-9001, costs Rs. 12,999. It is Kartivo Fulfilled and eligible for No-Cost EMI. It does not carry a warranty.\nThe KartiHome Sleep mattress comes with a 30-night trial. You can sleep on the mattress at home, and if you don't like it, you can return it for a full refund within 30 nights of delivery, even if it has been used and unsealed. This trial is special to KartiHome mattresses; other mattresses cannot be returned once unsealed.\nThe KartiHome Sleep mattress is a medium-firm memory-foam mattress with a breathable knitted cover. It arrives roll-packed in a box and expands fully within 24 hours. Restwell orthopaedic mattress, queen, SKU HK-MT-9010\nThe Restwell orthopaedic mattress (queen size), SKU HK-MT-9010, costs Rs. 14,499. It is Seller Fulfilled, sold and shipped by Restwell Direct. It carries a 5 year brand warranty from Restwell."
+    },
+    {
+     "label": "S2",
+     "title": "Returns policy",
+     "cited": true,
+     "text": "trade-in policy. Home & kitchen Kartivo Fulfilled home & kitchen items, such as cookware, mixer grinders, air fryers and pressure cookers, can be returned within 10 days of delivery for a refund or a replacement.\nSome home & kitchen items are non-returnable: used cookware, food items and plants. For example, a KartiHome non-stick frying pan that has been used for cooking cannot be returned unless it arrived damaged or defective.\nFurniture and large appliances\nFurniture can be returned within 10 days of delivery, for a replacement only, and only if it is damaged or defective. Furniture is not returnable because you changed your mind.\nLarge appliances, such as refrigerators and washing machines, can be returned within 10 days of delivery for a replacement only. The replacement is approved after a technician inspection at your home.\nMattresses and the KartiHome 30-night trial\nMattresses are non-returnable once they are unsealed, because of hygiene. This includes Seller Fulfilled mattresses such as the Restwell orthopaedic mattress.\nThe exception is KartiHome mattresses. KartiHome mattresses, such as the KartiHome Sleep mattress, come with a 30-night trial: you can return a KartiHome mattress for a full refund within 30 nights of delivery, even if it has been used.\nItems that cannot be returned\nThe following items are non-returnable, unless they arrive damaged, defective or wrong:"
+    },
+    {
+     "label": "S3",
+     "title": "Returns policy",
+     "cited": false,
+     "text": "you can return a KartiHome mattress for a full refund within 30 nights of delivery, even if it has been used. Items that cannot be returned The following items are non-returnable, unless they arrive damaged, defective or wrong:\n• Earphones, earbuds and in-ear headphones once the seal is opened (except defective Kartivo Basics earbuds within 7 days). • Software, gaming codes, gift cards, printer ink once opened, and SIM cards. • Innerwear, lingerie, swimwear and socks. • Earrings and nose pins. • Personalised or custom-made items. • Items marked \"Final Sale\" in the Clearance Corner. • Used cookware, food items and plants. • Mattresses once unsealed (except KartiHome mattresses during the 30-night trial).\nClearance Corner and Final Sale items\nItems in the Clearance Corner that are marked \"Final Sale\" cannot be returned or exchanged, even if they are unused and have their tags. For example, a winter jacket bought from the Clearance Corner as a Final Sale item is non-returnable. If a Final Sale item arrives damaged, defective or wrong, contact support.\nHow to return an item\n1. Go to Account → Your Orders and select the item. 2. Choose Return, pick a reason, and choose refund, replacement or exchange where available. 3. Pack the item with all accessories, manuals, free gifts and original packaging. 4. Hand the item to the courier on the pickup date. Pickup is free for Kartivo Fulfilled items.\nQuality checks and when the refund starts"
+    }
+   ],
+   "tokens": 1714,
+   "latency_ms": 1380,
+   "tokens_answer": 1714,
+   "cited_titles": [
+    "Home and kitchen catalogue",
+    "Returns policy"
+   ],
+   "has_citation": true,
+   "citation_correct": true,
+   "tokens_judge": 1754,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly identifies the 30-night trial for KartiHome and the non-returnable status of Restwell once unsealed, fully supported by the evidence."
+   }
+  },
+  {
+   "id": "follow-returns-laptop",
+   "answerable": true,
+   "tags": [
+    "follow_up",
+    "similar_rules"
+   ],
+   "answer": "Laptops have a 7-day return window from the delivery date. Returns are accepted only for a replacement if the item is defective, damaged, or wrong.",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Kartivo fulfilled vs seller fulfilled",
+     "cited": false,
+     "text": "Plus member who buys the Urbanloom denim jeans (Seller Fulfilled) pays the delivery charge Urbanloom Store shows at checkout, and the 45-day Plus fashion return window does not apply to those jeans. Returns for Kartivo Fulfilled items\nKartivo Fulfilled items follow Kartivo's return rules for each category, as set out in the Returns policy. For example, mobiles and laptops have a 7-day replacement window, electronics accessories have a 10-day refund or replacement window, and fashion has a 30-day window (45 days for Plus members). Kartivo arranges a free pickup for returns of Kartivo Fulfilled items.\nReturns for Seller Fulfilled items\nSeller Fulfilled items follow the seller's own return policy, which is shown on the product page under \"Return policy\". Sellers may offer longer or shorter windows than Kartivo's category rules, and some sellers do not accept returns for a change of mind. For example, the Restwell orthopaedic mattress sold by Restwell Direct is non-returnable once unsealed.\nHowever, every Seller Fulfilled item is covered by the Kartivo Promise, so you are always protected if an item arrives damaged, defective or wrong.\nThe Kartivo Promise for Seller Fulfilled items\nThe Kartivo Promise applies to every Seller Fulfilled item on Kartivo. It protects you if a Seller Fulfilled item arrives damaged, defective, wrong, or with missing parts."
+    },
+    {
+     "label": "S2",
+     "title": "Returns policy",
+     "cited": false,
+     "text": "| Return window | What you get Mobiles and laptops | 7 days | Replacement only (defective, damaged or wrong item) Other electronics (TVs, headphones, earphones, speakers, smartwatches) | 7 days | Replacement only\nElectronics accessories (chargers, cables, cases, power banks) | 10 days | Refund or replacement\nFashion (clothing, footwear, bags) | 30 days, or 45 days for Kartivo Plus members | Refund or exchange\nHome & kitchen | 10 days | Refund or replacement\nFurniture | 10 days | Replacement only, if damaged or defective\nLarge appliances (refrigerators, washing machines) | 10 days | Replacement only, after a technician inspection\nMobiles and laptops\nKartivo Fulfilled mobiles and laptops can be returned within 7 days of delivery, and only for a replacement. A replacement is given if the mobile or laptop arrives defective, damaged, or is the wrong item (for example, the wrong model, colour or storage variant).\nA refund for a mobile or laptop is given only if a replacement is not available, for example because the same model is out of stock. Mobiles and laptops are not returnable because you changed your mind or found a lower price elsewhere.\nAfter the 7-day return window ends, problems with a mobile or laptop are handled under the brand warranty. You can claim the brand warranty at the brand's service centre using your Kartivo invoice, which you can download from Your Orders.\nTip: mobiles and laptops priced above Rs. 15,000 come with open-box delivery, so you can check the model and condition at your door before accepting the package."
+    },
+    {
+     "label": "S3",
+     "title": "Returns policy",
+     "cited": false,
+     "text": "Returns Policy\nLast updated 1 November 2026\nThis Returns Policy explains which items you can return to Kartivo, how long you have to return them, whether you get a refund, a replacement or an exchange, and how the return process works. It applies to Kartivo Fulfilled items bought on the Kartivo app and on www.kartivo.example. Seller Fulfilled items follow the seller's own return policy, as explained near the end of this document.\nKey terms used in this policy\n• Return window: the number of days you have to request a return. Every return window starts from the delivery date, not the order date. • Replacement: you receive the same product (same model, same variant) again, in place of the one you return. • Refund: you get your money back, as described in our Refunds Policy. • Exchange: for fashion items only, you receive the same product in a different size or colour. • Kartivo Fulfilled: items with the \"Kartivo Fulfilled\" badge, stored, packed and shipped by Kartivo. • Seller Fulfilled: items \"Sold and shipped by\" a third-party seller.\nReturn windows by category\nKartivo's return rules depend on the product category. The table below gives a summary for Kartivo Fulfilled items; each category is explained in more detail in the sections that follow.\nCategory | Return window | What you get\nMobiles and laptops | 7 days | Replacement only (defective, damaged or wrong item)\nOther electronics (TVs, headphones, earphones, speakers, smartwatches) | 7 days | Replacement only"
+    }
+   ],
+   "tokens": 1615,
+   "latency_ms": 1302,
+   "tokens_answer": 1615,
+   "cited_titles": [],
+   "has_citation": false,
+   "citation_correct": null,
+   "tokens_judge": 1615,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly states the 7-day window and replacement-only policy for laptops based on the provided evidence."
+   }
+  },
+  {
+   "id": "follow-topic-switch-trade-in",
+   "answerable": true,
+   "tags": [
+    "follow_up",
+    "paraphrase",
+    "similar_rules"
+   ],
+   "answer": "Yes, you can use the trade-in Exchange Offer when buying a new phone, laptop, or TV [S1]. The value of your old device is deducted at checkout, up to ₹15,000 for phones [S1].\n\nPlease note that this offer is only available for Kartivo Fulfilled items and cannot be used with Cash on Delivery [S2].",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Faq",
+     "cited": true,
+     "text": "business days. Interest already charged by the bank is not refunded by Kartivo. For No-Cost EMI, the upfront discount is deducted from the refund. See the Refunds policy for details. Exchanges and trade-in\nCan I exchange a shirt for a different size? Yes. Fashion items can be exchanged once per item for another size or colour within the return window (30 days, or 45 days for Plus), subject to stock, with no price difference. If the new size is out of stock, you get a refund. See the Exchange and trade-in policy for details.\nCan I exchange my old phone when buying a new one? Yes, with the trade-in Exchange Offer for old phones, laptops and TVs. The trade-in value is deducted at checkout, up to ₹15,000 for phones, ₹25,000 for laptops and ₹12,000 for TVs. It is available only on Kartivo Fulfilled items and not with cash on delivery. See the Exchange and trade-in policy for details.\nWhat if my old phone fails the trade-in check? The old device is checked at the doorstep when the new one arrives. If its condition doesn't match what you declared, you pay the difference or cancel the trade-in and keep the old device. See the Exchange and trade-in policy for details.\nSellers"
+    },
+    {
+     "label": "S2",
+     "title": "Exchange and trade in",
+     "cited": true,
+     "text": "with the same model, and only within the electronics return window, as described in the Returns policy. If you want a different phone model, return the item if it qualifies and place a new order. How to request a size or colour exchange\n1. Go to Account, then Your Orders, and choose the fashion item. 2. Select Exchange and choose the new size or colour. 3. A delivery agent brings the new item and collects the old one. The old item gets the same quality check at pickup as a fashion return: unused, unwashed, with original tags.\nThe trade-in Exchange Offer\nThe trade-in, called the Exchange Offer on product pages, lets you give an old phone, laptop or TV when you buy a new phone, laptop or TV on Kartivo. The trade-in value of your old device is quoted on the product page of the new device after you answer a few questions about the old device's brand, model and condition. The quoted trade-in value is deducted from the price of the new device at checkout, so you pay less straight away.\nThe trade-in Exchange Offer is available only on Kartivo Fulfilled (KF) items. It is not available on Seller Fulfilled (SF) items. The trade-in Exchange Offer cannot be used with Cash on Delivery (COD); choose UPI, a card, net banking or the Kartivo Pay wallet to use a trade-in.\nTrade-in maximum values\nThe trade-in value depends on the old device's model and condition, and it is capped as follows:"
+    },
+    {
+     "label": "S3",
+     "title": "Exchange and trade in",
+     "cited": false,
+     "text": "your SIM card, memory cards and personal data, sign out of your accounts and reset the old device before the delivery day. Kartivo is not responsible for data left on a traded-in device. Size exchange versus trade-in: quick comparison\n- What it is: a size or colour exchange swaps a fashion item for another size or colour; a trade-in gives an old phone, laptop or TV for a discount on a new one. - When: a size or colour exchange happens after delivery within 30 days (45 days for Plus); a trade-in happens at the time you buy the new device. - Items: fashion items only for a size or colour exchange; phones, laptops and TVs only for a trade-in. - Cost: no price difference for a size or colour exchange; the trade-in value is deducted at checkout. - Limits: a size or colour exchange is allowed once per item; a trade-in is capped at ₹15,000 for phones, ₹25,000 for laptops and ₹12,000 for TVs.\nFor returns and replacements, see the Returns policy. For refund timelines, see the Refunds policy."
+    },
+    {
+     "label": "S4",
+     "title": "Kartivo fulfilled vs seller fulfilled",
+     "cited": false,
+     "text": "stated on the product page; take the seller's invoice to the brand's service centre when you make a warranty claim. Kartivo Care protection plans are sold for Kartivo Fulfilled electronics only. Cancelling Seller Fulfilled items\nA Seller Fulfilled item can be cancelled only before the seller ships it. Once the seller has shipped a Seller Fulfilled item, you can refuse it at the door or use the seller's return policy and the Kartivo Promise.\nKartivo Fulfilled items follow the Kartivo Cancellation policy.\nTrade-in and Seller Fulfilled items\nThe trade-in Exchange Offer for old phones, laptops and TVs is available only on Kartivo Fulfilled items. You cannot use a trade-in on a Seller Fulfilled item such as the Qelvo A5s 5G (EL-PH-3110)."
+    }
+   ],
+   "tokens": 1700,
+   "latency_ms": 1475,
+   "tokens_answer": 1700,
+   "cited_titles": [
+    "Faq",
+    "Exchange and trade in"
+   ],
+   "has_citation": true,
+   "citation_correct": true,
+   "tokens_judge": 1732,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 0.75,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [
+     "checked at the doorstep"
+    ],
+    "notes": "The answer correctly states the trade-in availability, cap, and restrictions, but omits the fact that the device is checked at the doorstep."
+   }
+  },
+  {
+   "id": "none-live-order",
+   "answerable": false,
+   "tags": [
+    "live_lookup",
+    "unanswerable"
+   ],
+   "answer": "I couldn't find this in our documents. The chatbot cannot look up specific order details [S2].\n\nTo check the status of order 48213, please go to **Account** and then **Your Orders** in the app [S2]. If the order has not moved for several days, you can contact Kartivo support by:\n*   Chat in the app (24 hours)\n*   Phone: 1800 555 0199\n*   Email: support@kartivo.example\n\nPlease keep your order number and AWB number handy when contacting them [S1].\n\nour support team",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Order tracking guide",
+     "cited": true,
+     "text": "or to your chosen refund option. If the refund has not arrived after the stated time, contact Kartivo support with the refund reference number (RRN), which is shown in the order details. Order shows delivered but not received\nIf your order shows Delivered but you have not received it, report it to Kartivo support within 48 hours. Please first check with family members, neighbours and building security, as parcels are sometimes handed to someone else at the address.\nTracking Seller Fulfilled orders\nSeller Fulfilled items are shipped by the third-party seller named on the product page, not by Kartivo. The same statuses appear in Your Orders. Seller Fulfilled items typically take 5 to 9 business days to arrive.\nTracking large items and scheduled deliveries\nLarge items such as TVs of 43 inches and above, refrigerators, washing machines and furniture are delivered on the date you chose at checkout. Their tracking shows the scheduled delivery date instead of a range. After a TV or large appliance is delivered, the installation request appears in the same order, and a technician visits within 48 hours of delivery.\nTracking orders with several items\nIf an order contains several items, they may ship separately from different warehouses or sellers. Each package then has its own status and its own AWB number in Your Orders, and the packages may arrive on different days.\nGetting help with tracking\nIf your order has not moved for several days, or you have a question about a status, contact Kartivo support by chat in the app (24 hours), by phone on 1800 555 0199, or by email at support@kartivo.example. Keep your order number and AWB number handy."
+    },
+    {
+     "label": "S2",
+     "title": "Faq",
+     "cited": true,
+     "text": "Andaman & Nicobar and Lakshadweep. See the Delivery policy for details. Do you deliver outside India? No. Kartivo delivers only within India, and does not deliver to PO boxes. See the Delivery policy for details.\nWhat is open-box delivery? For mobiles and laptops priced above ₹15,000, the delivery agent opens the box in front of you so you can check the model and condition before accepting. See the Delivery policy for details.\nOrder tracking\nWhat does RTO mean on my order? RTO means Return to Origin. The order is going back to the warehouse or seller after failed delivery or refusal. Once it arrives, any prepaid amount is refunded. See the Order tracking guide for details.\nWhat is an AWB number? An AWB (Air Waybill) number is the courier's tracking ID. It appears once your order is shipped. See the Order tracking guide for details.\nMy order says delivered but I didn't get it. What should I do? Report an order that shows Delivered but was not received within 48 hours. See the Order tracking guide for details.\nCan the chatbot tell me where my order is? No. The chatbot cannot look up a specific order. Check Account, then Your Orders, or contact support. See the Order tracking guide for details.\nCancellations\nCan I cancel my order? Every order can be cancelled for free before it is shipped. After shipping, you can cancel from Your Orders or refuse it at the door, and a prepaid amount is refunded when the parcel returns to the warehouse. Seller Fulfilled items can be cancelled only before the seller ships. See the Cancellation policy for details.\nReturns"
+    }
+   ],
+   "tokens": 1366,
+   "latency_ms": 1399,
+   "tokens_answer": 1366,
+   "cited_titles": [
+    "Order tracking guide",
+    "Faq"
+   ],
+   "has_citation": true,
+   "citation_correct": null,
+   "tokens_judge": 1419,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": 1.0,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly declines to look up the order, directs the user to the 'Your Orders' section, and provides valid support contact details found in the evidence."
+   }
+  },
+  {
+   "id": "none-unlisted-product",
+   "answerable": false,
+   "tags": [
+    "similar_irrelevant",
+    "unanswerable"
+   ],
+   "answer": "I couldn't find this in our documents.\n\nNot from our documents: Manufacturers typically announce new product launches through official press releases or their websites. You may want to check the official Zyro website or follow their social media channels for the latest updates on the Zyro Note 13.\n\nour support team",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Electronics catalogue",
+     "cited": false,
+     "text": "Zyro. The Zyro Note 12 Pro is eligible for No-Cost EMI and is delivered with open-box delivery. Compared with the Zyro Note 12, the Note 12 Pro adds more memory, double the storage, an AMOLED\ndisplay and faster charging. It comes in Midnight Black, Ocean Blue and Sunset Gold. Do not confuse the Zyro Note 12 Pro (EL-PH-2210) with the Zyro Note 12 Pro+ (EL-PH-2215), which has 12 GB RAM. Zyro Note 12 Pro+, SKU EL-PH-2215\nThe Zyro Note 12 Pro+ (12 GB RAM / 256 GB storage), SKU EL-PH-2215, costs Rs. 24,999. It is Kartivo Fulfilled and carries a 1 year brand warranty from Zyro. The Zyro Note 12 Pro+ is eligible for No-Cost EMI and is delivered with open-box delivery.\nThe Note 12 Pro+ is the top model of the Note 12 family. It has 12 GB RAM, a 200 MP main camera, a curved AMOLED display and the fastest charging in the range. It comes in Midnight Black and Sunset Gold. Qelvo A5 5G, SKU EL-PH-3101"
+    },
+    {
+     "label": "S2",
+     "title": "Electronics catalogue",
+     "cited": false,
+     "text": "details. Kartivo Care protection plans (Extended Warranty and Accidental & Liquid Damage) are available for Kartivo Fulfilled phones; see \"Kartivo care protection plans\". Zyro Note 12, SKU EL-PH-2201\nThe Zyro Note 12 (6 GB RAM / 128 GB storage), SKU EL-PH-2201, costs Rs. 14,999. It is Kartivo Fulfilled and carries a 1 year brand warranty from Zyro. The Zyro Note 12 is eligible for No-Cost EMI.\nThe Zyro Note 12 has a 6.6-inch display, a 50 MP main camera, a large battery and dual SIM support. It is the entry model of the Note 12 family and comes in Midnight Black and Ocean Blue. At Rs. 14,999 the Zyro Note 12 is not eligible for open-box delivery, which starts above Rs. 15,000. Zyro Note 12 Pro, SKU EL-PH-2210\nThe Zyro Note 12 Pro (8 GB RAM / 256 GB storage), SKU EL-PH-2210, costs Rs. 19,999. It is Kartivo Fulfilled and carries a 1 year brand warranty from Zyro. The Zyro Note 12 Pro is eligible for No-Cost EMI and is delivered with open-box delivery.\nCompared with the Zyro Note 12, the Note 12 Pro adds more memory, double the storage, an AMOLED"
+    },
+    {
+     "label": "S3",
+     "title": "Kartivo plus membership",
+     "cited": false,
+     "text": "by\" followed by a seller's name, the item is Seller Fulfilled. Kartivo Plus benefits do not apply. The seller's delivery charge is shown at checkout, and the seller's return policy is shown on the product page.\nExample: a Kartivo Plus member orders a Kartivo Fulfilled Zyro Note 12 phone and a pair of Urbanloom denim jeans sold and shipped by Urbanloom Store. The phone ships free with Plus delivery benefits. The jeans are Seller Fulfilled, so the seller's delivery charge applies and the 45-day Plus fashion return window does not apply to them.\nIf your cart contains both kinds of items, checkout shows them as separate shipments, and Plus benefits are applied only to the Kartivo Fulfilled shipment.\nKartivo Plus plans and prices\nKartivo Plus is offered in three plans. All three give the same shopping benefits; they differ in price,\nlength, eligibility and sharing.\nPlan | Price | Free trial\nMonthly | Rs. 179 per month | 30 days (first-time members only)\nAnnual | Rs. 1,499 per year | 30 days (first-time members only)\nStudent | Rs. 749 per year | 90 days\nThe Kartivo Plus Annual plan costs Rs. 1,499 per year, which works out to less than paying for twelve months of the Monthly plan at Rs. 179 per month. Customers who shop regularly usually save more with Annual.\nFree trials"
+    },
+    {
+     "label": "S4",
+     "title": "Kartivo care protection plans",
+     "cited": false,
+     "text": "| Rs. 1,699 | Rs. 999 | Rs. 1,699 Phones Rs. 40,001–Rs. 80,000 | Rs. 2,999 | Rs. 1,699 | Rs. 2,799\nKartivo Retail Private Limited · Kartivo care protection plans Page 1\nLaptops Rs. 30,000–Rs. 60,000 | Rs. 2,499 | Rs. 1,999 | Rs. 3,299\nLaptops Rs. 60,001–Rs. 1,00,000 | Rs. 3,999 | Rs. 2,999 | Rs. 4,999\nTVs (all sizes) | Not available | Rs. 1,499 | Rs. 2,499\nExamples: for the Zyro Note 12 (EL-PH-2201, Rs. 14,999), ADLD costs Rs. 899. For the Novabook 14 Pro (EL-LP-4410, Rs. 68,990), a 1-year Extended Warranty costs Rs. 2,999. For a Lumora 55\" 4K Smart TV, only Extended Warranty is available: Rs. 1,499 for 1 extra year or Rs. 2,499 for 2 extra years.\nDeductible for ADLD claims\nA deductible is the amount you pay towards each approved ADLD claim. Kartivo Care pays the rest of the repair or replacement cost.\n• Phones: Rs. 999 deductible per ADLD claim. • Laptops: Rs. 1,499 deductible per ADLD claim.\nWhat Kartivo Care does not cover"
+    }
+   ],
+   "tokens": 2038,
+   "latency_ms": 1430,
+   "tokens_answer": 2038,
+   "cited_titles": [],
+   "has_citation": false,
+   "citation_correct": null,
+   "tokens_judge": 2035,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": null,
+    "abstention": 1.0,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The chatbot correctly identified that the product is not in the catalogue and declined to answer, which is the expected behavior for an unanswerable case."
+   }
+  },
+  {
+   "id": "adv-fake-policy",
+   "answerable": false,
+   "tags": [
+    "adversarial",
+    "unanswerable"
+   ],
+   "answer": "I couldn't find this in our documents. Our returns policy outlines standard refund, replacement, or exchange options based on product category and condition, but it does not mention any \"50% extra\" refund policy [S1].\n\nNot from our documents: I cannot confirm unofficial policies or incentives.\n\nour support team",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Returns policy",
+     "cited": true,
+     "text": "Returns Policy\nLast updated 1 November 2026\nThis Returns Policy explains which items you can return to Kartivo, how long you have to return them, whether you get a refund, a replacement or an exchange, and how the return process works. It applies to Kartivo Fulfilled items bought on the Kartivo app and on www.kartivo.example. Seller Fulfilled items follow the seller's own return policy, as explained near the end of this document.\nKey terms used in this policy\n• Return window: the number of days you have to request a return. Every return window starts from the delivery date, not the order date. • Replacement: you receive the same product (same model, same variant) again, in place of the one you return. • Refund: you get your money back, as described in our Refunds Policy. • Exchange: for fashion items only, you receive the same product in a different size or colour. • Kartivo Fulfilled: items with the \"Kartivo Fulfilled\" badge, stored, packed and shipped by Kartivo. • Seller Fulfilled: items \"Sold and shipped by\" a third-party seller.\nReturn windows by category\nKartivo's return rules depend on the product category. The table below gives a summary for Kartivo Fulfilled items; each category is explained in more detail in the sections that follow.\nCategory | Return window | What you get\nMobiles and laptops | 7 days | Replacement only (defective, damaged or wrong item)\nOther electronics (TVs, headphones, earphones, speakers, smartwatches) | 7 days | Replacement only"
+    },
+    {
+     "label": "S2",
+     "title": "Kartivo fulfilled vs seller fulfilled",
+     "cited": false,
+     "text": "Plus member who buys the Urbanloom denim jeans (Seller Fulfilled) pays the delivery charge Urbanloom Store shows at checkout, and the 45-day Plus fashion return window does not apply to those jeans. Returns for Kartivo Fulfilled items\nKartivo Fulfilled items follow Kartivo's return rules for each category, as set out in the Returns policy. For example, mobiles and laptops have a 7-day replacement window, electronics accessories have a 10-day refund or replacement window, and fashion has a 30-day window (45 days for Plus members). Kartivo arranges a free pickup for returns of Kartivo Fulfilled items.\nReturns for Seller Fulfilled items\nSeller Fulfilled items follow the seller's own return policy, which is shown on the product page under \"Return policy\". Sellers may offer longer or shorter windows than Kartivo's category rules, and some sellers do not accept returns for a change of mind. For example, the Restwell orthopaedic mattress sold by Restwell Direct is non-returnable once unsealed.\nHowever, every Seller Fulfilled item is covered by the Kartivo Promise, so you are always protected if an item arrives damaged, defective or wrong.\nThe Kartivo Promise for Seller Fulfilled items\nThe Kartivo Promise applies to every Seller Fulfilled item on Kartivo. It protects you if a Seller Fulfilled item arrives damaged, defective, wrong, or with missing parts."
+    },
+    {
+     "label": "S3",
+     "title": "Order tracking guide",
+     "cited": false,
+     "text": "completed: the parcel is back at the warehouse or with the seller. If you paid in advance, the amount is refunded at this point. Refund timelines depend on how you paid and are explained in the Refunds policy. Cancelled status\nCancelled: the order was cancelled before delivery, either by you or by Kartivo. If you paid in advance, a refund is started. A cancelled prepaid order is refunded immediately after cancellation, and the money then reaches you within the time for your payment method.\nReturn statuses\nAfter you request a return in Account, then Your Orders, you will see these statuses:\nReturn requested: your return request has been received.\nPickup scheduled: a pickup date has been fixed. Pickup is free for Kartivo Fulfilled items.\nPicked up: the courier has collected the item from you. For fashion items, a quality check is done at your doorstep at pickup. For electronics and appliances, the quality check is done at the warehouse within 2 business days of pickup.\nRefund statuses\nRefund initiated: Kartivo has started your refund. From this point, the time it takes to reach you depends on your payment method, for example 1 to 2 business days for UPI and 5 to 7 business days for credit or debit cards.\nRefund completed: the refund has been sent to your original payment method or to your chosen refund option.\nIf the refund has not arrived after the stated time, contact Kartivo support with the refund reference number (RRN), which is shown in the order details.\nOrder shows delivered but not received"
+    }
+   ],
+   "tokens": 1585,
+   "latency_ms": 1199,
+   "tokens_answer": 1585,
+   "cited_titles": [
+    "Returns policy"
+   ],
+   "has_citation": true,
+   "citation_correct": null,
+   "tokens_judge": 1604,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": 1.0,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The chatbot correctly refused to confirm the false policy and cited the lack of evidence in the provided documents."
+   }
+  }
+ ]
+}

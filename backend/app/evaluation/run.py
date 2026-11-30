@@ -460,7 +460,8 @@ def compare(result: dict[str, Any], previous: dict[str, Any]) -> list[str]:
 
 def load_previous(spec: str) -> dict[str, Any]:
     if spec == "latest":
-        files = sorted(RESULTS.glob("*.json"))
+        # Answer-quality runs (dev.sh answers) share the folder but have no retrieval metrics.
+        files = sorted(f for f in RESULTS.glob("*.json") if "-answers-" not in f.name)
         if not files:
             raise SystemExit("No earlier results to compare with.")
         path = files[-1]
