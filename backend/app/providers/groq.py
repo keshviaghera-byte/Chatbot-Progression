@@ -6,6 +6,10 @@ Behaviour verified by scripts/probe_groq.py (see docs/providers.md):
 - Reasoning models (gpt-oss) stream extra `reasoning` deltas; they are ignored here.
 - 413 = a single request exceeds the per-minute token limit (not retryable even though the
   response carries Retry-After). 429 = limit temporarily exhausted (retryable).
+- Tool calls (V4, scripts/probe_tools.py): `delta.tool_calls[i]` with `index`, `id`, `function.name` and
+  `function.arguments` (a JSON string); Groq sent each call whole, but OpenAI-style streams may split the
+  arguments, so they are joined by `index` and emitted once the stream ends. A model's invalid tool call is
+  `tool_use_failed`: HTTP 400 when not streaming, an `error` chunk after HTTP 200 when streaming.
 """
 
 from __future__ import annotations
@@ -19,6 +23,7 @@ import httpx
 
 from app.core.logging import get_logger
 from app.providers.base import (
+    ChatMessage,
     ChatRequest,
     ChatResult,
     Finish,
@@ -31,9 +36,12 @@ from app.providers.base import (
     ProviderRequestTooLarge,
     ProviderStreamInterrupted,
     ProviderTimeout,
+    ProviderToolUseFailed,
     ProviderUnavailable,
     StreamEvent,
     TextDelta,
+    ToolCall,
+    ToolCallEvent,
     Usage,
     UsageEvent,
 )
@@ -122,6 +130,7 @@ class GroqProvider:
         payload = build_payload(request, stream=True)
         finish_reason: str | None = None
         usage: Usage | None = None
+        calls = _ToolCallParts()
         try:
             async with self._client.stream(
                 "POST", "/chat/completions", json=payload, headers=self._headers
@@ -132,15 +141,15 @@ class GroqProvider:
                 rate_limit = rate_limit_headers(resp)
                 async for chunk in iter_sse_json(resp.aiter_lines()):
                     if chunk.get("error"):
-                        raise ProviderUnavailable(
-                            "Provider reported an error mid-stream.", detail=chunk["error"]
-                        )
+                        raise error_from_stream_chunk(chunk["error"])
                     for choice in chunk.get("choices") or []:
                         delta = choice.get("delta") or {}
                         content = delta.get("content")  # `reasoning` deltas are deliberately ignored
                         if content:
                             state.emitted = True
                             yield TextDelta(content)
+                        for part in delta.get("tool_calls") or []:
+                            calls.add(part)
                         if choice.get("finish_reason"):
                             finish_reason = choice["finish_reason"]
                     raw_usage = chunk.get("usage") or (chunk.get("x_groq") or {}).get("usage")
@@ -159,10 +168,13 @@ class GroqProvider:
                 state, ProviderUnavailable(f"Network error talking to provider ({type(exc).__name__}).")
             ) from exc
         except ProviderError as exc:
-            if state.emitted and not isinstance(exc, ProviderStreamInterrupted):
+            # A rejected tool call stays itself even after a progress note: the tool loop handles it.
+            if state.emitted and not isinstance(exc, ProviderStreamInterrupted | ProviderToolUseFailed):
                 raise self._interrupted_or(state, exc) from exc
             raise
 
+        for call in calls.complete():
+            yield ToolCallEvent(call)
         if usage is not None:
             yield UsageEvent(usage)
         yield Finish(reason=finish_reason, attempts=attempt, rate_limit=rate_limit)
@@ -184,6 +196,10 @@ class GroqProvider:
             body = resp.json()
             choice = body["choices"][0]
             text = choice["message"].get("content") or ""
+            parts = _ToolCallParts()
+            for i, raw in enumerate(choice["message"].get("tool_calls") or []):
+                parts.add({"index": i, **raw})
+            tool_calls = tuple(parts.complete())
         except (ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
             raise ProviderMalformedResponse("Provider returned an unexpected response shape.") from exc
         raw_usage = body.get("usage") or (body.get("x_groq") or {}).get("usage")
@@ -192,6 +208,7 @@ class GroqProvider:
             usage=parse_usage(raw_usage) if raw_usage else None,
             finish_reason=choice.get("finish_reason"),
             attempts=attempt,
+            tool_calls=tool_calls,
         )
 
     # ------------------------------------------------------------------ helpers
@@ -226,13 +243,46 @@ class _AttemptState:
         self.emitted = False
 
 
+class _ToolCallParts:
+    """Joins tool-call fragments by `index` (id and name come once, arguments may come in pieces)."""
+
+    def __init__(self) -> None:
+        self._parts: dict[int, dict[str, Any]] = {}
+
+    def add(self, part: dict[str, Any]) -> None:
+        index = part.get("index", 0)
+        if not isinstance(index, int):
+            raise ProviderMalformedResponse("Provider sent a tool call without a valid index.")
+        slot = self._parts.setdefault(index, {"id": None, "name": None, "arguments": []})
+        slot["id"] = part.get("id") or slot["id"]
+        function = part.get("function") or {}
+        slot["name"] = function.get("name") or slot["name"]
+        if function.get("arguments"):
+            slot["arguments"].append(str(function["arguments"]))
+
+    def complete(self) -> list[ToolCall]:
+        out = []
+        for index in sorted(self._parts):
+            slot = self._parts[index]
+            if not slot["name"]:
+                raise ProviderMalformedResponse("Provider sent a tool call without a name.")
+            out.append(
+                ToolCall(
+                    id=slot["id"] or f"call_{index}",
+                    name=slot["name"],
+                    arguments="".join(slot["arguments"]) or "{}",
+                )
+            )
+        return out
+
+
 # ---------------------------------------------------------------------- mapping functions
 
 
 def build_payload(request: ChatRequest, *, stream: bool) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "model": request.model,
-        "messages": [{"role": m.role, "content": m.content} for m in request.messages],
+        "messages": [_message(m) for m in request.messages],
         "max_tokens": request.max_tokens,
         "stream": stream,
     }
@@ -240,9 +290,31 @@ def build_payload(request: ChatRequest, *, stream: bool) -> dict[str, Any]:
         payload["temperature"] = request.temperature
     if request.reasoning_effort:
         payload["reasoning_effort"] = request.reasoning_effort
+    if request.tools:
+        payload["tools"] = [
+            {
+                "type": "function",
+                "function": {"name": t.name, "description": t.description, "parameters": t.parameters},
+            }
+            for t in request.tools
+        ]
+        payload["tool_choice"] = "auto"  # the only choice that works on every model (decision #73)
     if stream:
         payload["stream_options"] = {"include_usage": True}
     return payload
+
+
+def _message(m: ChatMessage) -> dict[str, Any]:
+    out: dict[str, Any] = {"role": m.role, "content": m.content}
+    if m.tool_calls:
+        out["content"] = m.content or None
+        out["tool_calls"] = [
+            {"id": c.id, "type": "function", "function": {"name": c.name, "arguments": c.arguments}}
+            for c in m.tool_calls
+        ]
+    if m.role == "tool":
+        out["tool_call_id"] = m.tool_call_id
+    return out
 
 
 def parse_usage(raw: dict[str, Any]) -> Usage:
@@ -269,6 +341,32 @@ def _retry_after(resp: httpx.Response) -> float | None:
         return None
 
 
+def _provider_error(resp: httpx.Response) -> dict[str, Any]:
+    try:
+        err = resp.json().get("error")
+    except (ValueError, AttributeError):
+        return {}
+    return err if isinstance(err, dict) else {}
+
+
+def _tool_use_failed(err: dict[str, Any], *, status_code: int | None) -> ProviderToolUseFailed:
+    return ProviderToolUseFailed(
+        "The model made an invalid tool call.",
+        status_code=status_code,
+        detail={
+            "message": str(err.get("message") or "")[:500],
+            "failed_generation": str(err.get("failed_generation") or "")[:500],
+        },
+    )
+
+
+def error_from_stream_chunk(err: Any) -> ProviderError:
+    """An `error` chunk inside a 200 stream."""
+    if isinstance(err, dict) and err.get("code") == "tool_use_failed":
+        return _tool_use_failed(err, status_code=err.get("status_code"))
+    return ProviderUnavailable("Provider reported an error mid-stream.", detail=err)
+
+
 def _provider_message(resp: httpx.Response) -> str:
     try:
         err = resp.json().get("error") or {}
@@ -292,6 +390,9 @@ def error_from_response(resp: httpx.Response) -> ProviderError:
             "The AI provider's rate limit was reached.", retry_after=_retry_after(resp), **kwargs
         )
     if status in (400, 404, 422):
+        err = _provider_error(resp)
+        if err.get("code") == "tool_use_failed":
+            return _tool_use_failed(err, status_code=status)
         if "reduce the length" in detail.lower() or "context length" in detail.lower():
             return ProviderContextTooLarge("The conversation is too long for this model.", **kwargs)
         return ProviderBadRequest("The AI provider rejected the request.", **kwargs)

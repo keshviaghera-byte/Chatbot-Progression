@@ -10,16 +10,39 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
 
-Role = Literal["system", "user", "assistant"]
+Role = Literal["system", "user", "assistant", "tool"]
 
 
 # --- Requests -----------------------------------------------------------------
 
 
 @dataclass(frozen=True, slots=True)
+class ToolSpec:
+    """A tool the model may ask for (V4). `parameters` is a JSON schema object."""
+
+    name: str
+    description: str
+    parameters: dict[str, Any]
+
+
+@dataclass(frozen=True, slots=True)
+class ToolCall:
+    """A tool the model asked for. `arguments` is the raw JSON text the model wrote: it is a request,
+    not trusted input; the tool framework parses and validates it (docs/v4-plan.md §B)."""
+
+    id: str
+    name: str
+    arguments: str
+
+
+@dataclass(frozen=True, slots=True)
 class ChatMessage:
     role: Role
     content: str
+    # Assistant messages that asked for tools (V4); content may then be "" (or a progress note).
+    tool_calls: tuple[ToolCall, ...] = ()
+    # `tool` messages: the id of the call this message is the result of.
+    tool_call_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,6 +53,9 @@ class ChatRequest:
     temperature: float | None = None
     # Only sent to models flagged `reasoning = true` in the registry.
     reasoning_effort: str | None = None
+    # Tools offered to the model (V4), always with `tool_choice: auto`. Empty = a plain text request; that is
+    # also how a text answer is forced: `tool_choice` none/required/named fail on gpt-oss (decision #73).
+    tools: tuple[ToolSpec, ...] = ()
 
 
 # --- Responses / stream events ---------------------------------------------------
@@ -61,7 +87,14 @@ class Finish:
     rate_limit: dict[str, str] = field(default_factory=dict)
 
 
-StreamEvent = TextDelta | UsageEvent | Finish
+@dataclass(frozen=True, slots=True)
+class ToolCallEvent:
+    """A complete tool call, emitted once the stream has ended (calls may arrive in fragments)."""
+
+    call: ToolCall
+
+
+StreamEvent = TextDelta | ToolCallEvent | UsageEvent | Finish
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,6 +103,7 @@ class ChatResult:
     usage: Usage | None
     finish_reason: str | None
     attempts: int
+    tool_calls: tuple[ToolCall, ...] = ()
 
 
 # --- Errors -----------------------------------------------------------------------
@@ -112,6 +146,13 @@ class ProviderAuthError(ProviderError):
 class ProviderBadRequest(ProviderError):
     code = "provider_bad_request"
     http_status = 502
+
+
+class ProviderToolUseFailed(ProviderBadRequest):
+    """The provider rejected the model's own tool call (Groq `tool_use_failed`, also sent mid-stream after
+    HTTP 200). Not retried as-is: the tool loop retries the step once without tools (decision #73)."""
+
+    code = "tool_use_failed"
 
 
 class ProviderContextTooLarge(ProviderBadRequest):
@@ -163,7 +204,8 @@ class ProviderAdapter(Protocol):
     name: str
 
     def stream(self, request: ChatRequest) -> AsyncIterator[StreamEvent]:
-        """Yield TextDelta* then optionally UsageEvent, then exactly one Finish. Raises ProviderError."""
+        """Yield TextDelta*, then ToolCallEvent* (if the model asked for tools), then optionally UsageEvent,
+        then exactly one Finish. Raises ProviderError."""
         ...
 
     async def complete(self, request: ChatRequest) -> ChatResult: ...

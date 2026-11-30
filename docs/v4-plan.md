@@ -146,7 +146,7 @@ email or third-party API, no autonomous background tasks.
 | # | Step | Tests |
 |---|---|---|
 | 0 | ✅ **Done 2026-12-01** (`docs/providers.md` → Tool calling, decision #73). **Probe** Groq tool calling: streamed `tool_calls` format, parallel calls, `tool_choice`, token cost of a tool schema, gpt-oss behaviour; record in `docs/providers.md`, decisions in `docs/decisions.md` | Probe output (real Groq, a few requests) |
-| 1 | Provider layer: tools in requests, `ToolCall` events, `tool` messages, fake-provider markers | respx: streamed fragments assembled, malformed arguments, finish reasons, no tools for a model without them |
+| 1 | ✅ **Done 2026-12-01.** Provider layer: tools in requests, `ToolCall` events, `tool` messages, fake-provider markers | respx: streamed fragments assembled, malformed arguments, finish reasons, no tools for a model without them |
 | 2 | Tool framework + `tool_calls` table + `get_business_info` and `lookup_product` + one tool step in chat | Unit: validation, timeout, output cap; integration: a turn calls a tool and answers, the call is recorded |
 | 3 | The bounded loop, SSE events, UI tool steps, cancel during a tool, history summaries | Step limit, cancel mid-tool, provider error after a tool ran (no re-run), e2e tool chip |
 | 4 | Mock business data (`products`, `orders`) + `get_order_status` + `calculate_quote` | Someone else's order → not found; quote is deterministic; arguments from the model can't change the user |

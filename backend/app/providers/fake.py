@@ -17,6 +17,17 @@ by putting a marker anywhere in the last user message:
     [fake:bad_cite]     -> appends " [S9]" (a label that was never sent)
     [fake:general]      -> answers with the "not found" + general-information form
 
+Tool calls (V4), only when the request offers tools (otherwise the markers are just echoed text):
+
+    [fake:tool:NAME {json}]  -> asks for tool NAME with these arguments (raw text: invalid JSON is passed on
+                                as-is, for validation tests); several markers = several calls in one reply.
+                                A NAME that wasn't offered -> ProviderToolUseFailed (Groq checks names too).
+    [fake:tool_note]         -> writes "Let me check." before the calls (qwen does this)
+    [fake:tool_loop]         -> asks for the first offered tool again at every step (step-limit tests)
+    [fake:tool_use_failed]   -> ProviderToolUseFailed (Groq's `tool_use_failed`)
+
+Once the latest message is a tool result, the reply is text quoting the tool results.
+
 Tests can also queue one-shot failures: `provider.fail_next.append(ProviderUnavailable(...))`.
 
 V3.5 evaluations with the fake provider: a query-rewrite request returns the latest message unchanged, and
@@ -28,6 +39,7 @@ from __future__ import annotations
 import asyncio
 import re
 from collections.abc import AsyncIterator
+from itertools import count
 
 from app.providers.base import (
     ChatRequest,
@@ -40,14 +52,20 @@ from app.providers.base import (
     ProviderRequestTooLarge,
     ProviderStreamInterrupted,
     ProviderTimeout,
+    ProviderToolUseFailed,
     ProviderUnavailable,
     StreamEvent,
     TextDelta,
+    ToolCall,
+    ToolCallEvent,
     Usage,
     UsageEvent,
 )
 
 _MARKER = re.compile(r"\[fake:([a-z_]+)\]")
+# `[fake:tool:NAME]` or `[fake:tool:NAME {...}]`; the arguments end at a `}]` followed by a space or the end,
+# so they may contain arrays (`{"items": [{"sku": "A"}]}`).
+_TOOL_MARKER = re.compile(r"\[fake:tool:([a-z_]+)(?: (\{.*?\}))?\](?=\s|$)", re.DOTALL)
 
 _FAILURES: dict[str, ProviderError] = {
     "rate_limit": ProviderRateLimited("Fake rate limit.", status_code=429, retry_after=7),
@@ -69,6 +87,7 @@ class FakeProvider:
         # Errors raised (once each, in order) by the next stream() calls, before any output.
         self.fail_next: list[ProviderError] = []
         self._failed_once: set[str] = set()
+        self._call_ids = count(1)
 
     async def aclose(self) -> None:
         return None
@@ -95,8 +114,15 @@ class FakeProvider:
                 )
                 + '"unsupported_claims": [], "missing_facts": [], "notes": "fake judge"}'
             )
+        if request.tools and request.messages and request.messages[-1].role == "tool":
+            results = []
+            for m in reversed(request.messages):
+                if m.role != "tool":
+                    break
+                results.append(m.content)
+            return "(fake reply) Tool results: " + " | ".join(reversed(results))
         markers = set(_MARKER.findall(last))
-        text = _MARKER.sub("", last).strip()
+        text = _TOOL_MARKER.sub("", _MARKER.sub("", last)).strip()
         reply = f"(fake reply) You said: {text}" if text else "(fake reply) Hello!"
         # V2 markers for citation tests (docs/v2-architecture.md §19).
         if "general" in markers:
@@ -114,8 +140,27 @@ class FakeProvider:
             reply += " [S9]"
         return reply
 
+    def _tool_calls(self, request: ChatRequest, markers: set[str]) -> list[ToolCall]:
+        """The calls this step asks for (empty = answer with text)."""
+        if not request.tools:
+            return []
+        offered = {t.name for t in request.tools}
+        if "tool_use_failed" in markers:
+            raise ProviderToolUseFailed("Fake invalid tool call.", status_code=400)
+        if "tool_loop" in markers:
+            return [ToolCall(f"fake_{next(self._call_ids)}", request.tools[0].name, "{}")]
+        if request.messages and request.messages[-1].role == "tool":
+            return []
+        calls = []
+        for name, args in _TOOL_MARKER.findall(self._last_user(request)):
+            if name not in offered:
+                raise ProviderToolUseFailed(f"Fake: tool {name!r} was not offered.", status_code=400)
+            calls.append(ToolCall(f"fake_{next(self._call_ids)}", name, args or "{}"))
+        return calls
+
     def _usage(self, request: ChatRequest, reply: str) -> Usage:
         prompt = sum(len(m.content) for m in request.messages) // 4 + 4 * len(request.messages)
+        prompt += sum(len(t.description) + len(str(t.parameters)) for t in request.tools) // 4
         out = max(1, len(reply) // 4)
         return Usage(input_tokens=prompt, output_tokens=out, total_tokens=prompt + out)
 
@@ -130,9 +175,21 @@ class FakeProvider:
         for name, err in _FAILURES.items():
             if name in markers:
                 raise type(err)(err.message, status_code=err.status_code, retry_after=err.retry_after)
+        delay = self.slow_delay_s if "slow" in markers else self.chunk_delay_s
+        calls = self._tool_calls(request, markers)
+        if calls:
+            note = "Let me check." if "tool_note" in markers else ""
+            if note:
+                yield TextDelta(note)
+            if delay:
+                await asyncio.sleep(delay)
+            for call in calls:
+                yield ToolCallEvent(call)
+            yield UsageEvent(self._usage(request, note + "".join(c.arguments for c in calls)))
+            yield Finish(reason="tool_calls", attempts=1)
+            return
         reply = self._reply(request)
         words = reply.split(" ")
-        delay = self.slow_delay_s if "slow" in markers else self.chunk_delay_s
         for i, word in enumerate(words):
             if "cut" in markers and i == len(words) // 2:
                 raise ProviderStreamInterrupted("Fake stream cut after partial output.")
@@ -144,10 +201,19 @@ class FakeProvider:
 
     async def complete(self, request: ChatRequest) -> ChatResult:
         text: list[str] = []
+        calls: list[ToolCall] = []
         usage = None
         async for event in self.stream(request):
             if isinstance(event, TextDelta):
                 text.append(event.text)
+            elif isinstance(event, ToolCallEvent):
+                calls.append(event.call)
             elif isinstance(event, UsageEvent):
                 usage = event.usage
-        return ChatResult(text="".join(text), usage=usage, finish_reason="stop", attempts=1)
+        return ChatResult(
+            text="".join(text),
+            usage=usage,
+            finish_reason="tool_calls" if calls else "stop",
+            attempts=1,
+            tool_calls=tuple(calls),
+        )

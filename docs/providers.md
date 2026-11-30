@@ -94,6 +94,13 @@ both `usage` and `x_groq.usage`, as for text. gpt-oss also streams `reasoning`/`
 call; non-streamed gpt-oss messages have a `reasoning` field and `content: null`. The OpenAI format allows
 arguments split over several deltas, so the adapter still concatenates by `index`.
 
+**`tool_use_failed` while streaming** (one extra request, gpt-oss-20b with `tool_choice: "none"`, V4 step 1):
+the response is **HTTP 200**, then an SSE `event: error` line and
+`data: {"error": {"message": …, "type": "invalid_request_error", "code": "tool_use_failed",
+"failed_generation": …, "status_code": 400}}`, with no `[DONE]`. Before V4 the adapter turned every
+mid-stream error into a retryable `ProviderUnavailable`; a `tool_use_failed` chunk is now
+`ProviderToolUseFailed` and is not retried as-is.
+
 **Consequences for V4** (decision #73):
 - The 5 schemas cost **~680 prompt tokens on qwen for every model step**. A 3-step turn adds ~2k tokens,
   so schemas must count in the context budget, only relevant tools are sent, and descriptions stay short.

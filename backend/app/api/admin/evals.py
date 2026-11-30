@@ -383,9 +383,11 @@ async def start(
 async def worker_status(_: AdminUser, db: DbSession) -> dict[str, Any]:
     alive = (
         await db.scalar(
-            text("SELECT count(*) FROM pg_stat_activity WHERE application_name = :n").bindparams(
-                n=WORKER_APPLICATION_NAME
-            )
+            # Only a worker on THIS database: another stack's worker on the same server doesn't count.
+            text(
+                "SELECT count(*) FROM pg_stat_activity"
+                " WHERE application_name = :n AND datname = current_database()"
+            ).bindparams(n=WORKER_APPLICATION_NAME)
         )
         or 0
     ) > 0
