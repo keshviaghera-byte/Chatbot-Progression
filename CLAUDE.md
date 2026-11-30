@@ -1,7 +1,7 @@
 # AI Business Assistant
 
 One evolving AI business-assistant app (customer-support chatbot first). Full roadmap: `docs/ROADMAP.md`.
-Current milestone: **V2 complete** (documents and RAG; `docs/v2-acceptance.md`, design in `docs/v2-architecture.md`). V1: `docs/v1-acceptance.md`. Decisions in `docs/decisions.md`; next is V3 (roadmap §18).
+Current milestone: **V3 complete, pending owner sign-off** (measured RAG quality; `docs/v3-acceptance.md`, evaluation in `docs/eval/`). V2: `docs/v2-acceptance.md`; V1: `docs/v1-acceptance.md`. Decisions in `docs/decisions.md`; next is V4 (roadmap §25).
 
 ## Stack
 - Backend: Python 3.12 (uv) · FastAPI · Pydantic v2 · SQLAlchemy 2.0 async + asyncpg · Alembic · HTTPX · structlog
