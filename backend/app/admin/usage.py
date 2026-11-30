@@ -63,7 +63,8 @@ async def used_tokens(db: AsyncSession, user_id: uuid.UUID, since: datetime) -> 
         select(func.coalesce(func.sum(_tokens_expr()), 0))
         .select_from(LlmCall)
         .outerjoin(Message, Message.id == LlmCall.message_id)
-        .where(LlmCall.user_id == user_id, LlmCall.created_at >= since)
+        # Evaluation runs (V3.5) are an admin's deliberate spend, shown on their own: not a chat limit.
+        .where(LlmCall.user_id == user_id, LlmCall.created_at >= since, LlmCall.kind != "eval")
     )
     return int(await db.scalar(stmt) or 0)
 

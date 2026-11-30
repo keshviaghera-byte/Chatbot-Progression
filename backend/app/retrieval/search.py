@@ -65,6 +65,7 @@ class Evidence:
     # Why candidates didn't make it (traced per turn, V3 step 3).
     kb_below_threshold: int = 0
     kb_duplicates: int = 0
+    kb_rescued: int = 0  # below the threshold but passed by keyword rescue (V3.5)
     dropped_for_budget: int = 0
     budget_tokens: int = 0
 
@@ -372,15 +373,22 @@ def select_evidence(
     runtime: RuntimeSettings,
     available_tokens: int,
     query: str = "",
-    mmr_lambda: float = 1.0,
-    compression_sentences: int = 0,
+    mmr_lambda: float | None = None,
+    compression_sentences: int | None = None,
 ) -> Evidence:
     """Fit whole sources into the evidence budget: customer files first, then company knowledge (§10.2).
 
     V3 step 7 (app/retrieval/selection.py), company knowledge only and off by default: `mmr_lambda` < 1
     reorders for diversity, `compression_sentences` > 0 trims each chunk to its most query-like sentences.
+    Both default to the runtime settings (V3.5). `runtime.keyword_rescue_top_n` > 0 lets a chunk ranked in
+    the keyword-search top N pass the score threshold (exact codes the embedding blurs).
     """
     from app.retrieval import selection
+
+    if mmr_lambda is None:
+        mmr_lambda = runtime.mmr_lambda
+    if compression_sentences is None:
+        compression_sentences = runtime.compression_sentences
 
     ev = Evidence(searched=True)
     cap = max(0, min(runtime.evidence_budget_tokens, available_tokens))
@@ -389,7 +397,15 @@ def select_evidence(
     def cost(c: Candidate) -> int:
         return estimate_text_tokens(render_source(_block("S99", c))) + 1
 
-    relevant_kb = [c for c in kb_candidates if (c.score or 0) >= runtime.retrieval_min_score]
+    rescue = runtime.keyword_rescue_top_n
+
+    def passes(c: Candidate) -> bool:
+        if (c.score or 0) >= runtime.retrieval_min_score:
+            return True
+        return bool(rescue) and c.keyword_rank is not None and c.keyword_rank <= rescue
+
+    relevant_kb = [c for c in kb_candidates if passes(c)]
+    ev.kb_rescued = sum((c.score or 0) < runtime.retrieval_min_score for c in relevant_kb)
     ev.best_kb_score = max((c.score or 0 for c in kb_candidates), default=None)
     deduped: list[Candidate] = []
     for c in relevant_kb:

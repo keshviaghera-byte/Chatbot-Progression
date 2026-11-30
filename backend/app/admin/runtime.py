@@ -18,7 +18,7 @@ import asyncio
 import time
 import uuid
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
@@ -66,6 +66,18 @@ class RuntimeSettings(BaseModel):
     retrieval_top_k: int = Field(ge=1, le=20)
     retrieval_min_score: float = Field(ge=0.0, le=1.0)
     customer_instructions_max_chars: int = Field(ge=0, le=4000)
+    # RAG techniques (V3.5: every V3 technique switchable here; measured in docs/eval/, explained by
+    # app/retrieval/techniques.py). Defaults are the V3 adopted configuration.
+    retrieval_mode: Literal["vector", "hybrid"] = "hybrid"
+    hybrid_candidates: int = Field(default=20, ge=1, le=100)
+    rrf_k: int = Field(default=60, ge=1, le=1000)
+    rerank_enabled: bool = True
+    rerank_candidates: int = Field(default=10, ge=2, le=50)
+    query_rewrite_enabled: bool = False
+    query_rewrite_history_turns: int = Field(default=4, ge=1, le=10)
+    keyword_rescue_top_n: int = Field(default=0, ge=0, le=10)
+    mmr_lambda: float = Field(default=1.0, ge=0.0, le=1.0)
+    compression_sentences: int = Field(default=0, ge=0, le=20)
     # Access and limits
     registration_open: bool = True
     daily_token_limit_per_user: int = Field(default=0, ge=0, le=100_000_000)
@@ -114,11 +126,42 @@ class RuntimeSettings(BaseModel):
             retrieval_top_k=settings.retrieval_top_k,
             retrieval_min_score=settings.retrieval_min_score,
             customer_instructions_max_chars=settings.customer_instructions_max_chars,
+            retrieval_mode=settings.retrieval_mode,
+            hybrid_candidates=settings.hybrid_candidates,
+            rrf_k=settings.rrf_k,
+            rerank_enabled=True,  # on when a model is loaded (RERANK_MODEL decides what loads)
+            rerank_candidates=settings.rerank_candidates,
+            query_rewrite_enabled=settings.query_rewrite_enabled,
+            keyword_rescue_top_n=settings.keyword_rescue_top_n,
+            mmr_lambda=settings.selection_mmr_lambda,
+            compression_sentences=settings.evidence_compression_sentences,
             registration_open=settings.registration_open,
             daily_token_limit_per_user=settings.daily_token_limit_per_user,
             usage_day_timezone=settings.usage_day_timezone,
             knowledge_gap_log_enabled=settings.knowledge_gap_log_enabled,
         )
+
+
+# Settings that change what the retrieval pipeline does: what an evaluation run records and can override.
+TECHNIQUE_FIELDS: tuple[str, ...] = (
+    "retrieval_mode",
+    "hybrid_candidates",
+    "rrf_k",
+    "rerank_enabled",
+    "rerank_candidates",
+    "query_rewrite_enabled",
+    "query_rewrite_history_turns",
+    "retrieval_top_k",
+    "retrieval_min_score",
+    "keyword_rescue_top_n",
+    "mmr_lambda",
+    "compression_sentences",
+    "evidence_budget_tokens",
+)
+
+
+def technique_config(rs: RuntimeSettings) -> dict[str, Any]:
+    return {k: getattr(rs, k) for k in TECHNIQUE_FIELDS}
 
 
 # ------------------------------------------------------------------------ budget arithmetic
@@ -198,6 +241,10 @@ def problems(rs: RuntimeSettings, registry: ModelRegistry) -> list[dict[str, str
             f"evidence and {MIN_MESSAGE_RESERVE_TOKENS} for the message. Raise the budget or shorten the "
             "instructions.",
         )
+    if rs.query_rewrite_enabled and rs.default_model not in known:
+        bad("query_rewrite_enabled", "Query rewriting uses the default model, which is not available.")
+    if rs.keyword_rescue_top_n and rs.retrieval_mode != "hybrid":
+        bad("keyword_rescue_top_n", "Keyword rescue needs hybrid search (keyword ranks exist only there).")
     if rs.evidence_min_tokens > rs.evidence_budget_tokens:
         bad("evidence_min_tokens", "Can't be larger than the evidence budget.")
     max_evidence = rs.context_budget_tokens - s - MIN_MESSAGE_RESERVE_TOKENS

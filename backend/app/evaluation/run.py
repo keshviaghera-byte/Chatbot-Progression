@@ -215,10 +215,10 @@ async def run_case(
             query_vec=vec,
             model=embedder.name,
             k=SEARCH_K,
-            mode=settings.retrieval_mode,
+            mode=runtime.retrieval_mode,
             query_text=query,
-            candidates=settings.hybrid_candidates,
-            rrf_k=settings.rrf_k,
+            candidates=runtime.hybrid_candidates,
+            rrf_k=runtime.rrf_k,
         )
     t2 = time.perf_counter()
     if reranker is not None:
@@ -232,8 +232,6 @@ async def run_case(
         runtime=runtime,
         available_tokens=runtime.evidence_budget_tokens,
         query=query,
-        mmr_lambda=settings.selection_mmr_lambda,
-        compression_sentences=settings.evidence_compression_sentences,
     )
     sent = [
         Hit(s.candidate.rank or 0, s.candidate.title, s.candidate.text, s.candidate.score)
@@ -509,6 +507,9 @@ async def main(args: argparse.Namespace) -> int:
         evidence_compression_sentences=base.evidence_compression_sentences
         if args.compress is None
         else args.compress,
+        keyword_rescue_top_n=base.keyword_rescue_top_n
+        if args.keyword_rescue is None
+        else args.keyword_rescue,
     )
     app = create_app(settings, provider=FakeProvider(chunk_delay_s=0))
     async with app.router.lifespan_context(app):
@@ -544,6 +545,7 @@ async def main(args: argparse.Namespace) -> int:
             "query_mode": args.query,
             "selection_mmr_lambda": settings.selection_mmr_lambda,
             "evidence_compression_sentences": settings.evidence_compression_sentences,
+            "keyword_rescue_top_n": runtime.keyword_rescue_top_n,
             "rewrite": rewrite_info,
         }
     result = {
@@ -598,6 +600,9 @@ def cli() -> None:
     )
     parser.add_argument("--mmr", type=float, help="MMR lambda for selection (1.0 = off)")
     parser.add_argument("--compress", type=int, help="keep N sentences per chunk (0 = off)")
+    parser.add_argument(
+        "--keyword-rescue", type=int, help="keyword top N passes the threshold (0 = off; needs hybrid)"
+    )
     parser.add_argument(
         "--budget", type=int, help="evidence budget in tokens (default: EVIDENCE_BUDGET_TOKENS)"
     )

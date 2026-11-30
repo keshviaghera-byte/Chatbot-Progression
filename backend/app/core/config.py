@@ -111,6 +111,10 @@ class Settings(BaseSettings):
     selection_mmr_lambda: float = Field(default=1.0, ge=0.0, le=1.0)
     # 0 = send whole chunks; N = trim each chunk to its N sentences most like the question.
     evidence_compression_sentences: int = Field(default=0, ge=0, le=20)
+    # V3.5: rewrite follow-ups with the LLM before searching (off: V2's short-follow-up rule).
+    query_rewrite_enabled: bool = False
+    # V3.5: 0 = off; N = a chunk ranked in the keyword top N passes the score threshold (exact lookups).
+    keyword_rescue_top_n: int = Field(default=0, ge=0, le=10)
     customer_instructions_max_chars: int = Field(default=1000, ge=0, le=4000)
 
     # --- V2 documents: storage and upload limits (security; not runtime-editable, §6.3) ---

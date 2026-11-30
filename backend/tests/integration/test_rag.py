@@ -433,7 +433,12 @@ async def test_turn_trace_records_each_retrieval_step_without_message_text(
     assert len(finished) == 1
     trace = finished[0]["trace"]
     assert trace["searched"] is True
-    assert trace["query"] == {"chars": len(question), "joined_previous_message": False}
+    assert trace["query"] == {
+        "chars": len(question),
+        "joined_previous_message": False,
+        "rewritten": False,
+        "rewrite_ms": None,
+    }
     assert trace["search"]["kb_returned"] >= 1 and trace["search"]["kb_top"][0]["rank"] == 1
     selection = trace["selection"]
     assert selection["sent"][0]["label"] == "S1" and selection["sent"][0]["title"] == "Refund policy"

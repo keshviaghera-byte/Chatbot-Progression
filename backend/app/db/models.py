@@ -39,7 +39,7 @@ MESSAGE_STATUSES = ("complete", "streaming", "partial", "failed", "cancelled")
 MEMBER_ROLES = ("admin", "customer")
 # Where a role came from: ADMIN_EMAILS (env), the CLI, an admin in the UI, or self sign-up.
 ROLE_SOURCES = ("env", "cli", "admin", "signup")
-LLM_CALL_KINDS = ("chat", "summary")
+LLM_CALL_KINDS = ("chat", "summary", "rewrite", "eval")
 # llm_calls.status for a request refused locally by the daily token limit (no provider call made).
 STATUS_LIMIT_REJECTED = "rejected"
 

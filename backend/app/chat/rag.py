@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import time
 import uuid
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -24,6 +25,10 @@ from app.core.logging import get_logger
 from app.db.models import Message
 from app.embeddings.base import Embedder
 from app.retrieval import search
+from app.retrieval.rewrite import Rewrite
+
+# V3.5: (earlier turns as (role, text), latest message) -> a standalone query, or None to fall back.
+Rewriter = Callable[[list[tuple[str, str]], str], Awaitable[Rewrite | None]]
 
 log = get_logger(__name__)
 
@@ -61,6 +66,10 @@ class Plan:
     query_chars: int = 0
     query_joined: bool = False
     query_text: str = ""  # what was embedded; hybrid search needs the words too (in memory only)
+    # V3.5 query rewriting: set when the LLM was asked (rewrite is None if it failed and V2's rule was used).
+    rewrite_attempted: bool = False
+    rewrite: Rewrite | None = None
+    rewrite_ms: int | None = None
 
 
 @dataclass
@@ -73,7 +82,7 @@ class Gathered:
     rerank_ms: int | None = None
 
 
-async def _rerank(out: Gathered, reranker: Any, query: str, n: int) -> list[search.Candidate]:
+async def apply_reranker(out: Gathered, reranker: Any, query: str, n: int) -> list[search.Candidate]:
     """Re-sort the top n company-knowledge candidates with the cross-encoder; never fail the turn."""
     head, rest = out.kb_candidates[:n], out.kb_candidates[n:]
     started = time.perf_counter()
@@ -97,6 +106,19 @@ async def query_text(db: AsyncSession, conversation_id: uuid.UUID, text: str, be
     return f"{previous}\n{text}" if previous else text
 
 
+async def history_turns(
+    db: AsyncSession, conversation_id: uuid.UUID, before_seq: int | None, n: int
+) -> list[tuple[str, str]]:
+    """The last n completed turns before `before_seq`, oldest first (what the rewriter sees)."""
+    stmt = select(Message.role, Message.content).where(
+        Message.conversation_id == conversation_id, Message.content != ""
+    )
+    if before_seq is not None:
+        stmt = stmt.where(Message.seq < before_seq)
+    rows = (await db.execute(stmt.order_by(Message.seq.desc()).limit(n))).all()
+    return [(r.role, r.content) for r in reversed(rows)]
+
+
 async def plan_and_embed(
     db: AsyncSession,
     *,
@@ -105,6 +127,8 @@ async def plan_and_embed(
     conversation_id: uuid.UUID,
     text: str,
     before_seq: int | None = None,
+    rewriter: Rewriter | None = None,
+    rewrite_turns: int = 4,
 ) -> Plan:
     plan = Plan()
     model = embedder.name if embedder else None
@@ -116,9 +140,21 @@ async def plan_and_embed(
         raise retrieval_unavailable()  # documents exist but the embedder isn't loaded
     if not (plan.kb or plan.files):
         return plan
+    q: str | None = None
+    if rewriter is not None:
+        turns = await history_turns(db, conversation_id, before_seq, rewrite_turns)
+        if turns:  # a first message is already standalone: no LLM call
+            plan.rewrite_attempted = True
+            plan.rewrite = await rewriter(turns, text)
+            if plan.rewrite is not None:
+                q, plan.rewrite_ms = plan.rewrite.query, plan.rewrite.ms
+            else:
+                log.warning("retrieval.rewrite_failed")
     started = time.perf_counter()
-    q = await query_text(db, conversation_id, text, before_seq)
-    plan.query_chars, plan.query_joined, plan.query_text = len(q), q != text, q
+    if q is None:
+        q = await query_text(db, conversation_id, text, before_seq)
+        plan.query_joined = q != text
+    plan.query_chars, plan.query_text = len(q), q
     try:
         plan.query_vec = await anyio.to_thread.run_sync(embedder.embed_query, q)  # type: ignore[union-attr]
     except Exception as exc:
@@ -195,7 +231,7 @@ async def gather(
             rrf_k=rrf_k,
         )
         if reranker is not None and out.kb_candidates:
-            out.kb_candidates = await _rerank(out, reranker, plan.query_text, rerank_candidates)
+            out.kb_candidates = await apply_reranker(out, reranker, plan.query_text, rerank_candidates)
         out.kb_candidates = out.kb_candidates[: runtime.retrieval_top_k]
     out.retrieval_ms = plan.embed_ms + round((time.perf_counter() - started) * 1000)
     return out

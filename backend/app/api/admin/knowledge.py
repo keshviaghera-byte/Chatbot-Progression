@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 import anyio
 from fastapi import APIRouter, Query, Request, Response, status
@@ -13,8 +13,9 @@ from sqlalchemy import select
 
 from app.admin.audit import record
 from app.admin.ids import DEFAULT_ORG_ID
+from app.admin.runtime import technique_config
 from app.api.deps import AdminUser, DbSession, Runtime
-from app.chat.rag import retrieval_unavailable
+from app.chat.rag import Gathered, apply_reranker, retrieval_unavailable
 from app.core.errors import AppError
 from app.db.models import KnowledgeGap
 from app.retrieval import search
@@ -38,6 +39,10 @@ class SearchHit(BaseModel):
     score: float
     passes_threshold: bool
     included: bool
+    # V3.5: where the hit came from, so admins can see each technique at work.
+    vector_rank: int | None = None
+    keyword_rank: int | None = None
+    rerank_score: float | None = None
 
 
 class SearchOut(BaseModel):
@@ -45,6 +50,9 @@ class SearchOut(BaseModel):
     min_score: float
     evidence_budget_tokens: int
     hits: list[SearchHit]
+    techniques: dict[str, Any] = {}
+    reranker: str | None = None
+    rerank_ms: int | None = None
 
 
 @router.post("/search", response_model=SearchOut)
@@ -60,14 +68,31 @@ async def playground(
         vec = await anyio.to_thread.run_sync(embedder.embed_query, body.query)
     except Exception:
         raise retrieval_unavailable() from None
+    reranker = request.app.state.reranker if runtime.rerank_enabled else None
+    k = max(runtime.retrieval_top_k, runtime.rerank_candidates) if reranker else runtime.retrieval_top_k
     candidates = await search.search_knowledge_base(
-        db, organization_id=DEFAULT_ORG_ID, query_vec=vec, model=embedder.name, k=runtime.retrieval_top_k
+        db,
+        organization_id=DEFAULT_ORG_ID,
+        query_vec=vec,
+        model=embedder.name,
+        k=k,
+        mode=runtime.retrieval_mode,
+        query_text=body.query,
+        candidates=runtime.hybrid_candidates,
+        rrf_k=runtime.rrf_k,
     )
+    rerank_ms = None
+    if reranker is not None and candidates:
+        gathered = Gathered(kb_candidates=candidates)
+        candidates = await apply_reranker(gathered, reranker, body.query, runtime.rerank_candidates)
+        rerank_ms = gathered.rerank_ms
+    candidates = candidates[: runtime.retrieval_top_k]
     evidence = search.select_evidence(
         attachment_candidates=[],
         kb_candidates=candidates,
         runtime=runtime,
         available_tokens=runtime.evidence_budget_tokens,
+        query=body.query,
     )
     labels = {s.candidate.chunk_id: s.label for s in evidence.sources}
     return SearchOut(
@@ -86,9 +111,15 @@ async def playground(
                 score=c.score or 0.0,
                 passes_threshold=(c.score or 0) >= runtime.retrieval_min_score,
                 included=c.chunk_id in labels,
+                vector_rank=c.vector_rank,
+                keyword_rank=c.keyword_rank,
+                rerank_score=c.rerank_score,
             )
             for i, c in enumerate(candidates)
         ],
+        techniques=technique_config(runtime),
+        reranker=getattr(reranker, "name", None),
+        rerank_ms=rerank_ms,
     )
 
 

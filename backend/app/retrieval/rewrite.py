@@ -48,9 +48,10 @@ async def rewrite_query(
     message: str,
     *,
     max_tokens: int = 80,
+    max_turns: int = MAX_TURNS,
 ) -> Rewrite | None:
     """A standalone query, or None when the call fails or the output isn't usable (callers fall back)."""
-    turns = history[-MAX_TURNS:]
+    turns = history[-max_turns:]
     transcript = "\n".join(
         f"{'Customer' if role == 'user' else 'Assistant'}: {escape_untrusted(text[:TURN_CHARS])}"
         for role, text in turns

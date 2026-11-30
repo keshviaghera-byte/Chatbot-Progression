@@ -54,6 +54,7 @@ from app.providers.base import (
 )
 from app.providers.registry import ModelInfo, ModelRegistry
 from app.retrieval import citations, masking, prompt, search
+from app.retrieval.rewrite import Rewrite, rewrite_query
 from app.retrieval.trace import retrieval_trace
 
 log = get_logger(__name__)
@@ -158,7 +159,13 @@ class ChatService:
         # V2: decide whether to search and embed the question BEFORE taking the row lock (G47).
         await conversations.get_owned(db, user_id, conversation_id)
         plan = await rag.plan_and_embed(
-            db, embedder=self.embedder, user_id=user_id, conversation_id=conversation_id, text=text
+            db,
+            embedder=self.embedder,
+            user_id=user_id,
+            conversation_id=conversation_id,
+            text=text,
+            rewriter=await self._rewriter(db, user_id, limit_exempt),
+            rewrite_turns=self.runtime.query_rewrite_history_turns,
         )
 
         conversation = await conversations.get_owned(db, user_id, conversation_id, for_update=True)
@@ -193,6 +200,7 @@ class ChatService:
         db.add(assistant)
         await db.flush()
         sources = self._add_sources(db, assistant.id, evidence)
+        self._record_rewrite(db, plan, user_id, conversation_id)
         if next_seq == 1 and await _has_placeholder_title(db, conversation):
             conversation.title = _title_from(text)
         conversation.updated_at = func.now()
@@ -245,6 +253,8 @@ class ChatService:
                 conversation_id=conversation_id,
                 text=pre_question.content,
                 before_seq=pre_question.seq,
+                rewriter=await self._rewriter(db, user_id, limit_exempt),
+                rewrite_turns=self.runtime.query_rewrite_history_turns,
             )
 
         conversation = await conversations.get_owned(db, user_id, conversation_id, for_update=True)
@@ -277,6 +287,7 @@ class ChatService:
         target.error_code = None
         await db.execute(delete(MessageSource).where(MessageSource.message_id == target.id))
         sources = self._add_sources(db, target.id, evidence)
+        self._record_rewrite(db, plan, user_id, conversation_id)
         conversation.updated_at = func.now()
         await self._commit_guarded(db)
 
@@ -294,6 +305,51 @@ class ChatService:
 
     # ------------------------------------------------------------------ retrieval helpers
 
+    async def _rewriter(
+        self, db: AsyncSession, user_id: uuid.UUID, limit_exempt: bool
+    ) -> rag.Rewriter | None:
+        """V3.5 query rewriting (admin switch). Not offered when the user has already used up today's
+        tokens: the turn would be refused anyway, so it must not spend an LLM call first."""
+        if not self.runtime.query_rewrite_enabled or self.embedder is None:
+            return None
+        if self.runtime.daily_token_limit_per_user and not limit_exempt:
+            window = usage.day_window(self.runtime.usage_day_timezone)
+            if await usage.used_tokens(db, user_id, window.start) >= self.runtime.daily_token_limit_per_user:
+                return None
+        try:
+            model = self.registry.get(self.runtime.default_model)
+        except ValueError:
+            return None
+
+        async def rewrite(turns: list[tuple[str, str]], message: str) -> Rewrite | None:
+            return await rewrite_query(self.provider, model, turns, message, max_turns=len(turns))
+
+        return rewrite
+
+    def _record_rewrite(
+        self, db: AsyncSession, plan: rag.Plan, user_id: uuid.UUID, conversation_id: uuid.UUID
+    ) -> None:
+        """One llm_calls row per successful rewrite (kind 'rewrite'; counts toward the daily limit)."""
+        if plan.rewrite is None:
+            return
+        u = plan.rewrite.usage
+        db.add(
+            LlmCall(
+                user_id=user_id,
+                conversation_id=conversation_id,
+                provider=self.provider.name,
+                model=self.runtime.default_model,
+                input_tokens=u.input_tokens if u else None,
+                output_tokens=u.output_tokens if u else None,
+                total_tokens=u.total_tokens if u else None,
+                usage_source="provider" if u else "none",
+                latency_ms=plan.rewrite.ms,
+                status="complete",
+                kind="rewrite",
+                request_id=structlog.contextvars.get_contextvars().get("request_id"),
+            )
+        )
+
     async def _gather(
         self, db: AsyncSession, plan: rag.Plan, user_id: uuid.UUID, conversation_id: uuid.UUID
     ) -> rag.Gathered:
@@ -305,11 +361,11 @@ class ChatService:
             user_id=user_id,
             conversation_id=conversation_id,
             wait_max_s=self.settings.attachment_wait_max_s,
-            retrieval_mode=self.settings.retrieval_mode,
-            hybrid_candidates=self.settings.hybrid_candidates,
-            rrf_k=self.settings.rrf_k,
-            reranker=self.reranker,
-            rerank_candidates=self.settings.rerank_candidates,
+            retrieval_mode=self.runtime.retrieval_mode,
+            hybrid_candidates=self.runtime.hybrid_candidates,
+            rrf_k=self.runtime.rrf_k,
+            reranker=self.reranker if self.runtime.rerank_enabled else None,
+            rerank_candidates=self.runtime.rerank_candidates,
         )
 
     @staticmethod
@@ -651,8 +707,6 @@ class ChatService:
                 runtime=self.runtime,
                 available_tokens=budget - required - header_tokens,
                 query=plan.query_text,
-                mmr_lambda=self.settings.selection_mmr_lambda,
-                compression_sentences=self.settings.evidence_compression_sentences,
             )
             minimum = min(self.runtime.evidence_min_tokens, evidence.relevant_tokens)
             if evidence.relevant_tokens and evidence.tokens < minimum:

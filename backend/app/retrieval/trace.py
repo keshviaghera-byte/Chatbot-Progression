@@ -43,7 +43,12 @@ def retrieval_trace(
         return {"searched": False, "knowledge_base": plan.kb, "files": plan.files}
     return {
         "searched": True,
-        "query": {"chars": plan.query_chars, "joined_previous_message": plan.query_joined},
+        "query": {
+            "chars": plan.query_chars,
+            "joined_previous_message": plan.query_joined,
+            "rewritten": plan.rewrite_ms is not None,
+            "rewrite_ms": plan.rewrite_ms,
+        },
         "embed_ms": plan.embed_ms,
         "search": {
             "retrieval_ms": gathered.retrieval_ms,
@@ -58,6 +63,7 @@ def retrieval_trace(
             "best_kb_score": evidence.best_kb_score,
             "kb_below_threshold": evidence.kb_below_threshold,
             "kb_duplicates_dropped": evidence.kb_duplicates,
+            "kb_keyword_rescued": evidence.kb_rescued,
             "dropped_for_budget": evidence.dropped_for_budget,
             "budget_tokens": evidence.budget_tokens,
             "evidence_tokens": evidence.tokens,

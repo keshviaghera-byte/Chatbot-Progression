@@ -84,3 +84,17 @@ def test_selection_respects_the_budget_and_the_file_share() -> None:
     assert ev.tokens <= 300
     assert sum(s.tokens for s in ev.sources if s.candidate.kind == "attachment") <= 100
     assert [s.candidate.kind for s in ev.sources] == ["attachment", "knowledge_base"]
+
+
+def test_keyword_rescue_passes_top_keyword_hits_below_the_threshold() -> None:
+    """V3.5 (known gap #1): an exact code found by keyword search but scored under the threshold."""
+    from dataclasses import replace
+
+    sku = replace(_cand("knowledge_base", "EL-PH-2210 costs Rs. 19,999", 0.535), keyword_rank=1)
+    far = replace(_cand("knowledge_base", "an unrelated passage about delivery", 0.3), keyword_rank=7)
+    off = RUNTIME.model_copy(update={"retrieval_min_score": 0.55, "keyword_rescue_top_n": 0})
+    on = off.model_copy(update={"keyword_rescue_top_n": 3})
+    kwargs = {"attachment_candidates": [], "kb_candidates": [sku, far], "available_tokens": 5000}
+    assert select_evidence(runtime=off, **kwargs).sources == []
+    ev = select_evidence(runtime=on, **kwargs)
+    assert [s.candidate.text for s in ev.sources] == [sku.text] and ev.kb_rescued == 1
