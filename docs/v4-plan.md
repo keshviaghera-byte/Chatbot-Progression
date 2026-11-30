@@ -30,8 +30,10 @@ step, so the number of tools shown and the number of steps both have hard caps.
 ## Design
 
 ### A. Provider layer: tool calls over plain REST
-- `ChatRequest.tools` (name, description, JSON schema) and `tool_choice` (`auto` / `none`); only sent when
-  the model's registry entry says `tools = true`, otherwise the turn runs without tools (as today).
+- `ChatRequest.tools` (name, description, JSON schema), always with `tool_choice: auto`; only sent when
+  the model's registry entry says `tools = true`, otherwise the turn runs without tools (as today). To force
+  a text answer the request is sent **without tools**: `tool_choice` none/required/named gave 400
+  `tool_use_failed` on gpt-oss (step 0, `docs/providers.md`), which gets its own error type.
 - `ChatMessage` gains `tool_calls` (assistant) and the `tool` role with `tool_call_id`.
 - New stream event `ToolCall(id, name, arguments_json)`: the Groq adapter assembles the streamed
   `delta.tool_calls[i].function.arguments` fragments; `Finish.reason == "tool_calls"`.
@@ -74,8 +76,11 @@ finalise, cancel on disconnect):
 5. Add the results as `tool` messages and go back to 2.
 
 Bounds: at most **3 tool steps** per turn (setting `tool_max_steps`), at most **3 calls per step**, and a
-token cap for the whole turn; the daily token limit counts every step. Hitting a bound ends the turn with
-an answer from what is known ("I couldn't finish: …"), never an error page. A provider retry only repeats
+token cap for the whole turn, which counts the tool schemas (~680 tokens per step on qwen for 5 tools,
+measured in step 0); the daily token limit counts every step. Hitting a bound ends the turn with
+an answer from what is known (a last step without tools: "I couldn't finish: …"), never an error page.
+A `tool_use_failed` step is retried once without tools. Text the model writes before a call (qwen:
+"Let me check…") is shown as a progress note, not as the answer. A provider retry only repeats
 the model step that failed, never a tool that already ran.
 
 New SSE events: `tool_started` (name and a safe one-line description, e.g. "Looking up order KRT-1042"),
@@ -140,7 +145,7 @@ email or third-party API, no autonomous background tasks.
 
 | # | Step | Tests |
 |---|---|---|
-| 0 | **Probe** Groq tool calling: streamed `tool_calls` format, parallel calls, `tool_choice`, token cost of a tool schema, gpt-oss behaviour; record in `docs/providers.md`, decisions in `docs/decisions.md` | Probe output (real Groq, a few requests) |
+| 0 | ✅ **Done 2026-12-01** (`docs/providers.md` → Tool calling, decision #73). **Probe** Groq tool calling: streamed `tool_calls` format, parallel calls, `tool_choice`, token cost of a tool schema, gpt-oss behaviour; record in `docs/providers.md`, decisions in `docs/decisions.md` | Probe output (real Groq, a few requests) |
 | 1 | Provider layer: tools in requests, `ToolCall` events, `tool` messages, fake-provider markers | respx: streamed fragments assembled, malformed arguments, finish reasons, no tools for a model without them |
 | 2 | Tool framework + `tool_calls` table + `get_business_info` and `lookup_product` + one tool step in chat | Unit: validation, timeout, output cap; integration: a turn calls a tool and answers, the call is recorded |
 | 3 | The bounded loop, SSE events, UI tool steps, cancel during a tool, history summaries | Step limit, cancel mid-tool, provider error after a tool ran (no re-run), e2e tool chip |
@@ -169,7 +174,7 @@ email or third-party API, no autonomous background tasks.
 - **Quota:** schemas on every step plus extra steps. Mitigation: few, short tool descriptions; only
   relevant tools shown; step cap; cost shown in Admin; measured in step 0.
 - **Model reliability:** qwen may call tools when it shouldn't or invent arguments. Mitigation: strict
-  validation, "no tool" cases in the eval, `tool_choice = none` when no tool is enabled.
+  validation, "no tool" cases in the eval, no tools in the request when none is enabled or needed.
 - **Prompt injection** through documents or tool output. Mitigation: data wrappers, confirmation for every
   side effect, permission checks in the backend, dedicated tests.
 - **Streaming + tools in the UI:** a reply may now pause for a tool; the UI shows the step instead of a
