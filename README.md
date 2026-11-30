@@ -2,10 +2,13 @@
 
 A customer-support chatbot that grows over several versions: chat → document Q&A (RAG) → evaluation → tools → memory → production readiness. See `docs/ROADMAP.md`.
 
-**Status: V2 complete**: documents and RAG (`docs/v2-acceptance.md`; design in `docs/v2-architecture.md`). V1 acceptance: `docs/v1-acceptance.md`.
+**Status: V3.5 complete**: every RAG technique switchable in Admin → RAG pipeline, and evaluations run from Admin → Evaluations (`docs/v3.5-acceptance.md`). Earlier: V3 advanced retrieval and evaluation (`docs/v3-acceptance.md`), V2 documents and RAG (`docs/v2-acceptance.md`), V1 chat (`docs/v1-acceptance.md`). Next: V4, tool use (`docs/v4-plan.md`).
 - **Company knowledge base (admins):** upload PDF, TXT or Markdown; see processing status, the extracted text and chunks; enable, replace, re-index or delete. A search playground shows what the bot would use.
 - **Customer files:** attach a PDF or text file to a chat and ask about it. Files are private to their owner and chat, and deleted with the chat.
 - **Answers with sources:** numbered citation chips open the exact excerpt used (drawer on desktop, bottom sheet on mobile). When the documents don't answer, the bot says so, gives the support contact and, if allowed, adds a clearly labelled general answer.
+- **Better retrieval (V3):** hybrid search (vectors + keywords), a reranker, optional LLM query rewriting, keyword rescue, MMR and compression, each measured on a 122-question test set (`docs/eval/`).
+- **RAG pipeline page (V3.5):** every technique on one page with an on/off switch, what it does, its cost (wait, tokens, memory) and its measured effect; presets; changes apply from the next message.
+- **Evaluations page (V3.5):** run a retrieval evaluation (free) or an answer evaluation with an LLM judge (shows the quota cost first) on the built-in Kartivo set or your own test sets, watch progress, read every question, compare two runs, and load a run's settings into the pipeline.
 - **Admin area:** runtime settings (token budget with a live check, models, retrieval, access, embedding-model switch), users and roles, usage per day/user/model, unanswered-question log, audit log.
 - **Chat:** streaming replies, saved conversations, Stop and Retry, per-conversation model settings.
 - **Accounts:** login, with each user seeing only their own conversations.
@@ -47,6 +50,8 @@ browser ──► web (nginx :8080) ──/api──► api (FastAPI :8000) ─�
                                           ├──► db (PostgreSQL 16 + pgvector: data, chunks, vectors)
                                           └──► uploads volume (stored files; extraction in a sandboxed subprocess,
                                                embeddings with the bundled bge-small model, all in-process)
+eval-worker (same image) ──► db: runs evaluations queued in Admin → Evaluations, one at a time, each in its
+                              own process, in a throw-away `assistant_eval` database (never touches chat)
 ```
 
 ## Development (everything in Docker)
@@ -57,10 +62,11 @@ You only need Docker and git: Python, uv and Node run inside containers. Use `sc
 | `dev.ps1 up` | Build and start the app (http://localhost:8080) |
 | `dev.ps1 dev` | **Dev mode with hot reload.** UI on http://localhost:5173; saving a backend or frontend file reloads it. Ctrl+C stops it. |
 | `dev.ps1 down` | Stop the app (data is kept) |
-| `dev.ps1 test [pytest args]` | Backend unit + integration tests (106), against the `assistant_test` database |
+| `dev.ps1 test [pytest args]` | Backend unit + integration tests (304), against the `assistant_test` database |
 | `dev.ps1 live` | Opt-in tests against the real Groq API (uses quota) |
-| `dev.ps1 e2e` | 10 browser tests (Playwright) in a **separate, throw-away stack**, never touching your data |
+| `dev.ps1 e2e` | 26 browser tests (Playwright) in a **separate, throw-away stack**, never touching your data |
 | `dev.ps1 check` | `ruff` lint and format check, TypeScript typecheck, `oxlint`, frontend build |
+| `dev.ps1 eval` · `dev.ps1 answers` | Retrieval / answer evaluation from the command line (same code as the admin panel; see `docs/eval/README.md`) |
 | `dev.ps1 migrate` · `dev.ps1 revision "msg"` | Apply migrations · create a new one (autogenerate) |
 | `dev.ps1 shell` · `dev.ps1 logs [service]` · `dev.ps1 doctor [--live]` | Shell in the api container · follow logs · self-check |
 
@@ -94,12 +100,14 @@ All settings live in `.env`, and `.env.example` documents every variable. The mo
 | `ADMIN_EMAILS` | — | First admins (created with `create-admin`; sign-up refuses them) |
 | `KB_MAX_FILE_MB` · `ATT_MAX_FILE_MB` | `25` · `10` | Upload limits for company documents and customer files |
 | `ATTACHMENT_WAIT_MAX_S` | `120` | How long a message waits for a file that is still processing |
+| `RETRIEVAL_MODE` · `RERANK_MODEL` · `QUERY_REWRITE_ENABLED` · … | `hybrid` · jina-tiny · `false` | Seeds for the RAG techniques; after the first start they are changed in Admin → RAG pipeline. `RERANK_MODEL` decides which reranker is loaded |
 | `EMBEDDING_MODEL` · `EMBEDDING_MODELS_BUNDLED` | `BAAI/bge-small-en-v1.5` | Embedding model, and the models baked into the image (switchable in Admin → Settings) |
 | `UPLOADS_MIN_FREE_MB` | `2048` | Uploads are refused below this free space |
 | `WEB_PORT` | `8080` | Port of the web UI (Docker) |
 
-Most behaviour (business name, instructions, support contact, models, token budget, retrieval threshold, sign-up, daily token limit) is set in **Admin → Settings** at runtime; `.env` only seeds the first values.
 | `COOKIE_SECURE` | `false` | Set `true` when serving over HTTPS |
+
+Most behaviour (business name, instructions, support contact, models, token budget, retrieval techniques, sign-up, daily token limit) is set in **Admin → Settings** and **Admin → RAG pipeline** at runtime; `.env` only seeds the first values.
 
 ## API overview
 Interactive docs: http://localhost:8000/docs (local dev). Every error uses `{"error": {"code", "message", "retryable", "request_id"}}`.
@@ -126,6 +134,11 @@ Interactive docs: http://localhost:8000/docs (local dev). Every error uses `{"er
 | GET | `/api/admin/documents/{id}/pages` · `/chunks` · `/file` | **Admin.** Extracted-text preview; download (always as an attachment) |
 | POST | `/api/admin/search` | **Admin.** Search playground (no AI call) |
 | GET · PATCH/DELETE | `/api/admin/knowledge-gaps` · `/api/admin/knowledge-gaps/{id}` | **Admin.** Unanswered questions (masked, anonymous) |
+| GET | `/api/admin/techniques` | **Admin.** Every RAG technique: explanation, cost, measured effect, current values, presets |
+| POST · GET | `/api/admin/evals/estimate` · `/api/admin/evals/worker` | **Admin.** Cost and time of a run before starting it · is the eval worker running |
+| GET/POST · GET/DELETE | `/api/admin/evals` · `/api/admin/evals/{id}` (+ `/cancel`, `/export`) | **Admin.** Evaluation runs: list, start, detail, cancel, JSON export |
+| GET | `/api/admin/evals/compare?a=&b=` · `/api/admin/evals/cases` | **Admin.** Compare two runs on their shared questions · questions of a test set |
+| GET/POST · GET/PATCH/DELETE | `/api/admin/eval-datasets` · `/api/admin/eval-datasets/{id}` (+ `/cases`, `/export`, `/import`) | **Admin.** Your own test sets (YAML import/export) |
 | GET/POST | `/api/conversations/{id}/attachments` | Customer files of a chat (multipart upload) |
 | DELETE · POST | `/api/conversations/{id}/attachments/{doc}` · `…/retry` | Remove a file (permanent) · process a failed file again |
 | GET | `/api/attachments` | "My files": every file of the caller, with its chat |
@@ -140,9 +153,12 @@ GNU Affero General Public License v3.0 (`LICENSE`). V2 reads PDFs with PyMuPDF, 
 - `docs/v1-architecture.md`: V1 design
 - `docs/v2-architecture.md`: V2 design (documents and RAG) · `docs/v2-preflight.md`: verified assumptions
 - `docs/v2-acceptance.md`: V2 acceptance review and known limitations
+- `docs/v3-acceptance.md`: V3 acceptance (advanced retrieval) · `docs/eval/`: the evaluation dataset, harness and every measured result
+- `docs/v3.5-acceptance.md`: V3.5 acceptance (RAG pipeline and evaluations in the admin panel)
+- `docs/v4-plan.md`: V4 implementation plan (tool use)
 - `docs/embeddings.md`: embedding benchmark and retrieval calibration · `docs/v2-live-checks.md`: real-Groq RAG checks
-- `docs/test-matrix.md`: every V1 and V2 test scenario mapped to its tests
-- `learning/`: guides to how it all works, one per version: `learning/v1/` (the chat foundations) and `learning/v2/` (documents, RAG and the admin area)
+- `docs/test-matrix.md`: every V1, V2 and V3.5 test scenario mapped to its tests
+- `learning/`: guides to how it all works, one per version: `learning/v1/` (the chat foundations), `learning/v2/` (documents, RAG and the admin area) and `learning/v3/` (advanced RAG and evaluation)
 - `docs/decisions.md`: decision log with reasons
 - `docs/providers.md`: verified Groq capabilities and limits
 - `docs/v1-acceptance.md`: acceptance review and known limitations

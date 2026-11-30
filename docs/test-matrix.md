@@ -1,4 +1,4 @@
-# Test matrix (V1 and V2)
+# Test matrix (V1, V2 and V3.5)
 
 ## V1
 
@@ -86,3 +86,21 @@ scripts/dev.sh e2e         # browser tests on a throw-away stack (real ingestion
 scripts/dev.sh live        # real Groq (uses quota)
 scripts/dev.sh doctor      # self-check of the running stack
 ```
+
+## V3.5
+
+Maps each V3.5 requirement (`docs/v3.5-acceptance.md`) to its tests. Backend tests are in
+`backend/tests/integration/`, browser tests in `frontend/e2e/`. V3's retrieval work is measured by the
+evaluation harness instead (`docs/eval/`, `docs/v3-acceptance.md`).
+**Totals (2026-11-30):** 304 backend tests, 3 live tests and 26 e2e browser tests, all passing (live not run).
+
+| # | Requirement | Backend | E2E (browser) |
+|---|---|---|---|
+| 1 | Every technique implemented | `test_rag_techniques.py`: `test_query_rewriting_in_chat_is_recorded_and_traced`, `test_failed_rewrite_falls_back_to_the_v2_rule`; keyword rescue in `unit/test_retrieval_units.py` | — |
+| 2 | Switchable in Admin, from the next message | `test_reranker_switch_in_admin_applies_from_the_next_message`, `test_retrieval_mode_switch_in_admin_reaches_chat`, `test_settings_save_rejects_keyword_rescue_without_hybrid`, `test_playground_follows_the_runtime_techniques` | `rag.spec.ts` |
+| 3 | Effect, cost and information shown | `test_techniques_endpoint_explains_each_technique_with_current_values`, `test_catalogue_and_presets_only_name_real_settings` | `rag.spec.ts` |
+| 4 | Evaluations run from the GUI | `test_evals.py`: `test_estimate_shows_cost_before_anything_runs`, `test_start_queues_a_run_that_can_be_cancelled_and_deleted`, `test_draft_settings_are_validated_and_recorded`, `test_a_retrieval_job_runs_end_to_end`, `test_an_answers_job_runs_with_the_fake_provider_and_records_eval_usage`, `test_worker_recovers_runs_left_running` | `evals.spec.ts` (retrieval run from the browser) |
+| 5 | Results visible in the GUI | `test_case_list_for_the_builtin_set`, `test_history_import_is_idempotent_and_skips_batches` | `evals.spec.ts` (case, compare, apply settings) |
+| 6 | Admin test sets on their own documents | `test_eval_datasets.py`: `test_cases_are_checked_against_the_live_documents`, `test_case_input_is_validated`, `test_yaml_export_and_import_round_trip`, `test_a_retrieval_run_on_an_admin_set_uses_a_copy_of_the_live_documents` | `evals.spec.ts` (test set with a problem can't run) |
+| 7 | Evaluations don't affect chat | `test_an_answers_job_runs_with_the_fake_provider_and_records_eval_usage` (eval tokens outside the daily limit), the live-copy test above | — |
+| — | Attach-then-send race (fixed in V3.5) | — | `customer.spec.ts`: "a question sent while an attached file is still creating the chat…", "a question sent while a just-opened chat is still loading…" |
