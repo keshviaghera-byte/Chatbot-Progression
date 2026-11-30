@@ -161,6 +161,10 @@ export type RuntimeSettings = {
   keyword_rescue_top_n: number;
   mmr_lambda: number;
   compression_sentences: number;
+  // Tools (V4)
+  tools_enabled: boolean;
+  tool_max_steps: number;
+  tool_max_calls_per_step: number;
   registration_open: boolean;
   daily_token_limit_per_user: number;
   usage_day_timezone: string;

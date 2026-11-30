@@ -44,6 +44,8 @@ LLM_CALL_KINDS = ("chat", "summary", "rewrite", "eval")
 EVAL_KINDS = ("retrieval", "answers")
 EVAL_STATUSES = ("queued", "running", "cancelling", "succeeded", "failed", "cancelled")
 EVAL_SOURCES = ("admin", "cli", "import")
+# V4 tool calls (app/tools/): what happened to each call the model asked for.
+TOOL_CALL_STATUSES = ("ok", "invalid_args", "unknown_tool", "forbidden", "timeout", "error", "skipped")
 # llm_calls.status for a request refused locally by the daily token limit (no provider call made).
 STATUS_LIMIT_REJECTED = "rejected"
 
@@ -537,3 +539,64 @@ class EvalRun(Base):
     created_at: Mapped[datetime] = _created_at()
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Product(Base):
+    """V4 demo product data (docs/v4-plan.md §E): built from the Kartivo catalogues by
+    scripts/build_demo_products.py and loaded with `dev.sh demo-data`. Read by the `lookup_product` tool."""
+
+    __tablename__ = "products"
+    __table_args__ = (UniqueConstraint("organization_id", "sku", name="uq_products_org_sku"),)
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    sku: Mapped[str] = mapped_column(String(32), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    category: Mapped[str] = mapped_column(String(100), nullable=False)
+    section: Mapped[str | None] = mapped_column(String(100))
+    price_inr: Mapped[int] = mapped_column(Integer, nullable=False)
+    fulfilment: Mapped[str] = mapped_column(String(32), nullable=False)
+    seller: Mapped[str | None] = mapped_column(String(100))
+    warranty: Mapped[str] = mapped_column(String(200), nullable=False)
+    no_cost_emi: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    summary: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    source: Mapped[str] = mapped_column(String(100), nullable=False, default="")
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
+class ToolCallRecord(Base):
+    """One tool call the model asked for in a chat turn, and what the backend did with it (§30.7).
+
+    `arguments` are the validated arguments, or `{"_raw": "..."}` (cut) when they could not be parsed.
+    Deleted when the conversation is deleted (soft delete erases them, like file excerpts).
+    """
+
+    __tablename__ = "tool_calls"
+    __table_args__ = (
+        CheckConstraint(f"status IN {TOOL_CALL_STATUSES}", name="ck_tool_calls_status"),
+        Index("ix_tool_calls_created", "created_at"),
+        Index("ix_tool_calls_tool_created", "tool", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    conversation_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("conversations.id", ondelete="CASCADE"), nullable=False
+    )
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("messages.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    tool: Mapped[str] = mapped_column(String(64), nullable=False)
+    call_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    step: Mapped[int] = mapped_column(Integer, nullable=False)
+    arguments: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    error: Mapped[str | None] = mapped_column(Text)
+    latency_ms: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = _created_at()

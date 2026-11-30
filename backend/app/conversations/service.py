@@ -10,12 +10,13 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
+from sqlalchemy import delete as sa_delete
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin.runtime import RuntimeSettings
 from app.core.errors import AppError
-from app.db.models import Conversation, Message
+from app.db.models import Conversation, Message, ToolCallRecord
 from app.documents import service as documents
 from app.documents.storage import Storage
 from app.providers.registry import ModelRegistry, UnknownModelError
@@ -174,8 +175,9 @@ async def update(
 async def soft_delete(
     db: AsyncSession, user_id: uuid.UUID, conversation_id: uuid.UUID, storage: Storage | None = None
 ) -> None:
-    """Hide the chat and permanently delete its files, pages, chunks and excerpts (O17, §5.3).
-    Messages stay (known limitation). Refused while a reply is generating (§10.7)."""
+    """Hide the chat and permanently delete its files, pages, chunks and excerpts (O17, §5.3), and (V4) its
+    tool calls, whose results may hold the customer's data. Messages stay (known limitation). Refused
+    while a reply is generating (§10.7)."""
     conversation = await get_owned(db, user_id, conversation_id, for_update=True)
     if await documents.generating_in(db, conversation_id):
         raise AppError(
@@ -185,6 +187,7 @@ async def soft_delete(
             retryable=True,
         )
     keys = await documents.delete_conversation_attachments(db, conversation_id)
+    await db.execute(sa_delete(ToolCallRecord).where(ToolCallRecord.conversation_id == conversation_id))
     conversation.deleted_at = datetime.now(UTC)
     await db.commit()
     if storage is not None:

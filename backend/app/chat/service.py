@@ -14,10 +14,11 @@ A turn has two phases:
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import time
 import uuid
 from collections.abc import AsyncIterator
-from contextlib import aclosing
+from contextlib import aclosing, asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -39,7 +40,15 @@ from app.conversations.tokens import estimate_message_tokens
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.core.logging import get_logger
-from app.db.models import Conversation, Document, KnowledgeGap, LlmCall, Message, MessageSource
+from app.db.models import (
+    Conversation,
+    Document,
+    KnowledgeGap,
+    LlmCall,
+    Message,
+    MessageSource,
+    ToolCallRecord,
+)
 from app.embeddings.base import Embedder
 from app.providers.base import (
     ChatMessage,
@@ -48,7 +57,10 @@ from app.providers.base import (
     ProviderAdapter,
     ProviderError,
     ProviderStreamInterrupted,
+    ProviderToolUseFailed,
     TextDelta,
+    ToolCall,
+    ToolCallEvent,
     Usage,
     UsageEvent,
 )
@@ -56,6 +68,8 @@ from app.providers.registry import ModelInfo, ModelRegistry
 from app.retrieval import citations, masking, prompt, search
 from app.retrieval.rewrite import Rewrite, rewrite_query
 from app.retrieval.trace import retrieval_trace
+from app.tools import base as tools_base
+from app.tools.registry import tools_for_turn
 
 log = get_logger(__name__)
 
@@ -73,6 +87,7 @@ _PUBLIC_ERRORS: dict[str, tuple[str, bool]] = {
     "provider_stream_interrupted": ("The response was interrupted. You can retry it.", True),
     "provider_bad_response": ("The AI service returned an unexpected response. Please try again.", True),
     "provider_bad_request": ("The AI service could not process this request.", False),
+    "tool_use_failed": ("The AI service could not complete this request. Please try again.", True),
     "context_too_large": ("This conversation is too long for the selected model.", False),
     "request_too_large": ("This request is larger than the AI service currently allows. Shorten it.", False),
     "provider_auth": ("The AI service is not configured correctly. Please contact support.", False),
@@ -111,6 +126,10 @@ class Turn:
     best_kb_score: float | None = None
     # V3 step 3: what retrieval did for this turn (app/retrieval/trace.py), logged with chat.turn_finished.
     trace: dict[str, Any] = field(default_factory=dict)
+    # V4: the tools offered in this turn (empty = a plain reply, as before V4) and what they cost per step.
+    tools: dict[str, tools_base.Tool] = field(default_factory=dict)
+    tool_tokens: int = 0
+    token_ceiling: int | None = None
 
 
 class ChatService:
@@ -221,6 +240,7 @@ class ChatService:
                 "client_message_id": str(client_message_id),
             },
             **self._turn_retrieval(text, evidence, sources, plan, gathered),
+            **self._turn_tools(model),
         )
 
     async def prepare_retry(
@@ -277,7 +297,7 @@ class ChatService:
 
         prior = [m for m in history if m.seq < question.seq]
         gathered = await self._gather(db, plan, user_id, conversation_id)
-        _, request, built, evidence = self._build_request(
+        model, request, built, evidence = self._build_request(
             conversation, prior, question.content, plan, gathered
         )
         await self._check_daily_limit(db, user_id, conversation_id, request, built, limit_exempt)
@@ -301,6 +321,7 @@ class ChatService:
             history_dropped=built.history_dropped,
             summarize_through_seq=self._summary_target(built),
             **self._turn_retrieval(question.content, evidence, sources, plan, gathered),
+            **self._turn_tools(model),
         )
 
     # ------------------------------------------------------------------ retrieval helpers
@@ -433,6 +454,15 @@ class ChatService:
             "trace": retrieval_trace(plan, gathered, evidence, min_score=self.runtime.retrieval_min_score),
         }
 
+    def _turn_tools(self, model: ModelInfo) -> dict[str, Any]:
+        tools = tools_for_turn(self.runtime, model)
+        specs = [t.spec() for t in tools.values()]
+        return {
+            "tools": tools,
+            "tool_tokens": tools_base.spec_tokens(specs),
+            "token_ceiling": model.per_request_token_ceiling,
+        }
+
     # ------------------------------------------------------------------ phase 2: generate
 
     async def generate(self, turn: Turn) -> AsyncIterator[dict[str, Any]]:
@@ -450,6 +480,8 @@ class ChatService:
         start = time.perf_counter()
         ttft_ms: int | None = None
         content, cited, checked = "", [], False
+        outcomes: list[tuple[int, tools_base.ToolOutcome]] = []
+        notes: list[str] = []
 
         try:
             if turn.user_message:
@@ -463,19 +495,74 @@ class ChatService:
                 },
             }
             try:
-                async with aclosing(self.provider.stream(turn.request)) as stream:
-                    async for event in stream:
-                        if isinstance(event, TextDelta):
-                            if ttft_ms is None:
-                                ttft_ms = _ms_since(start)
-                            parts.append(event.text)
-                            yield {"event": "delta", "data": {"text": event.text}}
-                        elif isinstance(event, UsageEvent):
-                            usage = event.usage
-                        elif isinstance(event, Finish):
-                            attempts = event.attempts
-                            finish_reason = event.reason
-                            _log_rate_limit(event.rate_limit)
+                # V4 (docs/v4-plan.md §C): model step -> tools -> model step ..., at most tool_max_steps tool
+                # steps; the last step is sent without tools, which forces a text answer (decision #73).
+                messages = list(turn.request.messages)
+                step = 0
+                tools_withdrawn = False
+                while True:
+                    offer = bool(turn.tools) and step < self.runtime.tool_max_steps and not tools_withdrawn
+                    if offer and not self._fits(turn, messages):
+                        offer = False  # results so far + the tools would exceed one request's limit
+                    request = dataclasses.replace(
+                        turn.request, messages=messages, tools=turn.request.tools if offer else ()
+                    )
+                    parts = []  # the reply is the last step's text; earlier text is a progress note
+                    calls: list[ToolCall] = []
+                    try:
+                        async with aclosing(self.provider.stream(request)) as stream:
+                            async for event in stream:
+                                if isinstance(event, TextDelta):
+                                    if ttft_ms is None:
+                                        ttft_ms = _ms_since(start)
+                                    parts.append(event.text)
+                                    yield {"event": "delta", "data": {"text": event.text}}
+                                elif isinstance(event, ToolCallEvent):
+                                    calls.append(event.call)
+                                elif isinstance(event, UsageEvent):
+                                    usage = _add_usage(usage, event.usage)
+                                elif isinstance(event, Finish):
+                                    attempts = max(attempts, event.attempts)
+                                    finish_reason = event.reason
+                                    _log_rate_limit(event.rate_limit)
+                    except ProviderToolUseFailed:
+                        if not offer:
+                            raise
+                        # The provider rejected the model's tool call: ask once more without tools.
+                        log.warning("chat.tool_use_failed", step=step)
+                        tools_withdrawn = True
+                        if parts:
+                            notes.append("".join(parts).strip())
+                        continue
+                    if not (calls and offer):
+                        break
+                    note = "".join(parts).strip()
+                    if note:
+                        notes.append(note)
+                    step += 1
+                    yield {
+                        "event": "tool_started",
+                        "data": {
+                            "step": step,
+                            "note": note,
+                            "calls": [{"id": c.id, "name": c.name} for c in calls],
+                        },
+                    }
+                    step_outcomes = await self._run_tools(turn, calls)
+                    for o in step_outcomes:
+                        outcomes.append((step, o))
+                        yield {
+                            "event": "tool_finished",
+                            "data": {"step": step, "id": o.call.id, "name": o.call.name, "status": o.status},
+                        }
+                    messages = [
+                        *messages,
+                        ChatMessage("assistant", note, tool_calls=tuple(calls)),
+                        *(
+                            ChatMessage("tool", o.model_content(), tool_call_id=o.call.id)
+                            for o in step_outcomes
+                        ),
+                    ]
                 status = "complete"
             except ProviderError as exc:
                 error = exc
@@ -532,9 +619,44 @@ class ChatService:
                     attempts=attempts,
                     ttft_ms=ttft_ms,
                     latency_ms=_ms_since(start),
+                    tool_outcomes=outcomes,
+                    notes=notes,
                 )
             if status == "complete" and turn.summarize_through_seq is not None:
                 self._schedule_summary(turn)
+
+    # ------------------------------------------------------------------ tools (V4)
+
+    def _fits(self, turn: Turn, messages: list[ChatMessage]) -> bool:
+        """Whether another step with tools stays under one request's token limit (free tier)."""
+        if turn.token_ceiling is None:
+            return True
+        size = sum(estimate_message_tokens(m.content) for m in messages) + turn.tool_tokens
+        size += sum(estimate_message_tokens(c.arguments) for m in messages for c in m.tool_calls)
+        return size + turn.request.max_tokens <= turn.token_ceiling
+
+    async def _run_tools(self, turn: Turn, calls: list[ToolCall]) -> list[tools_base.ToolOutcome]:
+        """Run one step's calls in order (each with its own session); calls over the limit are skipped."""
+
+        @asynccontextmanager
+        async def context():
+            async with self.sessionmaker() as db:
+                yield tools_base.ToolContext(
+                    db=db, user_id=turn.user_id, conversation_id=turn.conversation_id, runtime=self.runtime
+                )
+
+        out = []
+        limit = self.runtime.tool_max_calls_per_step
+        for i, call in enumerate(calls):
+            if i >= limit:
+                out.append(
+                    tools_base.ToolOutcome(call, "skipped", error=f"At most {limit} tool calls per step.")
+                )
+                continue
+            outcome = await tools_base.execute(turn.tools, call, context)
+            log.info("tool.called", tool=call.name, status=outcome.status, latency_ms=outcome.latency_ms)
+            out.append(outcome)
+        return out
 
     # ------------------------------------------------------------------ summaries
 
@@ -689,6 +811,14 @@ class ChatService:
             support_contact=self.runtime.support_contact,
             general_answers=self.runtime.general_answers_enabled,
         )
+        # V4: tools offered in this turn. Their descriptions are resent on every step, so they come off the
+        # context budget like the system message (decision #73).
+        tools = tools_for_turn(self.runtime, model)
+        specs = tuple(t.spec() for t in tools.values())
+        tool_tokens = tools_base.spec_tokens(specs)
+        if specs:
+            system1 += "\n\n" + prompt.TOOL_RULES
+            budget -= tool_tokens
         user_text = prompt.escape_untrusted(text)
         required = estimate_message_tokens(system1) + estimate_message_tokens(user_text)
         if required > budget:
@@ -741,6 +871,7 @@ class ChatService:
             summary=summary,
             extra_system=[evidence_msg],
         )
+        built = dataclasses.replace(built, estimated_tokens=built.estimated_tokens + tool_tokens)
         # Free-tier guard: one request larger than the per-minute token limit can never succeed.
         ceiling = model.per_request_token_ceiling
         if ceiling and built.estimated_tokens + max_tokens > ceiling:
@@ -756,6 +887,7 @@ class ChatService:
             max_tokens=max_tokens,
             temperature=settings.get("temperature"),
             reasoning_effort=model.reasoning_effort if model.reasoning else None,
+            tools=specs,
         )
         return model, request, built, evidence
 
@@ -856,8 +988,11 @@ class ChatService:
         ttft_ms: int | None,
         latency_ms: int,
         cited: list[str] | None = None,
+        tool_outcomes: list[tuple[int, tools_base.ToolOutcome]] | None = None,
+        notes: list[str] | None = None,
     ) -> None:
         cited = cited or []
+        tool_outcomes = tool_outcomes or []
         try:
             async with self.sessionmaker() as db:
                 if turn.sources:
@@ -899,6 +1034,22 @@ class ChatService:
                         sources_count=len(turn.sources) if turn.retrieval_ms is not None else None,
                     )
                 )
+                for step, o in tool_outcomes:
+                    db.add(
+                        ToolCallRecord(
+                            conversation_id=turn.conversation_id,
+                            message_id=turn.assistant_message_id,
+                            user_id=turn.user_id,
+                            tool=o.call.name[:64],
+                            call_id=o.call.id[:128],
+                            step=step,
+                            arguments=o.arguments,
+                            status=o.status,
+                            result=o.result,
+                            error=o.error,
+                            latency_ms=o.latency_ms,
+                        )
+                    )
                 await db.execute(
                     update(Conversation)
                     .where(Conversation.id == turn.conversation_id)
@@ -937,6 +1088,16 @@ class ChatService:
                 },
                 "answer": {"cited": cited, "provided": [s["label"] for s in turn.sources]},
             }
+        if turn.tools:
+            event.setdefault("trace", {})["tools"] = {
+                "offered": sorted(turn.tools),
+                "steps": max((s for s, _ in tool_outcomes), default=0),
+                "notes": len(notes or []),
+                "calls": [
+                    {"step": s, "tool": o.call.name, "status": o.status, "ms": o.latency_ms}
+                    for s, o in tool_outcomes
+                ],
+            }
         if self.settings.log_content:
             event["content"] = content
         (log.info if status == "complete" else log.warning)("chat.turn_finished", **event)
@@ -970,6 +1131,22 @@ class ChatService:
             log.info("gap.logged")
         except Exception as exc:
             log.warning("gap.log_failed", error_type=type(exc).__name__)
+
+
+def _add_usage(total: Usage | None, more: Usage) -> Usage:
+    """Usage of a turn with several model steps: the sum (None stays None only if every step lacks it)."""
+    if total is None:
+        return more
+
+    def plus(a: int | None, b: int | None) -> int | None:
+        return None if a is None and b is None else (a or 0) + (b or 0)
+
+    return Usage(
+        input_tokens=plus(total.input_tokens, more.input_tokens),
+        output_tokens=plus(total.output_tokens, more.output_tokens),
+        total_tokens=plus(total.total_tokens, more.total_tokens),
+        reasoning_tokens=plus(total.reasoning_tokens, more.reasoning_tokens),
+    )
 
 
 def _check_citations(text: str, sources: list[dict[str, Any]]) -> tuple[str, list[str]]:

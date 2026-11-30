@@ -78,6 +78,11 @@ class RuntimeSettings(BaseModel):
     keyword_rescue_top_n: int = Field(default=0, ge=0, le=10)
     mmr_lambda: float = Field(default=1.0, ge=0.0, le=1.0)
     compression_sentences: int = Field(default=0, ge=0, le=20)
+    # Tools (V4, docs/v4-plan.md): off until an admin switches them on; the bounds keep a turn inside the
+    # free tier's 8,000 tokens per minute (every step resends the tool descriptions, decision #73).
+    tools_enabled: bool = False
+    tool_max_steps: int = Field(default=3, ge=1, le=5)
+    tool_max_calls_per_step: int = Field(default=3, ge=1, le=5)
     # Access and limits
     registration_open: bool = True
     daily_token_limit_per_user: int = Field(default=0, ge=0, le=100_000_000)
@@ -135,6 +140,7 @@ class RuntimeSettings(BaseModel):
             keyword_rescue_top_n=settings.keyword_rescue_top_n,
             mmr_lambda=settings.selection_mmr_lambda,
             compression_sentences=settings.evidence_compression_sentences,
+            tools_enabled=settings.tools_enabled,
             registration_open=settings.registration_open,
             daily_token_limit_per_user=settings.daily_token_limit_per_user,
             usage_day_timezone=settings.usage_day_timezone,

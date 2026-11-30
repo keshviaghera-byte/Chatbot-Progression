@@ -115,6 +115,8 @@ class Settings(BaseSettings):
     query_rewrite_enabled: bool = False
     # V3.5: 0 = off; N = a chunk ranked in the keyword top N passes the score threshold (exact lookups).
     keyword_rescue_top_n: int = Field(default=0, ge=0, le=10)
+    # V4: let the model use backend tools (seed; Admin decides after the first start).
+    tools_enabled: bool = False
     customer_instructions_max_chars: int = Field(default=1000, ge=0, le=4000)
 
     # --- V2 documents: storage and upload limits (security; not runtime-editable, §6.3) ---

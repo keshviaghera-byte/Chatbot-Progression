@@ -11,12 +11,13 @@ import { EmbeddingsTab } from "./EmbeddingsTab";
 import { Field, NumberField, Toggle } from "./fields";
 import { useSettingsEditor } from "./useSettingsEditor";
 
-type Tab = "assistant" | "models" | "budget" | "access" | "embeddings";
+type Tab = "assistant" | "models" | "budget" | "access" | "tools" | "embeddings";
 const TABS: { id: Tab; label: string }[] = [
   { id: "assistant", label: "Assistant" },
   { id: "models", label: "Models" },
   { id: "budget", label: "Token budget & retrieval" },
   { id: "access", label: "Access & limits" },
+  { id: "tools", label: "Tools" },
   { id: "embeddings", label: "Embeddings" },
 ];
 
@@ -103,6 +104,19 @@ export function SettingsPage() {
             <Input value={draft.usage_day_timezone} onChange={(e) => set("usage_day_timezone", e.target.value)} />
           </Field>
           <Toggle label="Keep the knowledge-gap log" hint="Unanswered questions, masked and without names, help you add missing documents." checked={draft.knowledge_gap_log_enabled} onChange={(v) => set("knowledge_gap_log_enabled", v)} />
+        </div>
+      )}
+
+      {tab === "tools" && (
+        <div className="space-y-4">
+          <Toggle
+            label="Let the assistant use tools"
+            hint="Look up products and the shop's contact from your data instead of only the documents. Each tool step is one more AI request, and the tool descriptions add a few hundred tokens to every request."
+            checked={draft.tools_enabled}
+            onChange={(v) => set("tools_enabled", v)}
+          />
+          <NumberField label="Tool steps per reply" hint="After the last step the assistant must answer without tools. Fewer steps = fewer AI requests." value={draft.tool_max_steps} min={1} max={5} onChange={(v) => set("tool_max_steps", v)} problems={fieldProblems("tool_max_steps")} />
+          <NumberField label="Tool calls per step" hint="Extra calls in one step are skipped." value={draft.tool_max_calls_per_step} min={1} max={5} onChange={(v) => set("tool_max_calls_per_step", v)} problems={fieldProblems("tool_max_calls_per_step")} />
         </div>
       )}
 

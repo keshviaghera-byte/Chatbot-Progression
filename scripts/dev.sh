@@ -17,6 +17,7 @@
 #   ./scripts/dev.sh logs [service]     follow logs (default: api)
 #   ./scripts/dev.sh doctor [--live]    self-check of configuration, database and provider
 #   ./scripts/dev.sh create-admin EMAIL create an admin account (prompts for a password)
+#   ./scripts/dev.sh demo-data          load the V4 demo products (Kartivo) for the tools
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # Git Bash on Windows rewrites arguments that look like paths (e.g. `-w /app` becomes
@@ -72,6 +73,7 @@ case "$cmd" in
     [ $# -ge 1 ] || { echo "usage: $0 create-admin <email>"; exit 2; }
     docker compose exec api python -m app.cli create-admin --email "$1"
     ;;
-  help|-h|--help) sed -n '2,20p' "$0" ;;
-  *) echo "Unknown command: $cmd"; sed -n '2,20p' "$0"; exit 2 ;;
+  demo-data) docker compose exec api python -m app.tools.demo_data ;;
+  help|-h|--help) sed -n '2,21p' "$0" ;;
+  *) echo "Unknown command: $cmd"; sed -n '2,21p' "$0"; exit 2 ;;
 esac
