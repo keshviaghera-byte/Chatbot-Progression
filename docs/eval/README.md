@@ -14,12 +14,29 @@ Concepts: `learning/v3/v3-advanced-rag-guide.md`. Decisions: `docs/v3-discussion
 | `v2-seed.yaml` | The small V2 Acme set (kept for the V2 calibration script) |
 | `baseline-v2.md` … `selection.md`, `answers.md` | What each V3 step measured and decided; overall result in `docs/v3-acceptance.md` |
 
+## In the admin panel (V3.5)
+
+Everything below can also be done in the browser, without the command line:
+
+| Page | What |
+|---|---|
+| **Admin → RAG pipeline** | Switch each technique on or off (hybrid search, reranker, query rewriting, keyword rescue, MMR, compression, threshold, evidence budget). Each card shows what it does, its cost (wait, tokens, memory) and its measured effect. Presets: V2 baseline, V3 default, best measured. **Test the draft first** sends unsaved settings to Evaluations |
+| **Admin → Evaluations** | Start a run: retrieval (free) or answers with the LLM judge (shows estimated tokens, requests, share of the daily request limit and time first, and asks for confirmation). Pick the settings (saved, the draft, a preset or an earlier run's) and the questions (all, by type, or picked). Watch progress, cancel, open a run (metric tiles with their meaning, by-type bars, every question with a diagnosis), export JSON, run again, compare two runs (settings diff, metric changes with regressions, questions gained or lost), and **Use these settings…** to load a run's settings into the RAG pipeline draft |
+| **Admin → Evaluations → Test sets** | Write questions about your own documents: where the answer is, evidence quotes (with a search to find them), expected facts, type tags, earlier messages for follow-ups. Each question is checked against the live documents; import/export uses this folder's YAML format |
+
+Runs are executed by the `eval-worker` service (`docker compose up -d eval-worker`; decision #70), one at a time,
+in the throw-away `assistant_eval` database. Admin-made test sets use a copy of the live knowledge base, which
+is never changed (decision #71). The results files in `results/` are imported once as history. Answer runs and
+query rewriting use real LLM quota and appear on the Usage page as kind `eval`; they don't count toward the
+daily chat limit.
+
 ## Run
 
 ```bash
 ./scripts/dev.sh eval --label baseline                 # Windows: .\scripts\dev.ps1 eval --label baseline
 ./scripts/dev.sh eval --label hybrid --compare latest  # compare with the last saved run
 ./scripts/dev.sh eval --only cod-fee,cod-limit --no-save
+./scripts/dev.sh eval --keyword-rescue 3 --compare latest  # V3.5: any technique flag; see --help
 ```
 
 It takes about a minute and **calls no LLM** (no Groq quota). It wipes and rebuilds only the

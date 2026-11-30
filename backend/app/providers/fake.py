@@ -18,6 +18,9 @@ by putting a marker anywhere in the last user message:
     [fake:general]      -> answers with the "not found" + general-information form
 
 Tests can also queue one-shot failures: `provider.fail_next.append(ProviderUnavailable(...))`.
+
+V3.5 evaluations with the fake provider: a query-rewrite request returns the latest message unchanged, and
+an answer-judge request returns a fixed, valid verdict (all 1s), so runs complete without quota.
 """
 
 from __future__ import annotations
@@ -75,7 +78,23 @@ class FakeProvider:
         return next((m.content for m in reversed(request.messages) if m.role == "user"), "")
 
     def _reply(self, request: ChatRequest) -> str:
+        system = (
+            request.messages[0].content if request.messages and request.messages[0].role == "system" else ""
+        )
         last = self._last_user(request)
+        if system.startswith("You rewrite a customer's latest message"):
+            return last.rsplit("Latest message:", 1)[-1].strip() or "query"
+        if system.startswith("You grade a customer-support chatbot"):
+            unanswerable = "CASE: UNANSWERABLE" in last
+            return (
+                '{"faithfulness": 1, "relevancy": 1, '
+                + (
+                    '"correctness": null, "abstention": 1, '
+                    if unanswerable
+                    else '"correctness": 1, "abstention": null, '
+                )
+                + '"unsupported_claims": [], "missing_facts": [], "notes": "fake judge"}'
+            )
         markers = set(_MARKER.findall(last))
         text = _MARKER.sub("", last).strip()
         reply = f"(fake reply) You said: {text}" if text else "(fake reply) Hello!"

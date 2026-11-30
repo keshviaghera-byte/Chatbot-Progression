@@ -59,6 +59,39 @@ services:
     mem_limit: 2g            # model + embedding peak + extractor cap (docs/embeddings.md)
     volumes:
       - uploads:/data/uploads   # uploaded documents (back up together with pgdata)
+      - ./docs/eval:/docs/eval:ro   # V3.5: the Kartivo test set, listed on Admin -> Evaluations
+
+  # V3.5: runs the evaluations started from Admin -> Evaluations (app/evaluation/worker.py, decision #70).
+  # Its own container and memory, so an evaluation never slows down or crashes chat. It rebuilds the
+  # throw-away `assistant_eval` database for every run; live data (uploads) is only read.
+  eval-worker:
+    build:
+      context: ./backend
+      target: runtime
+    image: ai-assistant-api:latest
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: *db-url
+      EVAL_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-assistant}:${POSTGRES_PASSWORD:-assistant_dev_pw}@db:5432/assistant_eval
+      EVAL_RESULTS_DIR: /docs/eval/results   # saved CLI results, imported once as history
+      ENV: prod
+      PROVIDER: ${PROVIDER:-groq}
+      RUN_MIGRATIONS: "false"   # the api service migrates
+      GIT_COMMIT: ${GIT_COMMIT:-unknown}
+    command: ["python", "-m", "app.evaluation.worker"]
+    healthcheck:
+      disable: true   # no HTTP server; the API sees it through its database connection
+    depends_on:
+      api:
+        condition: service_healthy
+    stop_grace_period: 15s
+    mem_limit: 2g   # one evaluation process: app + embedder + reranker (docs/eval/answers.md)
+    volumes:
+      - uploads:/data/uploads:ro   # admin test sets copy the live knowledge base from here
+      - ./docs/eval:/docs/eval:ro
 
   web:
     build: ./frontend

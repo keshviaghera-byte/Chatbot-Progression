@@ -7,9 +7,20 @@ import type {
   KnowledgeGap,
   PageText,
   EmbeddingStatus,
+  EvalCaseInfo,
+  EvalCaseRecord,
+  EvalDatasetDetail,
+  EvalDatasetSummary,
+  EvalCompare,
+  EvalEstimate,
+  EvalRunDetail,
+  EvalRunSummary,
+  EvalStartBody,
   RuntimeSettings,
+  TechniqueValues,
   SearchResult,
   SettingsResponse,
+  TechniquesResponse,
   UsageReport,
 } from "./types";
 
@@ -35,6 +46,7 @@ export const adminApi = {
     request<{ items: ChunkText[]; total: number }>("GET", `/api/admin/documents/${id}/chunks${qs({ offset, limit })}`),
   search: (query: string) => request<SearchResult>("POST", "/api/admin/search", { query }),
   settings: () => request<SettingsResponse>("GET", "/api/admin/settings"),
+  techniques: () => request<TechniquesResponse>("GET", "/api/admin/techniques"),
   previewSettings: (version: number, settings: RuntimeSettings) =>
     request<SettingsResponse>("POST", "/api/admin/settings/preview", { version, settings }),
   saveSettings: (version: number, settings: RuntimeSettings) =>
@@ -53,6 +65,35 @@ export const adminApi = {
   updateGap: (id: string, status: "open" | "resolved") =>
     request<KnowledgeGap>("PATCH", `/api/admin/knowledge-gaps/${id}`, { status }),
   deleteGap: (id: string) => request<void>("DELETE", `/api/admin/knowledge-gaps/${id}`),
+  // V3.5 evaluations
+  evalRuns: () => request<{ items: EvalRunSummary[] }>("GET", "/api/admin/evals"),
+  evalRun: (id: string) => request<EvalRunDetail>("GET", `/api/admin/evals/${id}`),
+  evalWorker: () => request<{ alive: boolean; queued: number; running: number }>("GET", "/api/admin/evals/worker"),
+  evalCases: (datasetKey: string) =>
+    request<{ dataset_key: string; name: string; cases: EvalCaseInfo[]; tags: string[] }>(
+      "GET",
+      `/api/admin/evals/cases${qs({ dataset_key: datasetKey })}`,
+    ),
+  evalEstimate: (body: EvalStartBody) =>
+    request<{ estimate: EvalEstimate; techniques: TechniqueValues; case_ids: string[] }>("POST", "/api/admin/evals/estimate", body),
+  startEval: (body: EvalStartBody) => request<EvalRunSummary>("POST", "/api/admin/evals", body),
+  cancelEval: (id: string) => request<EvalRunSummary>("POST", `/api/admin/evals/${id}/cancel`),
+  deleteEval: (id: string) => request<void>("DELETE", `/api/admin/evals/${id}`),
+  compareEvals: (a: string, b: string) => request<EvalCompare>("GET", `/api/admin/evals/compare${qs({ a, b })}`),
+  evalDatasets: () => request<{ items: EvalDatasetSummary[] }>("GET", "/api/admin/eval-datasets"),
+  evalDataset: (id: string) => request<EvalDatasetDetail>("GET", `/api/admin/eval-datasets/${id}`),
+  createEvalDataset: (body: { name: string; description?: string }) =>
+    request<EvalDatasetSummary>("POST", "/api/admin/eval-datasets", body),
+  updateEvalDataset: (id: string, body: { name?: string; description?: string }) =>
+    request<EvalDatasetSummary>("PATCH", `/api/admin/eval-datasets/${id}`, body),
+  deleteEvalDataset: (id: string) => request<void>("DELETE", `/api/admin/eval-datasets/${id}`),
+  addEvalCase: (id: string, body: EvalCaseRecord) => request<EvalCaseRecord>("POST", `/api/admin/eval-datasets/${id}/cases`, body),
+  updateEvalCase: (id: string, key: string, body: EvalCaseRecord) =>
+    request<EvalCaseRecord>("PUT", `/api/admin/eval-datasets/${id}/cases/${encodeURIComponent(key)}`, body),
+  deleteEvalCase: (id: string, key: string) =>
+    request<void>("DELETE", `/api/admin/eval-datasets/${id}/cases/${encodeURIComponent(key)}`),
+  importEvalDataset: (id: string, yaml: string, replace: boolean) =>
+    request<{ added: number; updated: number }>("POST", `/api/admin/eval-datasets/${id}/import`, { yaml, replace }),
   audit: (p: { action?: string; cursor?: string } = {}) =>
     request<{ items: AuditEvent[]; next_cursor: string | null }>("GET", `/api/admin/audit${qs(p)}`),
 };

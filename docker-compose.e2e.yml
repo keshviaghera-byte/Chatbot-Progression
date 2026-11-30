@@ -48,8 +48,30 @@ services:
       LOGIN_RATE_PER_MINUTE: "1000"
       REGISTER_RATE_PER_MINUTE: "1000"
       SOURCE_URL: https://example.com/source
+    volumes:
+      - ./docs/eval:/docs/eval:ro
     depends_on:
       db:
+        condition: service_healthy
+
+  eval-worker:   # V3.5: evaluations started in the admin panel (fake provider: no quota)
+    image: ai-assistant-api:latest
+    environment:
+      ENV: test
+      PROVIDER: ${E2E_PROVIDER:-fake}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      DATABASE_URL: postgresql+asyncpg://assistant:e2e_only_pw@db:5432/assistant
+      EVAL_DATABASE_URL: postgresql+asyncpg://assistant:e2e_only_pw@db:5432/assistant_eval
+      EVAL_RESULTS_DIR: /docs/eval/results
+      RUN_MIGRATIONS: "false"
+      LOG_LEVEL: WARNING
+    command: ["python", "-m", "app.evaluation.worker"]
+    healthcheck:
+      disable: true
+    volumes:
+      - ./docs/eval:/docs/eval:ro
+    depends_on:
+      api:
         condition: service_healthy
 
   web:
@@ -73,6 +95,8 @@ services:
     depends_on:
       web:
         condition: service_healthy
+      eval-worker:
+        condition: service_started
 
   seed:
     # One-shot: the scripts run it before `runner` (a one-shot service inside `up --abort-on-container-exit`

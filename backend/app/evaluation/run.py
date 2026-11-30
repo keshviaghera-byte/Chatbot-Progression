@@ -25,7 +25,7 @@ import sys
 import tempfile
 import time
 from collections import defaultdict
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -37,6 +37,7 @@ from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.admin.ids import DEFAULT_ORG_ID
+from app.admin.runtime import RuntimeSettings, technique_config
 from app.chat.rag import SHORT_QUERY_WORDS
 from app.core.config import Settings
 from app.db.models import Document, DocumentChunk, Membership, User
@@ -104,7 +105,14 @@ async def reset_database(url: str) -> None:
     await asyncio.to_thread(command.upgrade, cfg, "head")
 
 
-async def index_kartivo(app: Any, files: list[tuple[kb_mod.KbDocument, Path]]) -> dict[str, Any]:
+@dataclass(frozen=True)
+class KbFile:
+    filename: str
+    path: Path
+    title: str | None = None  # set when the title must match a live document's (admin test sets)
+
+
+async def index_kb(app: Any, files: list[KbFile]) -> dict[str, Any]:
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://eval") as client:
         resp = await client.post(
             "/api/auth/register", json={"email": ADMIN_EMAIL, "password": "eval only 1234"}
@@ -114,13 +122,18 @@ async def index_kartivo(app: Any, files: list[tuple[kb_mod.KbDocument, Path]]) -
             uid = await db.scalar(select(User.id).where(User.email == ADMIN_EMAIL))
             await db.execute(update(Membership).where(Membership.user_id == uid).values(role="admin"))
             await db.commit()
-        for doc, path in files:
+        for f in files:
             resp = await client.post(
                 "/api/admin/documents",
-                files={"file": (doc.filename, path.read_bytes(), "application/octet-stream")},
+                files={"file": (f.filename, f.path.read_bytes(), "application/octet-stream")},
             )
             if resp.status_code != 202:
-                raise SystemExit(f"Upload of {doc.filename} failed: {resp.status_code} {resp.text}")
+                raise SystemExit(f"Upload of {f.filename} failed: {resp.status_code} {resp.text}")
+            if f.title and resp.json()["title"] != f.title:
+                resp = await client.patch(
+                    f"/api/admin/documents/{resp.json()['id']}", json={"title": f.title}
+                )
+                resp.raise_for_status()
     started = time.perf_counter()
     while await app.state.runner.process_next():
         pass
@@ -146,7 +159,9 @@ async def index_kartivo(app: Any, files: list[tuple[kb_mod.KbDocument, Path]]) -
 # ------------------------------------------------------------------ running the cases
 
 
-async def follow_up_queries(cases: list[Case], mode: str) -> tuple[dict[str, str], dict[str, Any] | None]:
+async def follow_up_queries(
+    cases: list[Case], mode: str, history_turns: int = 4
+) -> tuple[dict[str, str], dict[str, Any] | None]:
     """Search text per follow-up case: the ideal rewrite ("standalone"), an LLM rewrite ("llm", real Groq,
     falling back to the V2 rule when it fails), or nothing ("v2": run_case applies the V2 rule)."""
     follow = [c for c in cases if c.history]
@@ -157,21 +172,28 @@ async def follow_up_queries(cases: list[Case], mode: str) -> tuple[dict[str, str
     from app.providers.registry import ModelRegistry, build_provider
     from app.retrieval.rewrite import rewrite_query
 
-    env = Settings(provider="groq")
+    env = Settings()
     provider = build_provider(env)
     if provider is None:
-        raise SystemExit("--query llm needs GROQ_API_KEY in .env")
+        raise SystemExit("Query rewriting needs GROQ_API_KEY in .env")
     registry = ModelRegistry.load(default_override=env.default_model)
     model = registry.get(registry.default_model)
     queries, details, tokens = {}, [], 0
     try:
         for c in follow:
-            r = await rewrite_query(provider, model, [(t.role, t.content) for t in c.history], c.question)
+            r = await rewrite_query(
+                provider,
+                model,
+                [(t.role, t.content) for t in c.history],
+                c.question,
+                max_turns=history_turns,
+            )
             if r is not None:
                 queries[c.id] = r.query
                 tokens += (r.usage.total_tokens or 0) if r.usage else 0
             details.append({"id": c.id, "rewrite": r.query if r else None, "ms": r.ms if r else None})
-            await asyncio.sleep(1)  # stay well inside the free tier's per-minute limits
+            if env.provider != "fake":
+                await asyncio.sleep(1)  # stay well inside the free tier's per-minute limits
     finally:
         await provider.aclose()
     print(f"\nLLM rewrites ({model.id}):")
@@ -197,7 +219,6 @@ def search_query(case: Case, mode: str = "v2") -> str:
 async def run_case(
     app: Any,
     case: Case,
-    settings: Settings,
     reranker: Any = None,
     rerank_n: int = SEARCH_K,
     query: str | None = None,
@@ -378,6 +399,7 @@ SUMMARY_ORDER = [
     "latency_ms_p95",
 ]  # fmt: skip
 LOWER_IS_BETTER = {"false_not_found", "sent_tokens_avg", "latency_ms_p50", "latency_ms_p95"}
+NO_REGRESSION_CHECK = {"latency_ms_p50", "latency_ms_p95", "sent_tokens_avg"}
 
 
 def print_report(result: dict[str, Any]) -> None:
@@ -421,39 +443,55 @@ def print_report(result: dict[str, Any]) -> None:
         print(f"\nUnanswerable cases with passages above the threshold ({len(leaks)}): {', '.join(leaks)}")
 
 
-def compare(result: dict[str, Any], previous: dict[str, Any]) -> list[str]:
-    old_run = previous["run"]
-    print(f"\nCompared with {old_run['label']} ({old_run['started_at']}, commit {old_run['git_commit']})")
-    regressions = []
+def compare_results(result: dict[str, Any], previous: dict[str, Any]) -> dict[str, Any]:
+    """Metric changes and cases gained or lost at hit@5 (used by the CLI report and the admin API)."""
+    metrics = []
     for key in SUMMARY_ORDER:
         new, old = result["summary"].get(key), previous["summary"].get(key)
         if new is None or old is None:
             continue
         delta = new - old
         worse = delta > 0 if key in LOWER_IS_BETTER else delta < 0
-        flag = ""
-        if (
-            key not in {"latency_ms_p50", "latency_ms_p95", "sent_tokens_avg"}
-            and worse
-            and abs(delta) > REGRESSION_DROP
-        ):
-            flag = "  ← REGRESSION"
-            regressions.append(key)
-        print(f"  {key:<16} {fmt(old):>8} → {fmt(new):>8}  ({delta:+.3f}){flag}")
+        regression = key not in NO_REGRESSION_CHECK and worse and abs(delta) > REGRESSION_DROP
+        metrics.append(
+            {
+                "metric": key,
+                "old": old,
+                "new": new,
+                "delta": round(delta, 4),
+                "better": (not worse) and delta != 0,
+                "regression": regression,
+            }
+        )
     old_rows = {r["id"]: r for r in previous["cases"]}
     lost = [
         r["id"]
         for r in result["cases"]
-        if r["answerable"] and r["hit@5"] is False and old_rows.get(r["id"], {}).get("hit@5")
+        if r["answerable"] and r.get("hit@5") is False and old_rows.get(r["id"], {}).get("hit@5")
     ]
     gained = [
         r["id"]
         for r in result["cases"]
-        if r["answerable"] and r["hit@5"] and old_rows.get(r["id"], {}).get("hit@5") is False
+        if r["answerable"] and r.get("hit@5") and old_rows.get(r["id"], {}).get("hit@5") is False
     ]
-    print(f"  cases newly missing at hit@5: {', '.join(lost) or 'none'}")
-    print(f"  cases newly found at hit@5:   {', '.join(gained) or 'none'}")
-    return regressions
+    return {
+        "metrics": metrics,
+        "regressions": [m["metric"] for m in metrics if m["regression"]],
+        "lost_at_hit5": lost,
+        "gained_at_hit5": gained,
+    }
+
+
+def compare(result: dict[str, Any], previous: dict[str, Any]) -> list[str]:
+    old_run = previous["run"]
+    print(f"\nCompared with {old_run['label']} ({old_run['started_at']}, commit {old_run['git_commit']})")
+    c = compare_results(result, previous)
+    for m in c["metrics"]:
+        flag = "  ← REGRESSION" if m["regression"] else ""
+        print(f"  {m['metric']:<16} {fmt(m['old']):>8} → {fmt(m['new']):>8}  ({m['delta']:+.3f}){flag}")
+    print(f"  cases newly missing at hit@5: {', '.join(c['lost_at_hit5']) or 'none'}")
+    print(f"  cases newly found at hit@5:   {', '.join(c['gained_at_hit5']) or 'none'}")
+    return c["regressions"]
 
 
 def load_previous(spec: str) -> dict[str, Any]:
@@ -472,24 +510,61 @@ def load_previous(spec: str) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-# ------------------------------------------------------------------ main
+# ------------------------------------------------------------------ one evaluation (CLI and admin jobs)
 
 
-async def main(args: argparse.Namespace) -> int:
+async def no_progress(phase: str, done: int, total: int) -> None:
+    return None
+
+
+def apply_techniques(app: Any, techniques: dict[str, Any] | None) -> RuntimeSettings:
+    """Run the evaluation with these technique settings (V3.5): validated like an admin save's fields."""
+    store = app.state.runtime
+    if techniques:
+        store.current = RuntimeSettings.model_validate({**store.current.model_dump(), **techniques})
+    return store.current
+
+
+def kartivo_files(tmp: Path) -> list[KbFile]:
+    return [KbFile(doc.filename, path) for doc, path in kb_mod.build(KARTIVO / "kb", tmp / "kb")]
+
+
+def kartivo_cases() -> list[Case]:
     cases = load_cases(KARTIVO / "dataset.yaml")
     problems = validate(cases, KARTIVO / "kb", load_subset(KARTIVO / "judge-subset.yaml"))
     if problems:
-        print("Dataset problems (fix them before evaluating):\n  " + "\n  ".join(problems))
-        return 2
-    if args.only:
-        cases = [c for c in cases if c.id in set(args.only.split(","))]
-    previous = load_previous(args.compare) if args.compare else None
+        raise DatasetProblems(problems)
+    return cases
 
+
+class DatasetProblems(Exception):
+    def __init__(self, problems: list[str]) -> None:
+        super().__init__("Dataset problems (fix them before evaluating):\n  " + "\n  ".join(problems))
+        self.problems = problems
+
+
+async def evaluate_retrieval(
+    cases: list[Case],
+    files_for: Any,
+    *,
+    label: str,
+    techniques: dict[str, Any] | None = None,
+    query_mode: str | None = None,
+    rerank_model: str | None = None,
+    progress: Any = no_progress,
+    dataset: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Index the documents into the throw-away `assistant_eval` database, run every case through search and
+    selection with these technique settings, and return the result document (run, config, summary, cases).
+
+    `files_for(tmp)` returns the KbFiles to upload. `query_mode` None follows `query_rewrite_enabled`.
+    """
     base = Settings()
     url = eval_database_url(base)
     started_at = datetime.now(UTC)
+    await progress("preparing", 0, len(cases))
     await reset_database(url)
-    tmp = Path(tempfile.mkdtemp(prefix="kartivo-"))
+    tmp = Path(tempfile.mkdtemp(prefix="eval-"))
     settings = Settings(
         _env_file=None,
         env="test",
@@ -501,73 +576,116 @@ async def main(args: argparse.Namespace) -> int:
         uploads_min_free_mb=0,
         login_rate_per_minute=1000,
         register_rate_per_minute=1000,
-        retrieval_mode=args.mode or base.retrieval_mode,
-        evidence_budget_tokens=args.budget or base.evidence_budget_tokens,
-        selection_mmr_lambda=base.selection_mmr_lambda if args.mmr is None else args.mmr,
-        evidence_compression_sentences=base.evidence_compression_sentences
-        if args.compress is None
-        else args.compress,
-        keyword_rescue_top_n=base.keyword_rescue_top_n
-        if args.keyword_rescue is None
-        else args.keyword_rescue,
+        rerank_model=base.rerank_model,
     )
     app = create_app(settings, provider=FakeProvider(chunk_delay_s=0))
     async with app.router.lifespan_context(app):
         if app.state.embedder is None:
             raise SystemExit("The embedding model did not load.")
-        index = await index_kartivo(app, kb_mod.build(KARTIVO / "kb", tmp / "kb"))
-        reranker = None if args.no_rerank else app.state.reranker
-        if args.rerank:
+        runtime = apply_techniques(app, techniques)
+        await progress("indexing", 0, len(cases))
+        index = await index_kb(app, files_for(tmp))
+        reranker = app.state.reranker if runtime.rerank_enabled else None
+        if rerank_model:
             from app.retrieval.rerank import CrossEncoderReranker
 
             reranker = await asyncio.to_thread(
-                CrossEncoderReranker, args.rerank, cache_dir=os.environ.get("RERANK_CACHE_DIR"), threads=2
+                CrossEncoderReranker, rerank_model, cache_dir=os.environ.get("RERANK_CACHE_DIR"), threads=2
             )
-        rerank_n = args.rerank_n or settings.rerank_candidates
-        queries, rewrite_info = await follow_up_queries(cases, args.query)
-        rows = [await run_case(app, c, settings, reranker, rerank_n, queries.get(c.id)) for c in cases]
-        runtime = app.state.runtime.current
+        mode = query_mode or ("llm" if runtime.query_rewrite_enabled else "v2")
+        await progress("rewriting" if mode == "llm" else "searching", 0, len(cases))
+        queries, rewrite_info = await follow_up_queries(cases, mode, runtime.query_rewrite_history_turns)
+        rows = []
+        for n, c in enumerate(cases, start=1):
+            rows.append(await run_case(app, c, reranker, runtime.rerank_candidates, queries.get(c.id)))
+            await progress("searching", n, len(cases))
         config = {
-            "retrieval_mode": settings.retrieval_mode,
-            "hybrid_candidates": settings.hybrid_candidates,
-            "rrf_k": settings.rrf_k,
+            **technique_config(runtime),
             "rerank_model": getattr(reranker, "name", None),
-            "rerank_candidates": rerank_n if reranker else None,
-            "retrieval_top_k": runtime.retrieval_top_k,
-            "retrieval_min_score": runtime.retrieval_min_score,
-            "evidence_budget_tokens": runtime.evidence_budget_tokens,
+            "rerank_candidates": runtime.rerank_candidates if reranker else None,
             "search_k": SEARCH_K,
             "embedding_model": app.state.embedder.name,
             "chunk_target_tokens": settings.chunk_target_tokens,
             "chunk_overlap_tokens": settings.chunk_overlap_tokens,
             "chunk_max_tokens": settings.chunk_max_tokens,
             "follow_up_rule": f"prepend previous user message when <= {SHORT_QUERY_WORDS} words",
-            "query_mode": args.query,
-            "selection_mmr_lambda": settings.selection_mmr_lambda,
-            "evidence_compression_sentences": settings.evidence_compression_sentences,
-            "keyword_rescue_top_n": runtime.keyword_rescue_top_n,
+            "query_mode": mode,
+            "selection_mmr_lambda": runtime.mmr_lambda,
+            "evidence_compression_sentences": runtime.compression_sentences,
             "rewrite": rewrite_info,
         }
-    result = {
+    dataset = dataset or {
+        "name": "Kartivo",
+        "dataset_sha": sha(KARTIVO / "dataset.yaml"),
+        "kb_sha": sha(KARTIVO / "kb"),
+    }
+    return {
         "run": {
-            "label": args.label,
+            "label": label,
             "started_at": started_at.isoformat(timespec="seconds"),
             "git_commit": os.environ.get("GIT_COMMIT", "unknown"),
             "git_dirty": os.environ.get("GIT_DIRTY", "unknown"),
-            "dataset_sha": sha(KARTIVO / "dataset.yaml"),
-            "kb_sha": sha(KARTIVO / "kb"),
-            "only": args.only,
+            "dataset": dataset["name"],
+            "dataset_sha": dataset["dataset_sha"],
+            "kb_sha": dataset["kb_sha"],
+            "only": ",".join(c.id for c in cases) if dataset.get("subset") else None,
         },
         "config": config,
         "index": index,
         "summary": summarise(rows),
         "by_tag": by_tag(rows),
         "cases": rows,
+        "tokens_used": (rewrite_info or {}).get("total_tokens", 0),
     }
+
+
+# ------------------------------------------------------------------ main
+
+
+async def main(args: argparse.Namespace) -> int:
+    try:
+        cases = kartivo_cases()
+    except DatasetProblems as exc:
+        print(exc)
+        return 2
+    if args.only:
+        cases = [c for c in cases if c.id in set(args.only.split(","))]
+    previous = load_previous(args.compare) if args.compare else None
+    base = Settings()
+    techniques = {
+        "retrieval_mode": args.mode or base.retrieval_mode,
+        "evidence_budget_tokens": args.budget or base.evidence_budget_tokens,
+        "mmr_lambda": base.selection_mmr_lambda if args.mmr is None else args.mmr,
+        "compression_sentences": base.evidence_compression_sentences
+        if args.compress is None
+        else args.compress,
+        "keyword_rescue_top_n": base.keyword_rescue_top_n
+        if args.keyword_rescue is None
+        else args.keyword_rescue,
+        "rerank_enabled": not args.no_rerank,
+        "rerank_candidates": args.rerank_n or base.rerank_candidates,
+        "query_rewrite_enabled": args.query == "llm",
+    }
+    result = await evaluate_retrieval(
+        cases,
+        kartivo_files,
+        label=args.label,
+        techniques=techniques,
+        query_mode=args.query,
+        rerank_model=args.rerank,
+        dataset={
+            "name": "Kartivo",
+            "dataset_sha": sha(KARTIVO / "dataset.yaml"),
+            "kb_sha": sha(KARTIVO / "kb"),
+            "subset": bool(args.only),
+        },
+    )
+    result.pop("tokens_used", None)
     print_report(result)
     regressions = compare(result, previous) if previous else []
     if not args.no_save:
         RESULTS.mkdir(parents=True, exist_ok=True)
+        started_at = datetime.fromisoformat(result["run"]["started_at"])
         name = (
             f"{started_at.strftime('%Y%m%d-%H%M%S')}-{re.sub(r'[^a-z0-9-]+', '-', args.label.lower())}.json"
         )

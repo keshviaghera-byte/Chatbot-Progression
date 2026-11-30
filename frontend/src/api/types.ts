@@ -150,6 +150,17 @@ export type RuntimeSettings = {
   retrieval_top_k: number;
   retrieval_min_score: number;
   customer_instructions_max_chars: number;
+  // RAG techniques (V3.5, Admin -> RAG pipeline)
+  retrieval_mode: "vector" | "hybrid";
+  hybrid_candidates: number;
+  rrf_k: number;
+  rerank_enabled: boolean;
+  rerank_candidates: number;
+  query_rewrite_enabled: boolean;
+  query_rewrite_history_turns: number;
+  keyword_rescue_top_n: number;
+  mmr_lambda: number;
+  compression_sentences: number;
   registration_open: boolean;
   daily_token_limit_per_user: number;
   usage_day_timezone: string;
@@ -265,4 +276,207 @@ export type EmbeddingStatus = {
   bundled: string[];
   target_loaded: boolean;
   progress: { total: number; done: number; failed: number; retrying: number } | null;
+};
+
+/** The settings that change what retrieval does (backend TECHNIQUE_FIELDS). */
+export type TechniqueValues = Pick<
+  RuntimeSettings,
+  | "retrieval_mode"
+  | "hybrid_candidates"
+  | "rrf_k"
+  | "rerank_enabled"
+  | "rerank_candidates"
+  | "query_rewrite_enabled"
+  | "query_rewrite_history_turns"
+  | "retrieval_top_k"
+  | "retrieval_min_score"
+  | "keyword_rescue_top_n"
+  | "mmr_lambda"
+  | "compression_sentences"
+  | "evidence_budget_tokens"
+>;
+
+export type TechniqueStatus = "on_by_default" | "off_by_default" | "rejected_in_v3" | "new_in_v35";
+export type Technique = {
+  key: string;
+  name: string;
+  stage: "query" | "search" | "rerank" | "threshold" | "selection";
+  status: TechniqueStatus;
+  what_it_does: string;
+  helps_with: string;
+  watch_out: string;
+  cost: { latency: string; tokens: string; memory: string; summary: string };
+  settings: (keyof RuntimeSettings)[];
+  measured: { metric: string; before: number; after: number; note: string }[];
+  source: string;
+  decision: string;
+};
+
+export type TechniquesResponse = {
+  techniques: Technique[];
+  current: TechniqueValues;
+  presets: { key: string; label: string; values: Partial<TechniqueValues> }[];
+  loaded: {
+    reranker: string | null;
+    reranker_configured: string | null;
+    embedding_model: string | null;
+    rewrite_model: string;
+  };
+};
+
+// ------------------------------------------------------------------ V3.5 evaluations
+
+export type EvalKind = "retrieval" | "answers";
+export type EvalStatus = "queued" | "running" | "cancelling" | "succeeded" | "failed" | "cancelled";
+
+export type EvalEstimate = {
+  cases: number;
+  batches: number;
+  llm_tokens: number;
+  llm_requests: number;
+  seconds: number;
+  uses_llm: boolean;
+  requests_per_day_limit: number;
+  requests_today: number;
+  share_of_daily_requests: number;
+  tokens_per_minute_limit: number;
+  note: string;
+};
+
+export type EvalRunSummary = {
+  id: string;
+  kind: EvalKind;
+  label: string;
+  status: EvalStatus;
+  source: "admin" | "cli" | "import";
+  dataset_key: string;
+  dataset_name: string;
+  techniques: Partial<TechniqueValues>;
+  case_count: number;
+  progress: { phase?: string; done?: number; total?: number; batch?: number; batches?: number };
+  metrics: Record<string, number | null>;
+  estimate: Partial<EvalEstimate>;
+  tokens_used: number;
+  error: string | null;
+  created_by: string | null;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+  complete: boolean;
+};
+
+export type RetrievalCaseRow = {
+  id: string;
+  tags: string[];
+  answerable: boolean;
+  query: string;
+  best_score: number;
+  above_threshold: number;
+  sent: { rank: number; title: string; score: number | null }[];
+  sent_tokens: number;
+  top5: { rank: number; title: string; score: number | null; relevant: boolean }[];
+  embed_ms: number;
+  search_ms: number;
+  rerank_ms?: number;
+  first_relevant_rank?: number | null;
+  reciprocal_rank?: number;
+  "hit@5"?: boolean;
+  "recall@5"?: number;
+  sent_recall?: number;
+  sent_relevant?: boolean;
+  abstains?: boolean;
+};
+
+export type AnswerCaseRow = {
+  id: string;
+  answerable: boolean;
+  tags: string[];
+  question?: string;
+  answer?: string;
+  sources?: { label: string; title: string; cited: boolean; text: string }[];
+  latency_ms?: number;
+  tokens_answer?: number;
+  tokens_judge?: number;
+  cited_titles?: string[];
+  has_citation?: boolean;
+  citation_correct?: boolean | null;
+  judge?: {
+    faithfulness: number | null;
+    relevancy: number | null;
+    correctness: number | null;
+    abstention: number | null;
+    unsupported_claims?: string[];
+    missing_facts?: string[];
+    notes?: string;
+  } | null;
+};
+
+export type EvalResult = {
+  run: Record<string, unknown> & { label: string; started_at: string; complete?: boolean; stopped?: string | null };
+  config: Record<string, unknown>;
+  index: { documents: number; chunks: number; index_s: number };
+  summary: Record<string, unknown>;
+  by_tag?: Record<string, { n: number; "hit@5": number | null; "recall@5": number | null; mrr: number | null; sent_recall: number | null; abstain_rate: number | null }>;
+  cases: (RetrievalCaseRow & AnswerCaseRow)[];
+};
+
+export type EvalRunDetail = EvalRunSummary & { result: EvalResult | null };
+
+export type EvalStartBody = {
+  kind: EvalKind;
+  label: string;
+  dataset_key: string;
+  settings_source: "current" | "draft" | "preset" | "run";
+  techniques?: Partial<TechniqueValues>;
+  preset?: string;
+  from_run?: string;
+  case_ids?: string[];
+  tags?: string[];
+};
+
+export type EvalCaseInfo = {
+  id: string;
+  question: string;
+  answerable: boolean;
+  tags: string[];
+  history_turns: number;
+  judge_subset: boolean;
+};
+
+export type EvalCompare = {
+  a: EvalRunSummary;
+  b: EvalRunSummary;
+  config_diff: { setting: string; a: unknown; b: unknown }[];
+  same_cases: boolean;
+  compared_cases: number;
+  same_dataset: boolean;
+  same_kb: boolean;
+  metrics: { metric: string; old: number; new: number; delta: number; better: boolean; regression: boolean }[];
+  regressions: string[];
+  lost_at_hit5?: string[];
+  gained_at_hit5?: string[];
+  by_tag?: { tag: string; n: number; a: number | null; b: number | null }[];
+  worse_cases?: { id: string; metric: string; a: number; b: number }[];
+};
+
+export type EvalDatasetSummary = { id: string; name: string; description: string; case_count: number; updated_at?: string };
+export type EvalCaseRecord = {
+  key: string;
+  question: string;
+  answerable: boolean;
+  expected_sources: string[];
+  evidence: string[];
+  expected_facts: string[];
+  tags: string[];
+  history: { role: "user" | "assistant"; content: string }[];
+  updated_at?: string;
+};
+export type EvalDatasetDetail = {
+  id: string;
+  name: string;
+  description: string;
+  cases: EvalCaseRecord[];
+  problems: Record<string, string[]>;
+  documents: string[];
+  tags: string[];
 };

@@ -40,6 +40,10 @@ MEMBER_ROLES = ("admin", "customer")
 # Where a role came from: ADMIN_EMAILS (env), the CLI, an admin in the UI, or self sign-up.
 ROLE_SOURCES = ("env", "cli", "admin", "signup")
 LLM_CALL_KINDS = ("chat", "summary", "rewrite", "eval")
+# V3.5 evaluations run from the admin panel (app/evaluation/jobs.py).
+EVAL_KINDS = ("retrieval", "answers")
+EVAL_STATUSES = ("queued", "running", "cancelling", "succeeded", "failed", "cancelled")
+EVAL_SOURCES = ("admin", "cli", "import")
 # llm_calls.status for a request refused locally by the daily token limit (no provider call made).
 STATUS_LIMIT_REJECTED = "rejected"
 
@@ -452,3 +456,84 @@ class KnowledgeGap(Base):
     last_seen_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+class EvalDataset(Base):
+    """A test set written by admins against the live knowledge base (V3.5). Kartivo is built in, not here."""
+
+    __tablename__ = "eval_datasets"
+    __table_args__ = (UniqueConstraint("organization_id", "name", name="uq_eval_datasets_name"),)
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    description: Mapped[str] = mapped_column(String(1000), nullable=False, default="", server_default="")
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
+class EvalCase(Base):
+    """One question with its answer key; the same fields as docs/eval/kartivo/dataset.yaml."""
+
+    __tablename__ = "eval_cases"
+    __table_args__ = (UniqueConstraint("dataset_id", "key", name="uq_eval_cases_key"),)
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    dataset_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("eval_datasets.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    key: Mapped[str] = mapped_column(String(64), nullable=False)
+    question: Mapped[str] = mapped_column(Text, nullable=False)
+    answerable: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    expected_sources: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    evidence: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    expected_facts: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    tags: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    history: Mapped[list[dict[str, str]]] = mapped_column(JSONB, nullable=False, default=list)
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
+class EvalRun(Base):
+    """One evaluation run: queued by an admin, executed by the eval worker, or imported from a results file.
+
+    `config` holds what was asked for (technique settings, case selection); `result` holds the same document
+    the CLI writes to docs/eval/results/ (run, config, index, summary, by_tag, cases).
+    """
+
+    __tablename__ = "eval_runs"
+    __table_args__ = (
+        CheckConstraint(f"kind IN {EVAL_KINDS}", name="ck_eval_runs_kind"),
+        CheckConstraint(f"status IN {EVAL_STATUSES}", name="ck_eval_runs_status"),
+        CheckConstraint(f"source IN {EVAL_SOURCES}", name="ck_eval_runs_source"),
+        Index("ix_eval_runs_created", "created_at"),
+        Index("ix_eval_runs_status", "status"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    label: Mapped[str] = mapped_column(String(100), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="queued")
+    source: Mapped[str] = mapped_column(String(16), nullable=False, default="admin")
+    # "kartivo" (built in) or the id of an eval_datasets row.
+    dataset_key: Mapped[str] = mapped_column(String(64), nullable=False, default="kartivo")
+    dataset_name: Mapped[str] = mapped_column(String(100), nullable=False, default="Kartivo")
+    config: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    progress: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    summary: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    estimate: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    tokens_used: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    error: Mapped[str | None] = mapped_column(Text)
+    imported_from: Mapped[str | None] = mapped_column(String(200), unique=True)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = _created_at()
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -31,12 +31,24 @@ from typing import Any
 import httpx
 from sqlalchemy import select
 
+from app.admin.runtime import technique_config
 from app.core.config import Settings
 from app.db.models import DocumentChunk, LlmCall, Message, MessageSource
-from app.evaluation import kb as kb_mod
-from app.evaluation.dataset import Case, load_cases, load_subset, validate
+from app.evaluation.dataset import Case, load_subset
 from app.evaluation.metrics import mean
-from app.evaluation.run import KARTIVO, RESULTS, eval_database_url, index_kartivo, reset_database, sha
+from app.evaluation.run import (
+    KARTIVO,
+    RESULTS,
+    DatasetProblems,
+    apply_techniques,
+    eval_database_url,
+    index_kb,
+    kartivo_cases,
+    kartivo_files,
+    no_progress,
+    reset_database,
+    sha,
+)
 from app.main import create_app
 from app.providers.base import ChatMessage, ChatRequest
 
@@ -252,24 +264,32 @@ def print_report(result: dict[str, Any]) -> None:
         print(f"\nSTOPPED EARLY: {result['run']['stopped']}")
 
 
-async def main(args: argparse.Namespace) -> int:
-    cases = {c.id: c for c in load_cases(KARTIVO / "dataset.yaml")}
-    subset = load_subset(KARTIVO / "judge-subset.yaml")
-    problems = validate(list(cases.values()), KARTIVO / "kb", subset)
-    if problems:
-        print("Dataset problems:\n  " + "\n  ".join(problems))
-        return 2
-    ids = args.only.split(",") if args.only else subset
+class ProviderMissing(Exception):
+    pass
+
+
+async def evaluate_answers(
+    cases: list[Case],
+    files_for: Any,
+    *,
+    label: str,
+    techniques: dict[str, Any] | None = None,
+    progress: Any = no_progress,
+    dataset: dict[str, Any] | None = None,
+    subset_name: str = "judge-subset.yaml",
+) -> dict[str, Any]:
+    """Ask each case through the real chat API with these technique settings, judge every answer, and
+    return the result document. Uses the configured provider (PROVIDER; Groq in production)."""
     base = Settings()
-    if not base.groq_api_key:
-        print("GROQ_API_KEY is not set in .env: the answer evaluation needs the real model.")
-        return 2
+    if base.provider == "groq" and not (base.groq_api_key and base.groq_api_key.get_secret_value().strip()):
+        raise ProviderMissing("GROQ_API_KEY is not set in .env: the answer evaluation needs the real model.")
     url = eval_database_url(base)
     started_at = datetime.now(UTC)
+    await progress("preparing", 0, len(cases))
     await reset_database(url)
-    tmp = Path(tempfile.mkdtemp(prefix="kartivo-answers-"))
+    tmp = Path(tempfile.mkdtemp(prefix="eval-answers-"))
     settings = Settings(
-        provider="groq",
+        provider=base.provider,
         database_url=url,
         log_level="WARNING",
         ingest_enabled=False,
@@ -286,7 +306,9 @@ async def main(args: argparse.Namespace) -> int:
     stopped = None
     app = create_app(settings)
     async with app.router.lifespan_context(app):
-        index = await index_kartivo(app, kb_mod.build(KARTIVO / "kb", tmp / "kb"))
+        runtime = apply_techniques(app, techniques)
+        await progress("indexing", 0, len(cases))
+        index = await index_kb(app, files_for(tmp))
         pacer = Pacer()
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url="http://eval", timeout=180
@@ -295,14 +317,19 @@ async def main(args: argparse.Namespace) -> int:
                 "/api/auth/register", json={"email": CUSTOMER, "password": "eval only 1234"}
             )
             resp.raise_for_status()
-            for n, cid in enumerate(ids, start=1):
-                case = cases[cid]
-                row: dict[str, Any] = {"id": cid, "answerable": case.answerable, "tags": sorted(case.tags)}
+            await progress("answering", 0, len(cases))
+            for n, case in enumerate(cases, start=1):
+                row: dict[str, Any] = {
+                    "id": case.id,
+                    "answerable": case.answerable,
+                    "tags": sorted(case.tags),
+                }
                 try:
                     await pacer.wait_for(ANSWER_TOKENS_ESTIMATE)
                     answered = await ask(app, client, case, uuid.uuid4())
                     pacer.spent(answered["tokens"] or ANSWER_TOKENS_ESTIMATE)
                     row.update(answered, tokens_answer=answered["tokens"], **citation_check(case, answered))
+                    row["question"] = case.question
                     await pacer.wait_for(JUDGE_TOKENS_ESTIMATE)
                     verdict, judge_tokens = await judge(app, case, answered)
                     pacer.spent(judge_tokens)
@@ -317,41 +344,67 @@ async def main(args: argparse.Namespace) -> int:
                         else None
                     )
                 except Stop as exc:
-                    stopped = f"{cid}: {exc}"
+                    stopped = f"{case.id}: {exc}"
                     rows.append(row)
                     break
                 rows.append(row)
+                await progress("answering", n, len(cases))
                 j = row["judge"] or {}
                 print(
-                    f"  [{n}/{len(ids)}] {cid:<32} faith {j.get('faithfulness')}  "
+                    f"  [{n}/{len(cases)}] {case.id:<32} faith {j.get('faithfulness')}  "
                     f"corr {j.get('correctness')}  abst {j.get('abstention')}"
                 )
         model = app.state.registry.default_model
-    result = {
+        provider_name = getattr(app.state.provider, "name", base.provider)
+    dataset = dataset or {
+        "name": "Kartivo",
+        "dataset_sha": sha(KARTIVO / "dataset.yaml"),
+        "kb_sha": sha(KARTIVO / "kb"),
+    }
+    return {
         "run": {
-            "label": args.label,
+            "label": label,
             "started_at": started_at.isoformat(timespec="seconds"),
             "git_commit": os.environ.get("GIT_COMMIT", "unknown"),
             "git_dirty": os.environ.get("GIT_DIRTY", "unknown"),
-            "dataset_sha": sha(KARTIVO / "dataset.yaml"),
-            "kb_sha": sha(KARTIVO / "kb"),
-            "complete": stopped is None and len(rows) == len(ids),
+            "dataset": dataset["name"],
+            "dataset_sha": dataset["dataset_sha"],
+            "kb_sha": dataset["kb_sha"],
+            "complete": stopped is None and len(rows) == len(cases),
             "stopped": stopped,
         },
         "config": {
+            **technique_config(runtime),
             "answer_model": model,
             "judge_model": model,
-            "retrieval_mode": settings.retrieval_mode,
-            "rerank_model": settings.rerank_model or None,
-            "rerank_candidates": settings.rerank_candidates,
-            "evidence_budget_tokens": app.state.runtime.current.evidence_budget_tokens,
-            "retrieval_min_score": app.state.runtime.current.retrieval_min_score,
-            "subset": "judge-subset.yaml" if not args.only else args.only,
+            "provider": provider_name,
+            "rerank_model": getattr(app.state.reranker, "name", None) if runtime.rerank_enabled else None,
+            "subset": subset_name,
         },
         "index": index,
         "summary": summarise(rows),
         "cases": rows,
     }
+
+
+async def main(args: argparse.Namespace) -> int:
+    try:
+        cases = {c.id: c for c in kartivo_cases()}
+    except DatasetProblems as exc:
+        print(exc)
+        return 2
+    subset = load_subset(KARTIVO / "judge-subset.yaml")
+    ids = args.only.split(",") if args.only else subset
+    try:
+        result = await evaluate_answers(
+            [cases[i] for i in ids],
+            kartivo_files,
+            label=args.label,
+            subset_name="judge-subset.yaml" if not args.only else args.only,
+        )
+    except ProviderMissing as exc:
+        print(exc)
+        return 2
     print_report(result)
     if args.compare:
         prev_path = (
@@ -361,16 +414,45 @@ async def main(args: argparse.Namespace) -> int:
         )
         prev = json.loads(prev_path.read_text(encoding="utf-8"))
         print(f"\nCompared with {prev['run']['label']} ({prev['run']['started_at']})")
-        for k in ["faithfulness", "relevancy", "correctness", "abstention", "citation_correct"]:
-            old, new = prev["summary"].get(k), result["summary"].get(k)
-            if old is not None and new is not None:
-                print(f"  {k:<18} {old:.3f} → {new:.3f} ({new - old:+.3f})")
+        for m in compare_answers(result, prev):
+            print(f"  {m['metric']:<18} {m['old']:.3f} → {m['new']:.3f} ({m['delta']:+.3f})")
     RESULTS.mkdir(parents=True, exist_ok=True)
     slug = re.sub(r"[^a-z0-9-]+", "-", args.label.lower())
+    started_at = datetime.fromisoformat(result["run"]["started_at"])
     name = f"{started_at.strftime('%Y%m%d-%H%M%S')}-answers-{slug}.json"
     (RESULTS / name).write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"\nSaved docs/eval/results/{name}")
-    return 0 if stopped is None else 1
+    return 0 if result["run"]["stopped"] is None else 1
+
+
+ANSWER_METRICS = (
+    "faithfulness",
+    "relevancy",
+    "correctness",
+    "abstention",
+    "has_citation",
+    "citation_correct",
+)
+
+
+def compare_answers(result: dict[str, Any], previous: dict[str, Any]) -> list[dict[str, Any]]:
+    out = []
+    for k in ANSWER_METRICS:
+        old, new = previous["summary"].get(k), result["summary"].get(k)
+        if old is not None and new is not None:
+            delta = new - old
+            out.append(
+                {
+                    "metric": k,
+                    "old": old,
+                    "new": new,
+                    "delta": round(delta, 4),
+                    "better": delta > 0,
+                    # One case moves a 25-case metric by 0.04-0.05 (docs/eval/answers.md): flag larger drops.
+                    "regression": delta < -0.05,
+                }
+            )
+    return out
 
 
 def merge_batches(results: list[dict[str, Any]], subset: list[str], label: str) -> dict[str, Any]:

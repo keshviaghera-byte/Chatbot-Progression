@@ -1,16 +1,16 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState, type FormEvent } from "react";
-import { adminApi } from "../../api/admin";
+import { type FormEvent, useState } from "react";
+import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import type { BudgetPreview, RuntimeSettings } from "../../api/types";
 import { Button } from "../../components/ui/button";
-import { Input, Label, Textarea } from "../../components/ui/input";
+import { Input, Textarea } from "../../components/ui/input";
 import { cn } from "../../lib/utils";
 import { useModels } from "../conversations/queries";
 import { Banner, ErrorText, PageTitle } from "./AdminLayout";
 import { EmbeddingsTab } from "./EmbeddingsTab";
+import { Field, NumberField, Toggle } from "./fields";
+import { useSettingsEditor } from "./useSettingsEditor";
 
-const settingsKey = ["admin", "settings"] as const;
 type Tab = "assistant" | "models" | "budget" | "access" | "embeddings";
 const TABS: { id: Tab; label: string }[] = [
   { id: "assistant", label: "Assistant" },
@@ -22,54 +22,8 @@ const TABS: { id: Tab; label: string }[] = [
 
 /** Runtime settings in five areas (§11.4): validated, versioned and audited by the backend. */
 export function SettingsPage() {
-  const qc = useQueryClient();
-  const saved = useQuery({ queryKey: settingsKey, queryFn: adminApi.settings });
+  const { saved, draft, preview, save, set, fieldProblems, dirty, blocking, notice, discard } = useSettingsEditor();
   const [tab, setTab] = useState<Tab>("assistant");
-  // Local edits; null means "no edits yet", so the draft is the saved settings.
-  const [edits, setDraft] = useState<RuntimeSettings | null>(null);
-  const draft = edits ?? saved.data?.settings ?? null;
-  const [notice, setNotice] = useState<string | null>(null);
-  const [problems, setProblems] = useState<{ field: string; message: string }[]>([]);
-
-  // Live budget bar and rule check for the draft (no save).
-  const preview = useQuery({
-    queryKey: [...settingsKey, "preview", draft],
-    queryFn: () => adminApi.previewSettings(saved.data!.version, draft!),
-    enabled: !!draft && !!saved.data,
-    placeholderData: (prev) => prev,
-  });
-
-  const save = useMutation({
-    mutationFn: () => adminApi.saveSettings(saved.data!.version, draft!),
-    onSuccess: (data) => {
-      qc.setQueryData(settingsKey, data);
-      setDraft(data.settings);
-      setProblems([]);
-      setNotice("Saved. The new settings apply from the next message.");
-    },
-    onError: (err) => {
-      setNotice(null);
-      if (err instanceof ApiError && err.code === "invalid_settings") {
-        setProblems((err.details?.problems as { field: string; message: string }[]) ?? []);
-      }
-      if (err instanceof ApiError && err.code === "settings_conflict") {
-        void qc.invalidateQueries({ queryKey: settingsKey });
-        setDraft(null);
-      }
-    },
-  });
-
-  const set = <K extends keyof RuntimeSettings>(key: K, value: RuntimeSettings[K]) => {
-    setNotice(null);
-    setDraft((d) => {
-      const base = d ?? saved.data?.settings;
-      return base ? { ...base, [key]: value } : null;
-    });
-  };
-  const fieldProblems = (field: keyof RuntimeSettings) =>
-    [...problems, ...(preview.data?.problems ?? [])].filter((p) => p.field === field).map((p) => p.message);
-  const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(saved.data?.settings), [draft, saved.data]);
-  const blocking = (preview.data?.problems ?? []).length > 0;
 
   if (!draft || !saved.data) return <ErrorText error={saved.error} />;
 
@@ -124,6 +78,10 @@ export function SettingsPage() {
       {tab === "budget" && (
         <div className="space-y-4">
           <BudgetBar budget={preview.data?.budget ?? saved.data.budget} total={draft.context_budget_tokens} />
+          <p className="text-sm text-muted-foreground">
+            Search techniques (hybrid search, reranking, query rewriting, …) and what each one costs are on the{" "}
+            <Link to="/admin/rag" className="underline">RAG pipeline</Link> page.
+          </p>
           <div className="grid gap-4 sm:grid-cols-2">
             <NumberField label="Context budget (tokens per request)" value={draft.context_budget_tokens} min={256} onChange={(v) => set("context_budget_tokens", v)} problems={fieldProblems("context_budget_tokens")} />
             <NumberField label="Evidence budget (tokens)" value={draft.evidence_budget_tokens} min={0} onChange={(v) => set("evidence_budget_tokens", v)} problems={fieldProblems("evidence_budget_tokens")} />
@@ -154,7 +112,7 @@ export function SettingsPage() {
         <Button type="submit" disabled={!dirty || save.isPending || blocking}>
           {save.isPending ? "Saving…" : "Save settings"}
         </Button>
-        <Button type="button" variant="ghost" disabled={!dirty} onClick={() => { setDraft(null); setProblems([]); }}>
+        <Button type="button" variant="ghost" disabled={!dirty} onClick={discard}>
           Discard changes
         </Button>
         {blocking && <span className="text-sm text-destructive">Fix the highlighted fields before saving.</span>}
@@ -261,58 +219,5 @@ function BudgetBar({ budget, total }: { budget: BudgetPreview; total: number }) 
         ))}
       </ul>
     </section>
-  );
-}
-
-function Field({ label, hint, problems = [], children }: { label: string; hint?: string; problems?: string[]; children: React.ReactNode }) {
-  return (
-    <div className="space-y-1.5">
-      <Label className="block">
-        <span className="mb-1.5 block">{label}</span>
-        {children}
-      </Label>
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-      {problems.map((p) => (
-        <p key={p} className="text-xs text-destructive">{p}</p>
-      ))}
-    </div>
-  );
-}
-
-function NumberField({
-  label,
-  hint,
-  value,
-  onChange,
-  min,
-  max,
-  step = 1,
-  problems,
-}: {
-  label: string;
-  hint?: string;
-  value: number;
-  onChange: (v: number) => void;
-  min?: number;
-  max?: number;
-  step?: number;
-  problems?: string[];
-}) {
-  return (
-    <Field label={label} hint={hint} problems={problems}>
-      <Input type="number" value={value} min={min} max={max} step={step} onChange={(e) => onChange(Number(e.target.value))} />
-    </Field>
-  );
-}
-
-function Toggle({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <div>
-      <label className="flex items-center gap-2 text-sm font-medium">
-        <input type="checkbox" className="size-4 accent-primary" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-        {label}
-      </label>
-      {hint && <p className="ml-6 text-xs text-muted-foreground">{hint}</p>}
-    </div>
   );
 }

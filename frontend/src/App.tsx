@@ -14,6 +14,12 @@ import { DocumentDetail } from "./features/admin/DocumentDetail";
 import { GapsPage } from "./features/admin/GapsPage";
 import { KnowledgePage } from "./features/admin/KnowledgePage";
 import { Playground } from "./features/admin/Playground";
+import { RagPipelinePage } from "./features/admin/RagPipelinePage";
+import { EvalComparePage } from "./features/admin/evals/EvalComparePage";
+import { EvalDatasetPage } from "./features/admin/evals/EvalDatasetPage";
+import { EvalDatasetsPage } from "./features/admin/evals/EvalDatasetsPage";
+import { EvalRunPage } from "./features/admin/evals/EvalRunPage";
+import { EvalsPage } from "./features/admin/evals/EvalsPage";
 import { SettingsPage } from "./features/admin/SettingsPage";
 import { UsageDashboard } from "./features/admin/UsageDashboard";
 import { UsersPage } from "./features/admin/UsersPage";
@@ -114,6 +120,12 @@ export default function App() {
                   <Route path="knowledge" element={<KnowledgePage />} />
                   <Route path="knowledge/:documentId" element={<DocumentDetail />} />
                   <Route path="playground" element={<Playground />} />
+                  <Route path="rag" element={<RagPipelinePage />} />
+                  <Route path="evals" element={<EvalsPage />} />
+                  <Route path="evals/compare" element={<EvalComparePage />} />
+                  <Route path="evals/datasets" element={<EvalDatasetsPage />} />
+                  <Route path="evals/datasets/:datasetId" element={<EvalDatasetPage />} />
+                  <Route path="evals/:runId" element={<EvalRunPage />} />
                   <Route path="settings" element={<SettingsPage />} />
                   <Route path="users" element={<UsersPage />} />
                   <Route path="usage" element={<UsageDashboard />} />

@@ -33,6 +33,19 @@ services:
       start_period: 20s
       retries: 10
 
+  eval-worker:
+    build:
+      context: ./backend
+      target: dev
+    image: ai-assistant-api-dev:latest
+    environment:
+      ENV: dev
+    volumes:
+      - ./backend:/app
+      - uploads:/data/uploads:ro
+      - ./docs/eval:/docs/eval:ro
+    entrypoint: ["sh", "./docker-entrypoint.sh"]
+
   vite:
     image: node:22-alpine
     working_dir: /app
