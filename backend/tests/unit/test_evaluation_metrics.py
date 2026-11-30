@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import math
 from pathlib import Path
 
@@ -88,3 +89,20 @@ def test_kartivo_dataset_is_valid() -> None:
     assert len(cases) >= 100
     assert validate(cases, KARTIVO / "kb", load_subset(KARTIVO / "judge-subset.yaml")) == []
     assert len(load_subset(KARTIVO / "judge-subset.yaml")) == 25
+
+
+@pytest.mark.skipif(not KARTIVO.exists(), reason="docs/ is mounted at /docs in the tests container")
+def test_validate_rejects_yaml_booleans_in_facts() -> None:
+    # A bare `no` in a YAML list loads as False and would crash the judge prompt.
+    good = load_cases(KARTIVO / "dataset.yaml")[0]
+    bad = dataclasses.replace(good, expected_facts=(False, "x"))
+    assert any("non-text" in p for p in validate([bad], KARTIVO / "kb"))
+
+
+def test_compare_latest_skips_answer_runs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.evaluation import run
+
+    (tmp_path / "20261130-060000-retrieval.json").write_text('{"label": "retrieval"}')
+    (tmp_path / "20261130-070000-answers-b1.json").write_text('{"label": "answers"}')
+    monkeypatch.setattr(run, "RESULTS", tmp_path)
+    assert run.load_previous("latest") == {"label": "retrieval"}

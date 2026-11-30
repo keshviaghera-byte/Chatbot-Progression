@@ -48,3 +48,47 @@ async def test_pacer_waits_when_the_minute_budget_is_used(monkeypatch) -> None:
     pacer.spent(2000)
     await pacer.wait_for(4000)  # 10,000 would exceed: wait until the first call leaves the window
     assert len(slept) == 1 and slept[0] > 60
+
+
+def _batch(ids: list[str], started: str, rerank: str | None = "m", stopped: str | None = None) -> dict:
+    judge = {"faithfulness": 1.0, "relevancy": 1.0, "correctness": 1.0, "abstention": None}
+    return {
+        "run": {
+            "label": "b",
+            "started_at": started,
+            "git_commit": "abc",
+            "git_dirty": "no",
+            "dataset_sha": "d",
+            "kb_sha": "k",
+            "stopped": stopped,
+        },
+        "config": {"rerank_model": rerank, "subset": ",".join(ids)},
+        "index": {},
+        "cases": [
+            {"id": i, "answerable": True, "judge": judge, "has_citation": True, "citation_correct": True}
+            for i in ids
+        ],
+    }
+
+
+def test_merge_batches_orders_by_subset_and_reports_missing() -> None:
+    import pytest
+
+    merged = answers.merge_batches(
+        [_batch(["c", "a"], "2026-11-30T10:05:00+00:00"), _batch(["b"], "2026-11-30T10:00:00+00:00")],
+        ["a", "b", "c", "d"],
+        "full",
+    )
+    assert [r["id"] for r in merged["cases"]] == ["a", "b", "c"]
+    assert merged["run"]["missing"] == ["d"]
+    assert merged["run"]["complete"] is False
+    assert merged["run"]["started_at"] == "2026-11-30T10:00:00+00:00"
+    assert merged["summary"]["cases_judged"] == 3
+
+    ok = answers.merge_batches([_batch(["a", "b"], "t1"), _batch(["c"], "t2")], ["a", "b", "c"], "full")
+    assert ok["run"]["complete"] is True
+
+    with pytest.raises(ValueError, match="config"):
+        answers.merge_batches([_batch(["a"], "t1"), _batch(["b"], "t2", rerank=None)], ["a", "b"], "x")
+    stopped = answers.merge_batches([_batch(["a"], "t1", stopped="a: 429")], ["a"], "x")
+    assert stopped["run"]["complete"] is False

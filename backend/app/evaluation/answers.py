@@ -3,6 +3,7 @@
 Rubric: docs/eval/kartivo/judge-rubric.md.
 
     ./scripts/dev.sh answers [--label NAME] [--only id,id] [--compare latest|FILE]
+    ./scripts/dev.sh answers --merge FILE,FILE,... --label NAME   # combine batch runs, no LLM calls
 
 Uses real Groq quota (~150-175k tokens and ~50 requests for the 25-case subset), so it runs only the
 cases in judge-subset.yaml. For each case it asks the real chat API (real retrieval, prompt and model),
@@ -372,6 +373,62 @@ async def main(args: argparse.Namespace) -> int:
     return 0 if stopped is None else 1
 
 
+def merge_batches(results: list[dict[str, Any]], subset: list[str], label: str) -> dict[str, Any]:
+    """Combine batch runs (made with --only) into one result over the judge subset.
+
+    Runs in small batches keep memory and run time low on small machines. Batches must share the
+    dataset, knowledge base and config, or their numbers are not comparable.
+    """
+    if not results:
+        raise ValueError("no batch results to merge")
+    first = results[0]
+    for r in results[1:]:
+        for key in ("dataset_sha", "kb_sha"):
+            if r["run"][key] != first["run"][key]:
+                raise ValueError(f"batches differ in {key}")
+        cfg_a = {k: v for k, v in first["config"].items() if k != "subset"}
+        cfg_b = {k: v for k, v in r["config"].items() if k != "subset"}
+        if cfg_a != cfg_b:
+            raise ValueError("batches were run with different configs")
+    by_id = {row["id"]: row for r in results for row in r["cases"]}
+    rows = [by_id[cid] for cid in subset if cid in by_id]
+    missing = [cid for cid in subset if cid not in by_id]
+    stopped = [r["run"]["stopped"] for r in results if r["run"].get("stopped")]
+    return {
+        "run": {
+            "label": label,
+            "started_at": min(r["run"]["started_at"] for r in results),
+            "git_commit": first["run"]["git_commit"],
+            "git_dirty": first["run"]["git_dirty"],
+            "dataset_sha": first["run"]["dataset_sha"],
+            "kb_sha": first["run"]["kb_sha"],
+            "complete": not missing and not stopped and all(r.get("judge") for r in rows),
+            "stopped": "; ".join(stopped) or None,
+            "missing": missing,
+            "batches": [r["run"]["started_at"] for r in results],
+        },
+        "config": first["config"] | {"subset": "judge-subset.yaml"},
+        "index": first["index"],
+        "summary": summarise(rows),
+        "cases": rows,
+    }
+
+
+def merge_main(args: argparse.Namespace) -> int:
+    subset = load_subset(KARTIVO / "judge-subset.yaml")
+    files = [RESULTS / Path(f.strip()).name for f in args.merge.split(",")]
+    result = merge_batches([json.loads(f.read_text(encoding="utf-8")) for f in files], subset, args.label)
+    print_report(result)
+    if result["run"]["missing"]:
+        print(f"\nMissing cases: {', '.join(result['run']['missing'])}")
+    slug = re.sub(r"[^a-z0-9-]+", "-", args.label.lower())
+    stamp = datetime.fromisoformat(result["run"]["started_at"]).strftime("%Y%m%d-%H%M%S")
+    name = f"{stamp}-answers-{slug}.json"
+    (RESULTS / name).write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"\nSaved docs/eval/results/{name}")
+    return 0 if result["run"]["complete"] else 1
+
+
 def cli() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -379,7 +436,11 @@ def cli() -> None:
     parser.add_argument("--label", default="answers")
     parser.add_argument("--only", help="comma-separated case ids instead of the judge subset")
     parser.add_argument("--compare", help="'latest' or an earlier answers results file")
-    sys.exit(asyncio.run(main(parser.parse_args())))
+    parser.add_argument(
+        "--merge", help="comma-separated batch results files (from --only runs) to combine; no LLM calls"
+    )
+    args = parser.parse_args()
+    sys.exit(merge_main(args) if args.merge else asyncio.run(main(args)))
 
 
 if __name__ == "__main__":
