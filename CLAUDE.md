@@ -1,7 +1,7 @@
 # AI Business Assistant
 
 One evolving AI business-assistant app (customer-support chatbot first). Full roadmap: `docs/ROADMAP.md`.
-Current milestone: **V3.5 complete, pending owner sign-off**: every RAG technique switchable in Admin → RAG pipeline, evaluations and test sets in Admin → Evaluations, run by the `eval-worker` service (`docs/v3.5-acceptance.md`). V3: `docs/v3-acceptance.md` (evaluation in `docs/eval/`); V2: `docs/v2-acceptance.md`; V1: `docs/v1-acceptance.md`. Decisions in `docs/decisions.md`; next is V4 (roadmap §25), planned in `docs/v4-plan.md` (accepted 2026-12-01).
+Current milestone: **V4 (tool use) complete, pending owner sign-off and merge**: tools in chat (product lookup, quotes, own order status, support tickets confirmed by a click), Admin → Tools and Tickets, tool-use evaluation (`docs/v4-acceptance.md`, `docs/v4-architecture.md`, `docs/v4-security.md`, `docs/eval/tools.md`). Built on branches `v4/step-0-*` … `v4/step-9-docs`, not yet merged into `main`. V3.5: `docs/v3.5-acceptance.md`; V3: `docs/v3-acceptance.md` (evaluation in `docs/eval/`); V2: `docs/v2-acceptance.md`; V1: `docs/v1-acceptance.md`. Decisions in `docs/decisions.md`; next is V5 (roadmap §31).
 
 ## Stack
 - Backend: Python 3.12 (uv) · FastAPI · Pydantic v2 · SQLAlchemy 2.0 async + asyncpg · Alembic · HTTPX · structlog
@@ -14,6 +14,8 @@ Current milestone: **V3.5 complete, pending owner sign-off**: every RAG techniqu
 - Everyday: `scripts/dev.ps1 <cmd>` (Windows) or `scripts/dev.sh <cmd>`:
   - `up`, `dev` (hot reload, UI :5173), `down`
   - `test [pytest args]`, `live` (real Groq, uses quota), `e2e` (separate throw-away stack), `check` (ruff, typecheck, lint, build)
+  - `eval`, `answers`, `tools-eval` (evaluations; the last two use quota), `demo-data [--orders-for EMAIL]` (V4 demo products and orders)
+  - On this machine memory is tight: never run the backend suite and e2e at the same time; stop the app stack (`down`) before e2e
   - `migrate`, `revision "msg"`, `shell`, `logs [svc]`, `doctor [--live]`
 - Database shell: `docker exec -it ai-assistant-db-1 psql -U assistant -d assistant`.
 - Inside containers the DB host is `db:5432`. `127.0.0.1:5433` is only for connecting from the host.

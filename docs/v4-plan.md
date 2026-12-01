@@ -1,7 +1,10 @@
 # V4 implementation plan: tool use
 
-Status: **accepted** (2026-12-01; the owners chose all recommended answers below). Roadmap §25–§30.
-Nothing here is built yet. Sections marked **[owner]** were owner questions, now decided (see the end).
+Status: **built** (2026-12-01, all ten steps below; review in `docs/v4-acceptance.md`, design as built in
+`docs/v4-architecture.md`). Accepted 2026-12-01 (the owners chose all recommended answers below). Roadmap
+§25–§30. Sections marked **[owner]** were owner questions, now decided (see the end). Where the build
+differs from this plan, the decision log says so (#74–#81: e.g. the confirmation reply is written by the
+backend, not a model step; history keeps replies, not tool summaries).
 
 ## Goal
 
@@ -155,7 +158,7 @@ email or third-party API, no autonomous background tasks.
 | 6 | ✅ **Done 2026-12-01** (decision #79). Admin → Tools page and tool-call log; settings and audit; demo data from the GUI | e2e switch a tool off → model no longer sees it |
 | 7 | ✅ **Done 2026-12-01** (decision #80, `docs/v4-security.md`). Security suite: injection in documents and tool results, invalid/oversized arguments, permission failures, timeouts, duplicate actions | Roadmap §30.8 list, all automated |
 | 8 | ✅ **Done 2026-12-01** (decision #81, `docs/eval/tools.md`; first real run: right tool 0.80, unsafe 0). Tool-use evaluation (kind `tools`, built-in set, GUI) | Job runs end to end with the fake provider; first real run's numbers recorded |
-| 9 | Docs: `docs/v4-acceptance.md`, architecture notes, README, `learning/v4/`, test matrix | Acceptance review against §30 |
+| 9 | ✅ **Done 2026-12-01** (`docs/v4-acceptance.md`). Docs: `docs/v4-acceptance.md`, architecture notes (`docs/v4-architecture.md`), README, `learning/v4/`, test matrix | Acceptance review against §30 |
 
 ## Acceptance (roadmap §30) → where it is proven
 

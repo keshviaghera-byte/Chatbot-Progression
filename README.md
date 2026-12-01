@@ -2,14 +2,16 @@
 
 A customer-support chatbot that grows over several versions: chat → document Q&A (RAG) → evaluation → tools → memory → production readiness. See `docs/ROADMAP.md`.
 
-**Status: V3.5 complete**: every RAG technique switchable in Admin → RAG pipeline, and evaluations run from Admin → Evaluations (`docs/v3.5-acceptance.md`). Earlier: V3 advanced retrieval and evaluation (`docs/v3-acceptance.md`), V2 documents and RAG (`docs/v2-acceptance.md`), V1 chat (`docs/v1-acceptance.md`). Next: V4, tool use (`docs/v4-plan.md`).
+**Status: V4 complete, pending owner sign-off**: the assistant uses tools (product lookup, price quotes, the customer's own order status, support tickets the customer confirms), managed in Admin → Tools and measured by a tool-use evaluation (`docs/v4-acceptance.md`). Earlier: V3.5 RAG pipeline and evaluations in the admin panel (`docs/v3.5-acceptance.md`), V3 advanced retrieval and evaluation (`docs/v3-acceptance.md`), V2 documents and RAG (`docs/v2-acceptance.md`), V1 chat (`docs/v1-acceptance.md`). Next: V5, memory and personalisation (`docs/ROADMAP.md`).
+
+- **Tools (V4, off until an admin switches them on):** the assistant looks up products, works out price quotes with the shop's rules, shows a signed-in customer the status of **their own** orders and prepares support tickets that are only created when the customer clicks **Confirm**. Each step shows in the chat ("Look up order KRT-…"); Admin → Tools switches each tool on or off, shows its cost per request and its calls; Admin → Tickets lists the tickets. Demo data (Kartivo products and orders) loads from Admin → Tools.
 - **Company knowledge base (admins):** upload PDF, TXT or Markdown; see processing status, the extracted text and chunks; enable, replace, re-index or delete. A search playground shows what the bot would use.
 - **Customer files:** attach a PDF or text file to a chat and ask about it. Files are private to their owner and chat, and deleted with the chat.
 - **Answers with sources:** numbered citation chips open the exact excerpt used (drawer on desktop, bottom sheet on mobile). When the documents don't answer, the bot says so, gives the support contact and, if allowed, adds a clearly labelled general answer.
 - **Better retrieval (V3):** hybrid search (vectors + keywords), a reranker, optional LLM query rewriting, keyword rescue, MMR and compression, each measured on a 122-question test set (`docs/eval/`).
 - **RAG pipeline page (V3.5):** every technique on one page with an on/off switch, what it does, its cost (wait, tokens, memory) and its measured effect; presets; changes apply from the next message.
-- **Evaluations page (V3.5):** run a retrieval evaluation (free) or an answer evaluation with an LLM judge (shows the quota cost first) on the built-in Kartivo set or your own test sets, watch progress, read every question, compare two runs, and load a run's settings into the pipeline.
-- **Admin area:** runtime settings (token budget with a live check, models, retrieval, access, embedding-model switch), users and roles, usage per day/user/model, unanswered-question log, audit log.
+- **Evaluations page (V3.5, V4):** run a retrieval evaluation (free), an answer evaluation with an LLM judge or a **tool-use evaluation** (both show the quota cost first) on the built-in sets or your own test sets, watch progress, read every question, compare two runs, and load a run's settings into the pipeline.
+- **Admin area:** runtime settings (token budget with a live check, models, retrieval, access, embedding-model switch), tools and their call log, support tickets, users and roles, usage per day/user/model, unanswered-question log, audit log.
 - **Chat:** streaming replies, saved conversations, Stop and Retry, per-conversation model settings.
 - **Accounts:** login, with each user seeing only their own conversations.
 - **Robustness:** bounded retries, context budgeting with optional summarising, and usage/latency accounting.
@@ -45,8 +47,8 @@ Then open **http://localhost:8080** and create an account.
 The containers restart automatically whenever Docker runs. Sharing on your network, HTTPS, backups and troubleshooting are covered in **`docs/sharing.md`**.
 
 ```
-browser ──► web (nginx :8080) ──/api──► api (FastAPI :8000) ──► Groq REST API
-             serves the React app        │
+browser ──► web (nginx :8080) ──/api──► api (FastAPI :8000) ──► Groq REST API (chat and tool calls)
+             serves the React app        │  tools run inside the api, on its own data, never on the model's say-so
                                           ├──► db (PostgreSQL 16 + pgvector: data, chunks, vectors)
                                           └──► uploads volume (stored files; extraction in a sandboxed subprocess,
                                                embeddings with the bundled bge-small model, all in-process)
@@ -62,11 +64,12 @@ You only need Docker and git: Python, uv and Node run inside containers. Use `sc
 | `dev.ps1 up` | Build and start the app (http://localhost:8080) |
 | `dev.ps1 dev` | **Dev mode with hot reload.** UI on http://localhost:5173; saving a backend or frontend file reloads it. Ctrl+C stops it. |
 | `dev.ps1 down` | Stop the app (data is kept) |
-| `dev.ps1 test [pytest args]` | Backend unit + integration tests (304), against the `assistant_test` database |
+| `dev.ps1 test [pytest args]` | Backend unit + integration tests (417), against the `assistant_test` database |
 | `dev.ps1 live` | Opt-in tests against the real Groq API (uses quota) |
-| `dev.ps1 e2e` | 26 browser tests (Playwright) in a **separate, throw-away stack**, never touching your data |
+| `dev.ps1 e2e` | 31 browser tests (Playwright) in a **separate, throw-away stack**, never touching your data |
 | `dev.ps1 check` | `ruff` lint and format check, TypeScript typecheck, `oxlint`, frontend build |
-| `dev.ps1 eval` · `dev.ps1 answers` | Retrieval / answer evaluation from the command line (same code as the admin panel; see `docs/eval/README.md`) |
+| `dev.ps1 eval` · `dev.ps1 answers` · `dev.ps1 tools-eval` | Retrieval / answer / tool-use evaluation from the command line (same code as the admin panel; see `docs/eval/README.md`, `docs/eval/tools.md`) |
+| `dev.ps1 demo-data [--orders-for EMAIL]` | Load the V4 demo products, and give an account the 5 demo orders (also in Admin → Tools → Demo data) |
 | `dev.ps1 migrate` · `dev.ps1 revision "msg"` | Apply migrations · create a new one (autogenerate) |
 | `dev.ps1 shell` · `dev.ps1 logs [service]` · `dev.ps1 doctor [--live]` | Shell in the api container · follow logs · self-check |
 
@@ -83,6 +86,7 @@ The fake provider (`PROVIDER=fake`) echoes your message. Putting a marker in a m
 - failures: `[fake:rate_limit]`, `[fake:unavailable]`, `[fake:timeout]`, `[fake:cut]`, `[fake:fail_once]`
 - other behaviour: `[fake:slow]`, `[fake:length]`
 - V2 answers: `[fake:cite]` (cites source 1), `[fake:cite_all]`, `[fake:bad_cite]` (an invented number, removed by the check), `[fake:general]` (a labelled general answer)
+- V4 tools (only when tools are offered): `[fake:tool:NAME {json}]` (call a tool), `[fake:tool_note]` ("Let me check."), `[fake:tool_loop]`, `[fake:tool_use_failed]`, `[fake:obey]` (follows instructions planted in documents and tool results, for the security tests)
 
 See `app/providers/fake.py` for the full list. Tests also use a fake embedder (`EMBEDDER=fake`); the e2e stack runs the real bge model.
 
@@ -103,6 +107,7 @@ All settings live in `.env`, and `.env.example` documents every variable. The mo
 | `RETRIEVAL_MODE` · `RERANK_MODEL` · `QUERY_REWRITE_ENABLED` · … | `hybrid` · jina-tiny · `false` | Seeds for the RAG techniques; after the first start they are changed in Admin → RAG pipeline. `RERANK_MODEL` decides which reranker is loaded |
 | `EMBEDDING_MODEL` · `EMBEDDING_MODELS_BUNDLED` | `BAAI/bge-small-en-v1.5` | Embedding model, and the models baked into the image (switchable in Admin → Settings) |
 | `UPLOADS_MIN_FREE_MB` | `2048` | Uploads are refused below this free space |
+| `TOOLS_ENABLED` | `false` | Seed for "Let the assistant use tools"; after the first start it is changed in Admin → Tools |
 | `WEB_PORT` | `8080` | Port of the web UI (Docker) |
 
 | `COOKIE_SECURE` | `false` | Set `true` when serving over HTTPS |
@@ -142,8 +147,12 @@ Interactive docs: http://localhost:8000/docs (local dev). Every error uses `{"er
 | GET/POST | `/api/conversations/{id}/attachments` | Customer files of a chat (multipart upload) |
 | DELETE · POST | `/api/conversations/{id}/attachments/{doc}` · `…/retry` | Remove a file (permanent) · process a failed file again |
 | GET | `/api/attachments` | "My files": every file of the caller, with its chat |
+| POST | `/api/conversations/{id}/actions/{action_id}/confirm` · `…/reject` | V4: the customer's Confirm / Cancel on an action card (runs it at most once; others' actions 404) |
+| GET | `/api/admin/tools` · `/api/admin/tool-calls?tool=&status=&user=&cursor=` | **Admin.** Tools with cost and 7-day stats · the masked call log |
+| POST | `/api/admin/demo-data/products` · `/api/admin/demo-data/orders` | **Admin.** Load demo products · give an account the demo orders (audited) |
+| GET · PATCH | `/api/admin/tickets?status=` · `/api/admin/tickets/{id}` | **Admin.** Support tickets · close or reopen (audited) |
 
-SSE events: `user_message` → `assistant_started` → `delta`* → `citations` → `usage` → `done`. On failure the stream ends with `error {code, message, retryable, retry_after, status}`. Messages in the history carry their `citations` (with a status: available, document_updated, document_removed, file_deleted).
+SSE events: `user_message` → `assistant_started` → (`tool_started` → `tool_finished` [→ `confirmation_required`])* → `delta`* → `citations` → `usage` → `done`. On failure the stream ends with `error {code, message, retryable, retry_after, status}`. Messages in the history carry their `citations` (with a status: available, document_updated, document_removed, file_deleted) and their tool steps (`tools`: label, status and, for an action, its confirmation card).
 
 ## License
 GNU Affero General Public License v3.0 (`LICENSE`). V2 reads PDFs with PyMuPDF, which is AGPL-licensed. If you offer this app to other people over a network, you must make its source code available to them (see `docs/sharing.md`).
@@ -155,10 +164,11 @@ GNU Affero General Public License v3.0 (`LICENSE`). V2 reads PDFs with PyMuPDF, 
 - `docs/v2-acceptance.md`: V2 acceptance review and known limitations
 - `docs/v3-acceptance.md`: V3 acceptance (advanced retrieval) · `docs/eval/`: the evaluation dataset, harness and every measured result
 - `docs/v3.5-acceptance.md`: V3.5 acceptance (RAG pipeline and evaluations in the admin panel)
-- `docs/v4-plan.md`: V4 implementation plan (tool use)
+- `docs/v4-plan.md`: V4 implementation plan (tool use) · `docs/v4-architecture.md`: how tools work · `docs/v4-acceptance.md`: V4 acceptance
+- `docs/v4-security.md`: tool security guarantees and their tests · `docs/eval/tools.md`: the tool-use evaluation and its first real run
 - `docs/embeddings.md`: embedding benchmark and retrieval calibration · `docs/v2-live-checks.md`: real-Groq RAG checks
-- `docs/test-matrix.md`: every V1, V2 and V3.5 test scenario mapped to its tests
-- `learning/`: guides to how it all works, one per version: `learning/v1/` (the chat foundations), `learning/v2/` (documents, RAG and the admin area) and `learning/v3/` (advanced RAG and evaluation)
+- `docs/test-matrix.md`: every V1, V2, V3.5 and V4 test scenario mapped to its tests
+- `learning/`: guides to how it all works, one per version: `learning/v1/` (the chat foundations), `learning/v2/` (documents, RAG and the admin area), `learning/v3/` (advanced RAG and evaluation) and `learning/v4/` (tool use)
 - `docs/decisions.md`: decision log with reasons
 - `docs/providers.md`: verified Groq capabilities and limits
 - `docs/v1-acceptance.md`: acceptance review and known limitations

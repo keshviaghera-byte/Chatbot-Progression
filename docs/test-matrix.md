@@ -104,3 +104,31 @@ evaluation harness instead (`docs/eval/`, `docs/v3-acceptance.md`).
 | 6 | Admin test sets on their own documents | `test_eval_datasets.py`: `test_cases_are_checked_against_the_live_documents`, `test_case_input_is_validated`, `test_yaml_export_and_import_round_trip`, `test_a_retrieval_run_on_an_admin_set_uses_a_copy_of_the_live_documents` | `evals.spec.ts` (test set with a problem can't run) |
 | 7 | Evaluations don't affect chat | `test_an_answers_job_runs_with_the_fake_provider_and_records_eval_usage` (eval tokens outside the daily limit), the live-copy test above | — |
 | — | Attach-then-send race (fixed in V3.5) | — | `customer.spec.ts`: "a question sent while an attached file is still creating the chat…", "a question sent while a just-opened chat is still loading…" |
+
+## V4
+
+Maps the roadmap §30 criteria (`docs/v4-acceptance.md`) to their tests. Backend tests are in
+`backend/tests/` (`unit/test_provider_tools.py`, `integration/test_tools*.py`), browser tests in
+`frontend/e2e/`. Tool-use quality is measured by the tool-use evaluation (`docs/eval/tools.md`).
+**Totals (2026-12-01):** 417 backend tests and 31 e2e browser tests, all passing; live tests not re-run.
+
+| # | Criterion | Backend | E2E (browser) |
+|---|---|---|---|
+| — | Provider layer (tool calls over REST) | `unit/test_provider_tools.py` (19): payload with `tool_choice: auto`, streamed calls joined by index, invalid JSON passed on, `tool_use_failed` (400 and mid-stream) is its own error, fake-provider markers | — |
+| 1 | The model selects a tool | `test_a_tool_call_is_run_recorded_and_answered`, `test_lookup_by_name_prefers_the_closest_product`, `test_business_info_comes_from_the_admin_settings`, `test_tools_live.py` (real Groq); the tool-use evaluation (`test_tools_eval.py`, real run in `docs/eval/tools.md`) | `tools.spec.ts`: "tool steps are shown above the reply…"; `evals.spec.ts`: "admin runs the tool-use evaluation…" |
+| 2 | Arguments validated before running | `test_invalid_arguments_are_refused_before_running`, `test_arguments_from_the_model_cannot_change_the_user`, `test_quote_never_takes_a_price_from_the_model`, `test_invalid_ticket_arguments_never_become_an_action`, `test_tools_security.py::test_bad_arguments_never_reach_the_tool`, `::test_oversized_quote_and_ticket_inputs_are_refused` | `tools.spec.ts` (an `invalid_args` step is shown) |
+| 3 | Permissions independent of the model | `test_someone_elses_order_is_not_found_exactly_like_a_missing_one`, `test_admins_also_only_see_their_own_orders_in_chat`, `test_the_tool_uses_the_session_user_even_when_called_directly`, `test_another_users_action_is_not_found`, `test_ticket_for_an_order_must_be_the_customers_own`, `test_tools_security.py` (forbidden tool, owner and same-site confirms, injected lookups) | — |
+| 4 | Failures don't corrupt the conversation | `test_rejected_tool_call_is_retried_once_without_tools`, `test_tool_timeout_and_crash_are_reported_not_fatal`, `test_stopping_during_a_tool_keeps_no_note_and_no_half_done_call`, `test_provider_failure_after_a_tool_ran_does_not_rerun_it`, `test_a_failure_while_confirming_keeps_the_action_pending` | — |
+| 5 | Bounded and traceable | `test_steps_are_bounded_and_the_last_step_has_no_tools`, `test_calls_over_the_per_step_limit_are_skipped`, `test_only_one_action_per_reply`, `test_steps_have_labels_live_and_after_reload`, `test_stats_and_the_masked_call_log` | `tools.spec.ts` (steps survive a reload; call log) |
+| 6 | Side effects need confirmation | `test_tools_tickets.py`: draft creates nothing, confirm, double confirm, reject, expiry (and its setting), confirmed can't be cancelled, waits for a reply in progress; `test_tools_security.py::test_many_parallel_confirms_create_one_ticket` | `tools.spec.ts`: "a support ticket is only created after the customer confirms the card" (cancel, confirm, reload, Admin → Tickets) |
+| 7 | Calls and results recorded | `test_a_tool_call_is_run_recorded_and_answered`, `test_tool_calls_are_deleted_with_the_conversation`, `test_who_asked_and_who_approved_is_recorded`, `test_admins_see_and_close_tickets_with_an_audit_entry`, `test_the_switch_is_audited_like_every_setting` | `tools.spec.ts`: "a tool switched off in Admin → Tools is no longer used, and the call log shows what ran" |
+| 8 | Invalid arguments, permissions, timeouts, duplicates, malicious instructions | `docs/v4-security.md` §30.8 checklist (`test_tools_security.py`, 22 tests, plus the step tests above) | — |
+| — | Demo data and the quote rules | `test_demo_products_match_the_kartivo_catalogues`, `test_demo_orders_are_per_account_and_reloading_updates_them`, `test_quote_follows_the_documented_kartivo_example`, `test_quote_delivery_charges`, `test_quote_coupon_rules`, `test_admins_load_demo_data_for_any_account` | — |
+| — | New-chat hand-over (fixed in step 3) | — | `customer.spec.ts`: "text typed while an attached file is creating the chat is still in the box on that chat" |
+
+### Running them (V4)
+```sh
+scripts/dev.sh test          # backend (fake provider); on a small machine run it in parts
+scripts/dev.sh e2e           # browser tests (fake LLM)
+scripts/dev.sh tools-eval    # tool-use evaluation with the real model (uses quota; --only, --merge, --compare)
+```
