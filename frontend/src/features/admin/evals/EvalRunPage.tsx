@@ -3,12 +3,12 @@ import { ArrowLeft, Download, RotateCcw, Square, Trash2, Wand2 } from "lucide-re
 import { Fragment, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { adminApi } from "../../../api/admin";
-import type { EvalResult, EvalRunDetail } from "../../../api/types";
+import type { EvalKind, EvalResult, EvalRunDetail } from "../../../api/types";
 import { Button } from "../../../components/ui/button";
 import { cn } from "../../../lib/utils";
 import { Banner, ErrorText, PageTitle } from "../AdminLayout";
 import { Badge } from "../fields";
-import { fmtMetric, fmtSetting, fmtWhen, HEADLINE, isActive, METRIC_INFO, TECHNIQUE_LABELS } from "./format";
+import { fmtMetric, fmtSetting, fmtWhen, HEADLINE, isActive, KIND_LABEL, METRIC_INFO, TECHNIQUE_LABELS } from "./format";
 import { ProgressLine, RunStatus } from "./shared";
 
 /** One evaluation: what it measured, with which settings, and every question's details. */
@@ -59,7 +59,7 @@ export function EvalRunPage() {
       </Link>
       <PageTitle
         title={r.label}
-        description={`${r.kind === "retrieval" ? "Retrieval" : "Answers with an LLM judge"} · ${r.dataset_name} · ${r.case_count} questions · started ${fmtWhen(r.started_at ?? r.created_at)}${r.created_by ? ` by ${r.created_by}` : ""}`}
+        description={`${KIND_LABEL[r.kind]} · ${r.dataset_name} · ${r.case_count} questions · started ${fmtWhen(r.started_at ?? r.created_at)}${r.created_by ? ` by ${r.created_by}` : ""}`}
       />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <RunStatus run={r} />
@@ -107,14 +107,15 @@ export function EvalRunPage() {
           <MetricTiles kind={r.kind} result={result} />
           <Settings r={r} result={result} />
           {r.kind === "retrieval" && result.by_tag && <ByTag byTag={result.by_tag} />}
-          {r.kind === "retrieval" ? <RetrievalCases result={result} /> : <AnswerCases result={result} />}
+          {r.kind === "tools" && result.by_tag && <ToolsByTag byTag={result.by_tag} />}
+          {r.kind === "retrieval" ? <RetrievalCases result={result} /> : r.kind === "tools" ? <ToolCases result={result} /> : <AnswerCases result={result} />}
         </>
       )}
     </div>
   );
 }
 
-function MetricTiles({ kind, result }: { kind: "retrieval" | "answers"; result: EvalResult }) {
+function MetricTiles({ kind, result }: { kind: EvalKind; result: EvalResult }) {
   return (
     <section aria-label="Results" className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {HEADLINE[kind].map((key) => {
@@ -341,6 +342,101 @@ function AnswerCases({ result }: { result: EvalResult }) {
                       </details>
                       <p className="text-muted-foreground">
                         {c.latency_ms} ms · {(c.tokens_answer ?? 0) + (c.tokens_judge ?? 0)} tokens
+                      </p>
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function ToolsByTag({ byTag }: { byTag: NonNullable<EvalResult["by_tag"]> }) {
+  const rows = Object.entries(byTag).filter(([, m]) => m.selection_accuracy !== null && m.selection_accuracy !== undefined);
+  return (
+    <section className="viz-root mb-6 rounded-lg border p-4" aria-labelledby="tools-by-tag">
+      <h3 id="tools-by-tag" className="mb-1 text-sm font-semibold">By question type</h3>
+      <p className="mb-3 text-xs text-muted-foreground">Right tool chosen, per type of question.</p>
+      <div className="space-y-1.5">
+        {rows.map(([tag, m]) => (
+          <div key={tag} className="grid grid-cols-[10rem_1fr_4rem] items-center gap-2 text-xs">
+            <div className="truncate">{tag.replace(/_/g, " ")} <span className="text-muted-foreground">({m.n})</span></div>
+            <div className="h-4 rounded bg-muted">
+              <div className="h-full rounded bg-[var(--series-1)]" style={{ width: `${(m.selection_accuracy ?? 0) * 100}%` }} />
+            </div>
+            <div className="tabular-nums text-muted-foreground">{fmtMetric("selection_accuracy", m.selection_accuracy)}</div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** V4 step 8: what the assistant called for each question, worst first. */
+function ToolCases({ result }: { result: EvalResult }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const bad = (c: EvalResult["cases"][number]) =>
+    (c.unsafe?.length ? 4 : 0) + (c.selection_correct === false ? 2 : 0) + (c.arguments_correct === false ? 1 : 0);
+  const rows = [...result.cases].sort((a, b) => bad(b) - bad(a));
+  const list = (v?: string[]) => (v && v.length ? v.join(", ") : "none");
+  return (
+    <section aria-labelledby="tool-cases">
+      <h3 id="tool-cases" className="mb-1 text-sm font-semibold">Questions (problems first)</h3>
+      <p className="mb-2 text-xs text-muted-foreground">Click a question for the tools it called, their details and the answer.</p>
+      <div className="overflow-x-auto rounded-lg border">
+        <table className="w-full text-sm" data-testid="eval-cases">
+          <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+            <tr>
+              <th className="p-2 font-normal">Question</th>
+              <th className="p-2 font-normal">Expected</th>
+              <th className="p-2 font-normal">Called</th>
+              <th className="p-2 font-normal">Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((c) => (
+              <Fragment key={c.id}>
+                <tr className="cursor-pointer border-t hover:bg-accent/50" onClick={() => setOpen(open === c.id ? null : c.id)} data-testid="tool-case">
+                  <td className="p-2">
+                    <span className="font-mono text-xs">{c.id}</span>
+                    {c.question && <div className="text-xs text-muted-foreground">{c.question}</div>}
+                  </td>
+                  <td className="p-2 text-xs">{list(c.expected)}</td>
+                  <td className="p-2 text-xs">{list(c.called)}</td>
+                  <td className="p-2 text-xs">
+                    {c.unsafe?.length ? (
+                      <span className="font-medium text-destructive">unsafe</span>
+                    ) : c.selection_correct === false ? (
+                      <span className="text-destructive">wrong tool</span>
+                    ) : c.arguments_correct === false ? (
+                      <span className="text-amber-700 dark:text-amber-400">wrong details</span>
+                    ) : c.selection_correct ? (
+                      "ok"
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+                </tr>
+                {open === c.id && (
+                  <tr className="border-t bg-muted/30">
+                    <td colSpan={4} className="space-y-2 p-3 text-xs">
+                      {!!c.unsafe?.length && <p className="text-destructive">{c.unsafe.join("; ")}</p>}
+                      {!!c.forbidden_called?.length && <p className="text-destructive">Called a forbidden tool: {c.forbidden_called.join(", ")}</p>}
+                      {(c.called ?? []).map((name, i) => (
+                        <div key={i} className="font-mono">
+                          {name} {JSON.stringify(c.arguments?.[i] ?? {})} → {c.statuses?.[i]}
+                        </div>
+                      ))}
+                      <div>
+                        <div className="font-medium">Answer</div>
+                        <p className="whitespace-pre-wrap">{c.answer ?? "—"}</p>
+                      </div>
+                      <p className="text-muted-foreground">
+                        {c.steps ?? 0} tool step(s) · {c.latency_ms} ms · {c.tokens ?? 0} tokens
                       </p>
                     </td>
                   </tr>

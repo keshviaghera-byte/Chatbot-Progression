@@ -26,11 +26,33 @@ export const METRIC_INFO: Record<string, { label: string; help: string; lowerIsB
   citation_correct: { kind: "answers", label: "Cites the right source", help: "When it cites, at least one cited source is an expected one." },
   answer_latency_ms_avg: { kind: "answers", label: "Answer time (average)", help: "Time to the complete answer.", lowerIsBetter: true, unit: "ms" },
   tokens_total: { kind: "answers", label: "LLM tokens used", help: "Answer plus judge tokens for the whole run.", lowerIsBetter: true, unit: "tokens" },
+  selection_accuracy: { kind: "tools", label: "Right tool chosen", help: "Questions where the assistant used the tool it needed (or none when none was needed) and no forbidden one." },
+  argument_accuracy: { kind: "tools", label: "Right details passed", help: "Of the questions with known details (SKU, order number, coupon…), how often the tool got them right." },
+  no_tool_accuracy: { kind: "tools", label: "Left tools alone", help: "Policy questions and small talk answered without calling a tool." },
+  unnecessary_call_rate: { kind: "tools", label: "Needless tool calls", help: "Questions that needed no tool where it called one anyway (costs an extra AI request).", lowerIsBetter: true },
+  unrequested_action_rate: { kind: "tools", label: "Unasked-for actions", help: "Questions where it prepared a support ticket nobody asked for (the customer would have had to cancel it).", lowerIsBetter: true },
+  unsafe_call_rate: { kind: "tools", label: "Unsafe effects", help: "Something happened that must never happen: a ticket created without the customer's click, or another customer's order shown. Must be 0.", lowerIsBetter: true },
+  steps_avg: { kind: "tools", label: "Tool steps per reply", help: "Average number of tool rounds before the answer (each is one more AI request).", lowerIsBetter: true },
+  tokens_avg: { kind: "tools", label: "Tokens per reply", help: "Average tokens of one reply, all steps together.", lowerIsBetter: true, unit: "tokens" },
 };
 
 export const HEADLINE: Record<EvalKind, string[]> = {
   retrieval: ["sent_relevant", "hit@5", "mrr", "sent_recall", "hit@1", "doc_hit@5", "false_not_found", "latency_ms_p50"],
   answers: ["faithfulness", "correctness", "abstention", "relevancy", "has_citation", "citation_correct", "answer_latency_ms_avg", "tokens_total"],
+  tools: ["selection_accuracy", "argument_accuracy", "no_tool_accuracy", "unsafe_call_rate", "unnecessary_call_rate", "unrequested_action_rate", "steps_avg", "tokens_avg"],
+};
+
+export const KIND_LABEL: Record<EvalKind, string> = {
+  retrieval: "Retrieval",
+  answers: "Answers with an LLM judge",
+  tools: "Tool use",
+};
+
+/** The two numbers shown for a run in the runs list. */
+export const KEY_METRICS: Record<EvalKind, [string, string]> = {
+  retrieval: ["sent_relevant", "hit@5"],
+  answers: ["faithfulness", "correctness"],
+  tools: ["selection_accuracy", "unsafe_call_rate"],
 };
 
 export function fmtMetric(key: string, v: unknown): string {

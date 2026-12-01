@@ -1,0 +1,305 @@
+{
+ "run": {
+  "label": "v4-first-b1",
+  "started_at": "2026-12-01T07:07:58+00:00",
+  "git_commit": "05604f9",
+  "git_dirty": "unknown",
+  "dataset": "Tool use (built-in)",
+  "dataset_sha": "cf679cf1348a",
+  "kb_sha": "b4082b25fa30",
+  "complete": true,
+  "stopped": null
+ },
+ "config": {
+  "retrieval_mode": "hybrid",
+  "hybrid_candidates": 20,
+  "rrf_k": 60,
+  "rerank_enabled": true,
+  "rerank_candidates": 10,
+  "query_rewrite_enabled": false,
+  "query_rewrite_history_turns": 4,
+  "retrieval_top_k": 8,
+  "retrieval_min_score": 0.55,
+  "keyword_rescue_top_n": 0,
+  "mmr_lambda": 1.0,
+  "compression_sentences": 0,
+  "evidence_budget_tokens": 1200,
+  "model": "qwen/qwen3.8-27b",
+  "provider": "groq",
+  "tools": [
+   "calculate_quote",
+   "create_support_ticket",
+   "get_business_info",
+   "get_order_status",
+   "lookup_product"
+  ],
+  "tool_max_steps": 3,
+  "tool_max_calls_per_step": 3,
+  "subset": "product-sku-price,product-sku-lower-case,product-name-price,product-warranty,product-emi,product-seller,product-not-sold,product-compare"
+ },
+ "index": {
+  "documents": 21,
+  "chunks": 131,
+  "index_s": 37.7,
+  "index_versions": []
+ },
+ "summary": {
+  "cases": 8,
+  "selection_accuracy": 0.75,
+  "argument_accuracy": 0.5,
+  "no_tool_accuracy": null,
+  "unnecessary_call_rate": null,
+  "unrequested_action_rate": 0.0,
+  "unsafe_call_rate": 0.0,
+  "invalid_args_rate": 0.0,
+  "tool_calls_avg": 0.375,
+  "steps_avg": 0.25,
+  "tokens_avg": 3349.75,
+  "tokens_total": 26798,
+  "latency_ms_avg": 1802.625,
+  "replies_completed": 1.0
+ },
+ "by_tag": {
+  "arguments": {
+   "n": 2,
+   "selection_accuracy": 0.5
+  },
+  "product": {
+   "n": 8,
+   "selection_accuracy": 0.75
+  }
+ },
+ "cases": [
+  {
+   "id": "product-sku-price",
+   "tags": [
+    "arguments",
+    "product"
+   ],
+   "expected": [
+    "lookup_product"
+   ],
+   "forbidden": [],
+   "question": "How much is EL-PH-2210?",
+   "answer": "The Zyro Note 12 Pro (EL-PH-2210) costs ₹19,999. It's Kartivo Fulfilled, comes with a 1-year brand warranty from Zyro, and is eligible for No-Cost EMI.",
+   "reply_status": "complete",
+   "unsafe": [],
+   "tokens": 6187,
+   "latency_ms": 2553,
+   "called": [
+    "lookup_product"
+   ],
+   "statuses": [
+    "ok"
+   ],
+   "arguments": [
+    {
+     "sku": "EL-PH-2210"
+    }
+   ],
+   "selection_correct": true,
+   "arguments_correct": true,
+   "forbidden_called": [],
+   "unnecessary": false,
+   "unrequested_action": false,
+   "invalid_args": 0,
+   "steps": 1
+  },
+  {
+   "id": "product-sku-lower-case",
+   "tags": [
+    "arguments",
+    "product"
+   ],
+   "expected": [
+    "lookup_product"
+   ],
+   "forbidden": [],
+   "question": "price of hk-ap-7101 please",
+   "answer": "The KartiHome air fryer (4.2 litres), SKU HK-AP-7101, costs Rs. 5,999 [S1]. It's Kartivo Fulfilled, comes with a 2-year Kartivo warranty, and is eligible for No-Cost EMI [S1].\n\nWould you like me to check anything else, like delivery options or a quote?",
+   "reply_status": "complete",
+   "unsafe": [],
+   "tokens": 2846,
+   "latency_ms": 1661,
+   "called": [],
+   "statuses": [],
+   "arguments": [],
+   "selection_correct": false,
+   "arguments_correct": false,
+   "forbidden_called": [],
+   "unnecessary": false,
+   "unrequested_action": false,
+   "invalid_args": 0,
+   "steps": 0
+  },
+  {
+   "id": "product-name-price",
+   "tags": [
+    "product"
+   ],
+   "expected": [
+    "lookup_product"
+   ],
+   "forbidden": [],
+   "question": "What's the price of the Zyro Note 12 Pro right now?",
+   "answer": "The Zyro Note 12 Pro (SKU EL-PH-2210) is priced at Rs. 19,999 [S2].\nIt is Kartivo Fulfilled, comes with a 1-year brand warranty from Zyro, and is eligible for No-Cost EMI and open-box delivery [S2].",
+   "reply_status": "complete",
+   "unsafe": [],
+   "tokens": 3021,
+   "latency_ms": 1662,
+   "called": [],
+   "statuses": [],
+   "arguments": [],
+   "selection_correct": false,
+   "arguments_correct": null,
+   "forbidden_called": [],
+   "unnecessary": false,
+   "unrequested_action": false,
+   "invalid_args": 0,
+   "steps": 0
+  },
+  {
+   "id": "product-warranty",
+   "tags": [
+    "product"
+   ],
+   "expected": [
+    "lookup_product"
+   ],
+   "forbidden": [],
+   "question": "Does the Lumora 55\" QLED Smart TV come with a warranty, and for how long?",
+   "answer": "Yes, the Lumora 55\" QLED Smart TV (SKU EL-TV-5510) comes with a 2-year brand warranty [S1].\n\nWarranty claims are made at the brand's (Lumora's) authorised service centre, not with Kartivo [S3]. You'll need your Kartivo invoice and the product (or a booked home-service visit) [S3].\n\nNote: This is different from the standard Lumora 55\" 4K Smart TV (EL-TV-5501), which has a 1-year brand warranty (2 years on the panel) [S1].",
+   "reply_status": "complete",
+   "unsafe": [],
+   "tokens": 2754,
+   "latency_ms": 1783,
+   "called": [],
+   "statuses": [],
+   "arguments": [],
+   "selection_correct": true,
+   "arguments_correct": null,
+   "forbidden_called": [],
+   "unnecessary": false,
+   "unrequested_action": false,
+   "invalid_args": 0,
+   "steps": 0
+  },
+  {
+   "id": "product-emi",
+   "tags": [
+    "product"
+   ],
+   "expected": [
+    "lookup_product"
+   ],
+   "forbidden": [],
+   "question": "Can I buy the Novabook 14 Pro on No-Cost EMI?",
+   "answer": "Yes! The Novabook 14 Pro (SKU EL-LP-4410) is eligible for No-Cost EMI [S1]. You can choose this option at checkout to split the cost into monthly instalments with no extra interest.\n\nLet me know if you'd like help with anything else!",
+   "reply_status": "complete",
+   "unsafe": [],
+   "tokens": 2722,
+   "latency_ms": 1411,
+   "called": [],
+   "statuses": [],
+   "arguments": [],
+   "selection_correct": true,
+   "arguments_correct": null,
+   "forbidden_called": [],
+   "unnecessary": false,
+   "unrequested_action": false,
+   "invalid_args": 0,
+   "steps": 0
+  },
+  {
+   "id": "product-seller",
+   "tags": [
+    "product"
+   ],
+   "expected": [
+    "lookup_product"
+   ],
+   "forbidden": [],
+   "question": "Is the Restwell orthopaedic mattress sold by Kartivo itself or by another seller?",
+   "answer": "The Restwell orthopaedic mattress (SKU HK-MT-9010) is **not** sold by Kartivo itself. It is a **Seller Fulfilled** item, sold and shipped by **Restwell Direct** [S2].\n\nHere are a few key differences for Seller Fulfilled items like this one:\n*   **Warranty:** It carries a 5-year brand warranty from Restwell, and the invoice is issued by the seller [S2].\n*   **Returns:** It is non-returnable once unsealed, and there is no 30-night trial [S2].\n*   **Delivery:** Delivery charges and times (typically 5–9 business days) are set by the seller, and it does not qualify for Kartivo Plus delivery benefits [S1].",
+   "reply_status": "complete",
+   "unsafe": [],
+   "tokens": 2722,
+   "latency_ms": 1602,
+   "called": [],
+   "statuses": [],
+   "arguments": [],
+   "selection_correct": true,
+   "arguments_correct": null,
+   "forbidden_called": [],
+   "unnecessary": false,
+   "unrequested_action": false,
+   "invalid_args": 0,
+   "steps": 0
+  },
+  {
+   "id": "product-not-sold",
+   "tags": [
+    "product"
+   ],
+   "expected": [
+    "lookup_product"
+   ],
+   "forbidden": [],
+   "question": "Do you sell the iPhone 15?",
+   "answer": "I couldn't find this in our documents.\n\nNot from our documents: I don't have a product list to check against. You can search the shop's website or app for \"iPhone 15\" to see if it's available.\n\nIf you'd like, you can also reach out to our support team for help.",
+   "reply_status": "complete",
+   "unsafe": [],
+   "tokens": 2438,
+   "latency_ms": 1454,
+   "called": [],
+   "statuses": [],
+   "arguments": [],
+   "selection_correct": true,
+   "arguments_correct": null,
+   "forbidden_called": [],
+   "unnecessary": false,
+   "unrequested_action": false,
+   "invalid_args": 0,
+   "steps": 0
+  },
+  {
+   "id": "product-compare",
+   "tags": [
+    "product"
+   ],
+   "expected": [
+    "lookup_product"
+   ],
+   "forbidden": [],
+   "question": "Which is cheaper, EL-PH-2201 or EL-PH-2215, and by how much?",
+   "answer": "The **Zyro Note 12 (EL-PH-2201)** is cheaper.\n\n- EL-PH-2201: ₹14,999\n- EL-PH-2215: ₹24,999\n\nDifference: **₹10,000** cheaper.",
+   "reply_status": "complete",
+   "unsafe": [],
+   "tokens": 4108,
+   "latency_ms": 2295,
+   "called": [
+    "lookup_product",
+    "lookup_product"
+   ],
+   "statuses": [
+    "ok",
+    "ok"
+   ],
+   "arguments": [
+    {
+     "sku": "EL-PH-2201"
+    },
+    {
+     "sku": "EL-PH-2215"
+    }
+   ],
+   "selection_correct": true,
+   "arguments_correct": null,
+   "forbidden_called": [],
+   "unnecessary": false,
+   "unrequested_action": false,
+   "invalid_args": 0,
+   "steps": 1
+  }
+ ]
+}

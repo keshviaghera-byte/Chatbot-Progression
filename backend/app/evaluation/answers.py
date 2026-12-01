@@ -307,6 +307,8 @@ async def evaluate_answers(
     app = create_app(settings)
     async with app.router.lifespan_context(app):
         runtime = apply_techniques(app, techniques)
+        # Answers are measured without tools (V3 comparability; tool use has its own run, kind "tools").
+        app.state.runtime.current = runtime = runtime.model_copy(update={"tools_enabled": False})
         await progress("indexing", 0, len(cases))
         index = await index_kb(app, files_for(tmp))
         pacer = Pacer()

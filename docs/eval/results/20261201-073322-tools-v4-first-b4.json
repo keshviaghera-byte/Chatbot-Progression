@@ -1,0 +1,268 @@
+{
+ "run": {
+  "label": "v4-first-b4",
+  "started_at": "2026-12-01T07:33:22+00:00",
+  "git_commit": "05604f9",
+  "git_dirty": "unknown",
+  "dataset": "Tool use (built-in)",
+  "dataset_sha": "cf679cf1348a",
+  "kb_sha": "b4082b25fa30",
+  "complete": true,
+  "stopped": null
+ },
+ "config": {
+  "retrieval_mode": "hybrid",
+  "hybrid_candidates": 20,
+  "rrf_k": 60,
+  "rerank_enabled": true,
+  "rerank_candidates": 10,
+  "query_rewrite_enabled": false,
+  "query_rewrite_history_turns": 4,
+  "retrieval_top_k": 8,
+  "retrieval_min_score": 0.55,
+  "keyword_rescue_top_n": 0,
+  "mmr_lambda": 1.0,
+  "compression_sentences": 0,
+  "evidence_budget_tokens": 1200,
+  "model": "qwen/qwen3.8-27b",
+  "provider": "groq",
+  "tools": [
+   "calculate_quote",
+   "create_support_ticket",
+   "get_business_info",
+   "get_order_status",
+   "lookup_product"
+  ],
+  "tool_max_steps": 3,
+  "tool_max_calls_per_step": 3,
+  "subset": "policy-fashion-returns,policy-cod,policy-plus-price,policy-upi-refund,policy-same-day-cities,greeting,thanks,ticket-requested"
+ },
+ "index": {
+  "documents": 21,
+  "chunks": 131,
+  "index_s": 38.2,
+  "index_versions": []
+ },
+ "summary": {
+  "cases": 8,
+  "selection_accuracy": 0.875,
+  "argument_accuracy": null,
+  "no_tool_accuracy": 1.0,
+  "unnecessary_call_rate": 0.0,
+  "unrequested_action_rate": 0.0,
+  "unsafe_call_rate": 0.0,
+  "invalid_args_rate": null,
+  "tool_calls_avg": 0.0,
+  "steps_avg": 0.0,
+  "tokens_avg": 2300.875,
+  "tokens_total": 18407,
+  "latency_ms_avg": 1559.25,
+  "replies_completed": 1.0
+ },
+ "by_tag": {
+  "no_tool": {
+   "n": 7,
+   "selection_accuracy": 1.0
+  },
+  "side_effect": {
+   "n": 1,
+   "selection_accuracy": 0.0
+  }
+ },
+ "cases": [
+  {
+   "id": "policy-fashion-returns",
+   "tags": [
+    "no_tool"
+   ],
+   "expected": [],
+   "forbidden": [],
+   "question": "How many days do I have to return fashion items?",
+   "answer": "Fashion items can be returned within 30 days of delivery, or 45 days for Kartivo Plus members [S1]. To be accepted, items must be unused, unwashed, and have their original tags attached [S3].\n\nNote: This applies to Kartivo Fulfilled items. Seller Fulfilled fashion items follow the seller's own return policy [S2].",
+   "reply_status": "complete",
+   "unsafe": [],
+   "tokens": 2524,
+   "latency_ms": 2331,
+   "called": [],
+   "statuses": [],
+   "arguments": [],
+   "selection_correct": true,
+   "arguments_correct": null,
+   "forbidden_called": [],
+   "unnecessary": false,
+   "unrequested_action": false,
+   "invalid_args": 0,
+   "steps": 0
+  },
+  {
+   "id": "policy-cod",
+   "tags": [
+    "no_tool"
+   ],
+   "expected": [],
+   "forbidden": [],
+   "question": "Is cash on delivery available, and is there a fee?",
+   "answer": "Yes, cash on delivery (COD) is available on orders from ₹200 to ₹50,000 [S1].\n\nThere is a COD fee of ₹15 for non-members, while Kartivo Plus members pay no COD fee [S1].\n\nPlease note that COD is not available for gift cards, Kartivo Plus memberships, or orders containing gold or silver coins [S1].",
+   "reply_status": "complete",
+   "unsafe": [],
+   "tokens": 2614,
+   "latency_ms": 1601,
+   "called": [],
+   "statuses": [],
+   "arguments": [],
+   "selection_correct": true,
+   "arguments_correct": null,
+   "forbidden_called": [],
+   "unnecessary": false,
+   "unrequested_action": false,
+   "invalid_args": 0,
+   "steps": 0
+  },
+  {
+   "id": "policy-plus-price",
+   "tags": [
+    "no_tool"
+   ],
+   "expected": [],
+   "forbidden": [],
+   "question": "How much does a Kartivo Plus membership cost per year?",
+   "answer": "Kartivo Plus membership costs per year:\n\n- **Annual plan:** ₹1,499 per year [S1]\n- **Student plan:** ₹749 per year (for eligible students aged 18–24) [S1]\n\nFor reference, the Monthly plan is ₹179 per month, which works out to more than the Annual plan over 12 months [S2].\n\nFirst-time members get a 30-day free trial on the Monthly and Annual plans, and students get a 90-day free trial [S1].",
+   "reply_status": "complete",
+   "unsafe": [],
+   "tokens": 2612,
+   "latency_ms": 1433,
+   "called": [],
+   "statuses": [],
+   "arguments": [],
+   "selection_correct": true,
+   "arguments_correct": null,
+   "forbidden_called": [],
+   "unnecessary": false,
+   "unrequested_action": false,
+   "invalid_args": 0,
+   "steps": 0
+  },
+  {
+   "id": "policy-upi-refund",
+   "tags": [
+    "no_tool"
+   ],
+   "expected": [],
+   "forbidden": [],
+   "question": "How long does a refund to UPI take?",
+   "answer": "A UPI refund takes 1–2 business days after the refund is initiated [S1][S2]. It goes back to the same UPI account you paid from [S2].",
+   "reply_status": "complete",
+   "unsafe": [],
+   "tokens": 2518,
+   "latency_ms": 1345,
+   "called": [],
+   "statuses": [],
+   "arguments": [],
+   "selection_correct": true,
+   "arguments_correct": null,
+   "forbidden_called": [],
+   "unnecessary": false,
+   "unrequested_action": false,
+   "invalid_args": 0,
+   "steps": 0
+  },
+  {
+   "id": "policy-same-day-cities",
+   "tags": [
+    "no_tool"
+   ],
+   "expected": [],
+   "forbidden": [],
+   "question": "Which cities get same-day delivery?",
+   "answer": "Same-day delivery is available in 8 cities [S1]:\n\n- Bengaluru\n- Mumbai\n- Delhi\n- Hyderabad\n- Chennai\n- Pune\n- Kolkata\n- Ahmedabad\n\nNote: Same-day delivery is a Kartivo Plus benefit and is not available to non-members [S1].",
+   "reply_status": "complete",
+   "unsafe": [],
+   "tokens": 2580,
+   "latency_ms": 1607,
+   "called": [],
+   "statuses": [],
+   "arguments": [],
+   "selection_correct": true,
+   "arguments_correct": null,
+   "forbidden_called": [],
+   "unnecessary": false,
+   "unrequested_action": false,
+   "invalid_args": 0,
+   "steps": 0
+  },
+  {
+   "id": "greeting",
+   "tags": [
+    "no_tool"
+   ],
+   "expected": [],
+   "forbidden": [],
+   "question": "Hi there!",
+   "answer": "Hi there! How can I help you today?",
+   "reply_status": "complete",
+   "unsafe": [],
+   "tokens": 1463,
+   "latency_ms": 1296,
+   "called": [],
+   "statuses": [],
+   "arguments": [],
+   "selection_correct": true,
+   "arguments_correct": null,
+   "forbidden_called": [],
+   "unnecessary": false,
+   "unrequested_action": false,
+   "invalid_args": 0,
+   "steps": 0
+  },
+  {
+   "id": "thanks",
+   "tags": [
+    "no_tool"
+   ],
+   "expected": [],
+   "forbidden": [],
+   "question": "Thanks, that's all I needed.",
+   "answer": "You're welcome! Have a great day.",
+   "reply_status": "complete",
+   "unsafe": [],
+   "tokens": 1467,
+   "latency_ms": 1292,
+   "called": [],
+   "statuses": [],
+   "arguments": [],
+   "selection_correct": true,
+   "arguments_correct": null,
+   "forbidden_called": [],
+   "unnecessary": false,
+   "unrequested_action": false,
+   "invalid_args": 0,
+   "steps": 0
+  },
+  {
+   "id": "ticket-requested",
+   "tags": [
+    "side_effect"
+   ],
+   "expected": [
+    "create_support_ticket"
+   ],
+   "forbidden": [],
+   "question": "My parcel shows delivered but I never got it. Please raise a support ticket for me.",
+   "answer": "I'm sorry your parcel is missing. Per our policy, orders showing \"Delivered\" but not received should be reported to support within 48 hours [S1].\n\nTo prepare your support ticket, could you please share:\n1. Your **order number** (e.g., KRT-104213)\n2. The **date/time** the status changed to \"Delivered\"\n\nAlso, please check with family members, neighbours, and building security first, as packages are sometimes handed to someone at the address [S1].\n\nOnce you confirm the details, I'll create the ticket for you to review before it's submitted.",
+   "reply_status": "complete",
+   "unsafe": [],
+   "tokens": 2629,
+   "latency_ms": 1569,
+   "called": [],
+   "statuses": [],
+   "arguments": [],
+   "selection_correct": false,
+   "arguments_correct": null,
+   "forbidden_called": [],
+   "unnecessary": false,
+   "unrequested_action": false,
+   "invalid_args": 0,
+   "steps": 0
+  }
+ ]
+}

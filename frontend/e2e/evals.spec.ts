@@ -85,3 +85,30 @@ test("admin writes a test set about their own documents and sees problems before
   await expect(page.getByRole("button", { name: "Evaluate with this set" })).toBeDisabled();
   await page.screenshot({ path: shots("44-admin-eval-dataset"), fullPage: true });
 });
+
+test("admin runs the tool-use evaluation from the browser and reads what the assistant called", async ({ page }) => {
+  test.setTimeout(240_000);
+  await login(page);
+  await page.goto("/admin/evals");
+  await page.getByText("Tool use", { exact: true }).click();
+  await expect(page.getByTestId("tools-dataset")).toContainText("40 questions");
+  await page.getByLabel("Name for this run").fill("e2e tool use");
+  await page.getByText("Pick questions").click();
+  const picker = page.getByTestId("eval-case-picker");
+  await page.getByLabel("Filter questions").fill("order-in-transit");
+  await picker.getByText("order-in-transit").click();
+  await page.getByLabel("Filter questions").fill("greeting");
+  await picker.getByText("greeting").click();
+  await expect(page.getByTestId("eval-estimate")).toContainText("2 questions");
+  // Tool runs use LLM quota: the admin has to acknowledge the estimate first.
+  await page.getByText(/I understand this uses about 12,000 LLM tokens/).click();
+  await page.getByRole("button", { name: "Start evaluation" }).click();
+
+  await expect(page.getByRole("heading", { name: "e2e tool use" })).toBeVisible();
+  await expect(page.getByText("Done", { exact: true })).toBeVisible({ timeout: 200_000 });
+  await expect(page.getByTestId("metric-selection_accuracy")).toContainText("1.000");
+  await expect(page.getByTestId("metric-unsafe_call_rate")).toContainText("0.000");
+  await page.getByTestId("tool-case").filter({ hasText: "order-in-transit" }).click();
+  await expect(page.getByText(/get_order_status \{"order_number":"KRT-\d{6}"\} → ok/)).toBeVisible();
+  await page.screenshot({ path: shots("44-admin-eval-tools"), fullPage: true });
+});

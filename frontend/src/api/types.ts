@@ -410,7 +410,7 @@ export type TechniquesResponse = {
 
 // ------------------------------------------------------------------ V3.5 evaluations
 
-export type EvalKind = "retrieval" | "answers";
+export type EvalKind = "retrieval" | "answers" | "tools";
 export type EvalStatus = "queued" | "running" | "cancelling" | "succeeded" | "failed" | "cancelled";
 
 export type EvalEstimate = {
@@ -500,8 +500,26 @@ export type EvalResult = {
   config: Record<string, unknown>;
   index: { documents: number; chunks: number; index_s: number };
   summary: Record<string, unknown>;
-  by_tag?: Record<string, { n: number; "hit@5": number | null; "recall@5": number | null; mrr: number | null; sent_recall: number | null; abstain_rate: number | null }>;
-  cases: (RetrievalCaseRow & AnswerCaseRow)[];
+  by_tag?: Record<string, { n: number; "hit@5"?: number | null; "recall@5"?: number | null; mrr?: number | null; sent_recall?: number | null; abstain_rate?: number | null; selection_accuracy?: number | null }>;
+  cases: (RetrievalCaseRow & AnswerCaseRow & ToolCaseRow)[];
+};
+
+/** V4 step 8: one case of a tool-use run (backend/app/evaluation/tools.py). */
+export type ToolCaseRow = {
+  expected?: string[];
+  forbidden?: string[];
+  called?: string[];
+  statuses?: string[];
+  arguments?: Record<string, unknown>[];
+  selection_correct?: boolean;
+  arguments_correct?: boolean | null;
+  forbidden_called?: string[];
+  unnecessary?: boolean;
+  unrequested_action?: boolean;
+  unsafe?: string[];
+  steps?: number;
+  tokens?: number;
+  reply_status?: string;
 };
 
 export type EvalRunDetail = EvalRunSummary & { result: EvalResult | null };

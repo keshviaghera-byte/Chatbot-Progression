@@ -1,7 +1,7 @@
 """Import saved results files (docs/eval/results/*.json) as evaluation runs, once each (V3.5).
 
 So the Evaluations page shows the V2/V3 history (baseline, hybrid, reranker, …) next to new runs. Batch
-files of a merged answers run are skipped: the merged file holds the same cases.
+files of a merged answers or tools run are skipped: the merged file holds the same cases.
 
     python -m app.evaluation.history [DIR]      (the worker also does this at start)
 """
@@ -23,11 +23,11 @@ from app.core.config import Settings
 from app.db.models import EvalRun
 
 DEFAULT_DIR = Path("/docs/eval/results")
-_BATCH = re.compile(r"-answers-.*-b\d+\.json$")
+_BATCH = re.compile(r"-(answers|tools)-.*-b\d+\.json$")
 
 
 def run_from_file(path: Path, data: dict[str, Any]) -> EvalRun:
-    kind = "answers" if "-answers-" in path.name else "retrieval"
+    kind = "answers" if "-answers-" in path.name else "tools" if "-tools-" in path.name else "retrieval"
     run = data.get("run") or {}
     complete = run.get("complete", True) and not run.get("stopped")
     started = run.get("started_at")
@@ -37,11 +37,11 @@ def run_from_file(path: Path, data: dict[str, Any]) -> EvalRun:
         **times,
         kind=kind,
         # Retrieval and answers runs often share a label ("v3-final"): say which is which.
-        label=(str(run.get("label") or path.stem) + (" (answers)" if kind == "answers" else ""))[:100],
+        label=(str(run.get("label") or path.stem) + (f" ({kind})" if kind != "retrieval" else ""))[:100],
         status="succeeded" if complete else "failed",
         source="import",
-        dataset_key="kartivo",
-        dataset_name="Kartivo",
+        dataset_key="tools" if kind == "tools" else "kartivo",
+        dataset_name="Tool use (built-in)" if kind == "tools" else "Kartivo",
         config={"imported": True, "techniques": data.get("config") or {}},
         progress={"phase": "done"},
         summary=data.get("summary"),

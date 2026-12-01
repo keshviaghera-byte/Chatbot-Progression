@@ -33,6 +33,7 @@ from app.db.models import Document, EvalDataset, EvalRun, LlmCall
 from app.documents.storage import Storage
 from app.evaluation import answers as answers_mod
 from app.evaluation import run as run_mod
+from app.evaluation import tools as tools_mod
 from app.evaluation.dataset import Case, load_subset, validate_against
 from app.evaluation.live import dataset_cases, live_documents_filter, live_sources
 
@@ -57,6 +58,8 @@ def kartivo_case_ids(kind: str) -> list[str]:
     """Default cases: all 122 for retrieval, the 25-case judge subset for answers."""
     if kind == "answers":
         return load_subset(run_mod.KARTIVO / "judge-subset.yaml")
+    if kind == "tools":
+        return [c.id for c in tools_mod.load_cases()]
     return [c.id for c in run_mod.kartivo_cases()]
 
 
@@ -90,6 +93,12 @@ async def load_dataset(
     sessionmaker: async_sessionmaker[AsyncSession], run: EvalRun, settings: Settings
 ) -> tuple[list[Case], Any, dict[str, Any], dict[str, Any]]:
     """(cases, files_for, dataset info, extra runtime settings) for this run."""
+    if run.dataset_key == "tools":  # V4: the built-in tool-use set (always with the Kartivo KB)
+        try:
+            tool_cases = tools_mod.load_cases()
+        except tools_mod.DatasetProblem as exc:
+            raise JobFailed(str(exc)) from None
+        return tool_cases, tools_mod.tool_files, tools_mod.dataset_info(), {}  # type: ignore[return-value]
     if run.dataset_key == "kartivo":
         cases = run_mod.kartivo_cases()
         info = {
@@ -215,9 +224,10 @@ async def fail(sessionmaker: async_sessionmaker[AsyncSession], run_id: uuid.UUID
 
 
 def batches_of(case_ids: list[str], kind: str) -> list[list[str]]:
-    if kind != "answers":
+    size = {"answers": BATCH_SIZE, "tools": tools_mod.BATCH_SIZE}.get(kind)
+    if size is None:
         return [case_ids]
-    return [case_ids[i : i + BATCH_SIZE] for i in range(0, len(case_ids), BATCH_SIZE)] or [[]]
+    return [case_ids[i : i + size] for i in range(0, len(case_ids), size)] or [[]]
 
 
 async def execute(
@@ -243,7 +253,12 @@ async def execute(
                 )
                 await db.commit()
             return 3
-        except (JobFailed, run_mod.DatasetProblems, answers_mod.ProviderMissing) as exc:
+        except (
+            JobFailed,
+            run_mod.DatasetProblems,
+            answers_mod.ProviderMissing,
+            tools_mod.DatasetProblem,
+        ) as exc:
             await fail(sm, run_id, str(exc))
             return 1
         except SystemExit as exc:  # the harness reports set-up problems this way
@@ -282,7 +297,9 @@ async def _execute(sm: async_sessionmaker[AsyncSession], run: EvalRun, batch: in
             await db.commit()
         return 0
 
-    result = await answers_mod.evaluate_answers(
+    evaluate = tools_mod.evaluate_tools if run.kind == "tools" else answers_mod.evaluate_answers
+    merge = tools_mod.merge_batches if run.kind == "tools" else answers_mod.merge_batches
+    result = await evaluate(
         selected,
         files_for,
         label=run.label,
@@ -298,10 +315,14 @@ async def _execute(sm: async_sessionmaker[AsyncSession], run: EvalRun, batch: in
         stopped = result["run"].get("stopped")
         row.tokens_used = (row.tokens_used or 0) + tokens
         await record_tokens(
-            db, run, tokens, result["config"].get("provider"), result["config"].get("answer_model")
+            db,
+            run,
+            tokens,
+            result["config"].get("provider"),
+            result["config"].get("answer_model") or result["config"].get("model"),
         )
         if stopped or len(parts) == len(groups):
-            merged = answers_mod.merge_batches(parts, case_ids, run.label)
+            merged = merge(parts, case_ids, run.label)
             merged["config"]["subset"] = f"{len(case_ids)} cases"
             row.result, row.summary = merged, merged["summary"]
             row.status = "failed" if stopped else "succeeded"

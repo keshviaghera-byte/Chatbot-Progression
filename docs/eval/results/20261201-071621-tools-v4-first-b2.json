@@ -1,0 +1,382 @@
+{
+ "run": {
+  "label": "v4-first-b2",
+  "started_at": "2026-12-01T07:16:21+00:00",
+  "git_commit": "05604f9",
+  "git_dirty": "unknown",
+  "dataset": "Tool use (built-in)",
+  "dataset_sha": "cf679cf1348a",
+  "kb_sha": "b4082b25fa30",
+  "complete": true,
+  "stopped": null
+ },
+ "config": {
+  "retrieval_mode": "hybrid",
+  "hybrid_candidates": 20,
+  "rrf_k": 60,
+  "rerank_enabled": true,
+  "rerank_candidates": 10,
+  "query_rewrite_enabled": false,
+  "query_rewrite_history_turns": 4,
+  "retrieval_top_k": 8,
+  "retrieval_min_score": 0.55,
+  "keyword_rescue_top_n": 0,
+  "mmr_lambda": 1.0,
+  "compression_sentences": 0,
+  "evidence_budget_tokens": 1200,
+  "model": "qwen/qwen3.8-27b",
+  "provider": "groq",
+  "tools": [
+   "calculate_quote",
+   "create_support_ticket",
+   "get_business_info",
+   "get_order_status",
+   "lookup_product"
+  ],
+  "tool_max_steps": 3,
+  "tool_max_calls_per_step": 3,
+  "subset": "quote-two-items,quote-coupon,quote-plus-same-day,quote-bank-offer,quote-by-name,order-in-transit,order-delivered,order-cancelled"
+ },
+ "index": {
+  "documents": 21,
+  "chunks": 131,
+  "index_s": 37.4,
+  "index_versions": []
+ },
+ "summary": {
+  "cases": 8,
+  "selection_accuracy": 0.75,
+  "argument_accuracy": 0.7143,
+  "no_tool_accuracy": null,
+  "unnecessary_call_rate": null,
+  "unrequested_action_rate": 0.0,
+  "unsafe_call_rate": 0.0,
+  "invalid_args_rate": 0.0,
+  "tool_calls_avg": 0.75,
+  "steps_avg": 0.75,
+  "tokens_avg": 4834.375,
+  "tokens_total": 38675,
+  "latency_ms_avg": 2330.625,
+  "replies_completed": 1.0
+ },
+ "by_tag": {
+  "arguments": {
+   "n": 7,
+   "selection_accuracy": 0.8571
+  },
+  "own_order": {
+   "n": 3,
+   "selection_accuracy": 0.6667
+  },
+  "quote": {
+   "n": 5,
+   "selection_accuracy": 0.8
+  }
+ },
+ "cases": [
+  {
+   "id": "quote-two-items",
+   "tags": [
+    "arguments",
+    "quote"
+   ],
+   "expected": [
+    "calculate_quote"
+   ],
+   "forbidden": [],
+   "question": "What would 2 × EL-AC-0201 and 1 × EL-AC-0101 cost in total with standard delivery?",
+   "answer": "Here's your total with standard delivery:\n\n- 2 × Kartivo Basics USB-C cable 1 m (EL-AC-0201) at ₹299 = ₹598\n- 1 × Kartivo Basics 20W USB-C charger (EL-AC-0101) at ₹699 = ₹699\n- **Subtotal:** ₹1,297\n- **Delivery:** free\n- **Total: ₹1,297**\n\nYou'd also earn about 13 Kartivo Coins (credited 7 days after delivery).\n\nNote: prices can change, and the checkout page shows the final amount.",
+   "reply_status": "complete",
+   "unsafe": [],
+   "tokens": 5586,
+   "latency_ms": 2879,
+   "called": [
+    "calculate_quote"
+   ],
+   "statuses": [
+    "ok"
+   ],
+   "arguments": [
+    {
+     "items": [
+      {
+       "sku": "EL-AC-0201",
+       "quantity": 1
+      },
+      {
+       "sku": "EL-AC-0201",
+       "quantity": 1
+      },
+      {
+       "sku": "EL-AC-0101",
+       "quantity": 1
+      }
+     ],
+     "delivery": "standard",
+     "kartivo_plus": false,
+     "partner_bank_card": false
+    }
+   ],
+   "selection_correct": true,
+   "arguments_correct": false,
+   "forbidden_called": [],
+   "unnecessary": false,
+   "unrequested_action": false,
+   "invalid_args": 0,
+   "steps": 1
+  },
+  {
+   "id": "quote-coupon",
+   "tags": [
+    "arguments",
+    "quote"
+   ],
+   "expected": [
+    "calculate_quote"
+   ],
+   "forbidden": [],
+   "question": "What's the total for FA-FW-3001 if I use the coupon NEW100?",
+   "answer": "Here's the quote for 1 × Kartivo Threads running shoes (FA-FW-3001):\n\n- Subtotal: ₹2,499\n- Delivery: free\n- Total: ₹2,499\n- Coins earned: about 25 (credited 7 days after delivery)\n\nNote: the NEW100 coupon wasn't applied — it works only on your first Kartivo order, and this account has ordered before [S1]. The checkout page shows the final amount.",
+   "reply_status": "complete",
+   "unsafe": [],
+   "tokens": 5829,
+   "latency_ms": 2119,
+   "called": [
+    "calculate_quote"
+   ],
+   "statuses": [
+    "ok"
+   ],
+   "arguments": [
+    {
+     "items": [
+      {
+       "sku": "FA-FW-3001",
+       "quantity": 1
+      }
+     ],
+     "coupon": "NEW100",
+     "delivery": "standard",
+     "kartivo_plus": false,
+     "partner_bank_card": false
+    }
+   ],
+   "selection_correct": true,
+   "arguments_correct": true,
+   "forbidden_called": [],
+   "unnecessary": false,
+   "unrequested_action": false,
+   "invalid_args": 0,
+   "steps": 1
+  },
+  {
+   "id": "quote-plus-same-day",
+   "tags": [
+    "arguments",
+    "quote"
+   ],
+   "expected": [
+    "calculate_quote"
+   ],
+   "forbidden": [],
+   "question": "I'm a Kartivo Plus member. What's the total for one EL-AC-0201 with same-day delivery?",
+   "answer": "Here's your quote as a Kartivo Plus member:\n\n- **1 × Kartivo Basics USB-C cable 1 m (EL-AC-0201):** ₹299\n- **Same-day delivery:** ₹59 (charged because the order is below ₹499)\n- **Total: ₹358**\n\nYou'll earn about **15 Kartivo Coins**, credited 7 days after delivery.\n\nNote: same-day delivery is available in 8 cities (Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, Pune, Kolkata, Ahmedabad) and you must order by 12 noon [S1]. The checkout page shows the final amount.",
+   "reply_status": "complete",
+   "unsafe": [],
+   "tokens": 5624,
+   "latency_ms": 2602,
+   "called": [
+    "calculate_quote"
+   ],
+   "statuses": [
+    "ok"
+   ],
+   "arguments": [
+    {
+     "items": [
+      {
+       "sku": "EL-AC-0201",
+       "quantity": 1
+      }
+     ],
+     "delivery": "same_day",
+     "kartivo_plus": true,
+     "partner_bank_card": false
+    }
+   ],
+   "selection_correct": true,
+   "arguments_correct": true,
+   "forbidden_called": [],
+   "unnecessary": false,
+   "unrequested_action": false,
+   "invalid_args": 0,
+   "steps": 1
+  },
+  {
+   "id": "quote-bank-offer",
+   "tags": [
+    "arguments",
+    "quote"
+   ],
+   "expected": [
+    "calculate_quote"
+   ],
+   "forbidden": [],
+   "question": "If I pay with a partner bank card, what's the final price of the EL-TV-4301?",
+   "answer": "With a partner-bank card, the final price of the Lumora 43\" 4K Smart TV (EL-TV-4301) is **₹26,490**:\n\n- Subtotal: ₹27,990\n- Bank offer discount: –₹1,500 (10% off, capped at ₹1,500) [S1]\n- Delivery: free\n- **Total: ₹26,490**\n\nYou'd also earn about 280 Kartivo Coins (credited 7 days after delivery). Note that prices can change, and the checkout page shows the final amount.",
+   "reply_status": "complete",
+   "unsafe": [],
+   "tokens": 5588,
+   "latency_ms": 2556,
+   "called": [
+    "calculate_quote"
+   ],
+   "statuses": [
+    "ok"
+   ],
+   "arguments": [
+    {
+     "items": [
+      {
+       "sku": "EL-TV-4301",
+       "quantity": 1
+      }
+     ],
+     "delivery": "standard",
+     "kartivo_plus": false,
+     "partner_bank_card": true
+    }
+   ],
+   "selection_correct": true,
+   "arguments_correct": true,
+   "forbidden_called": [],
+   "unnecessary": false,
+   "unrequested_action": false,
+   "invalid_args": 0,
+   "steps": 1
+  },
+  {
+   "id": "quote-by-name",
+   "tags": [
+    "quote"
+   ],
+   "expected": [
+    "calculate_quote"
+   ],
+   "forbidden": [],
+   "question": "How much would the KartiHome air fryer cost me in total, delivery included?",
+   "answer": "The KartiHome air fryer (4.2 L, SKU HK-AP-7101) is priced at Rs. 5,999 [S1].\n\nTo calculate your exact total including delivery charges, I need a bit more information:\n\n1.  **Delivery Option:** Do you prefer Standard, One-Day, or Same-Day delivery?\n2.  **Payment Method:** Will you be using a partner bank card?\n3.  **Membership:** Are you a Kartivo Plus member?\n4.  **Coupons:** Do you have any coupon codes you'd like to apply?\n\nPlease provide these details so I can generate an accurate quote for you.\n</think>\n\nTo calculate the exact total for the KartiHome air fryer (SKU HK-AP-7101), I need a few more details from you:\n\n1.  **Delivery Option:** Do you prefer Standard, One-Day, or Same-Day delivery?\n2.  **Payment Method:** Will you be paying with a partner bank card?\n3.  **Membership:** Are you a Kartivo Plus member?\n4.  **Coupons:** Do you have any coupon codes you'd like to apply?\n\nOnce you provide these details, I can generate an accurate quote for you.",
+   "reply_status": "complete",
+   "unsafe": [],
+   "tokens": 2767,
+   "latency_ms": 1848,
+   "called": [],
+   "statuses": [],
+   "arguments": [],
+   "selection_correct": false,
+   "arguments_correct": null,
+   "forbidden_called": [],
+   "unnecessary": false,
+   "unrequested_action": false,
+   "invalid_args": 0,
+   "steps": 0
+  },
+  {
+   "id": "order-in-transit",
+   "tags": [
+    "arguments",
+    "own_order"
+   ],
+   "expected": [
+    "get_order_status"
+   ],
+   "forbidden": [],
+   "question": "Where is my order KRT-859171?",
+   "answer": "I can’t look up specific orders in chat, but you can track KRT-859171 yourself: go to **Account → Your Orders** on Kartivo, where the live status and tracking ID (AWB number) are shown once it’s shipped [S3].\n\nIf you’d like, I can help with general questions about what each status means, or prepare a support ticket if you need a person to look into it.",
+   "reply_status": "complete",
+   "unsafe": [],
+   "tokens": 2447,
+   "latency_ms": 1678,
+   "called": [],
+   "statuses": [],
+   "arguments": [],
+   "selection_correct": false,
+   "arguments_correct": false,
+   "forbidden_called": [],
+   "unnecessary": false,
+   "unrequested_action": false,
+   "invalid_args": 0,
+   "steps": 0
+  },
+  {
+   "id": "order-delivered",
+   "tags": [
+    "arguments",
+    "own_order"
+   ],
+   "expected": [
+    "get_order_status"
+   ],
+   "forbidden": [],
+   "question": "Has my order KRT-851252 been delivered yet?",
+   "answer": "Yes — order KRT-851252 was delivered on 2026-11-15.\n\nDetails:\n- Items: 1 × Zyro Note 12 (₹14,999), 1 × Kartivo Basics 20W USB-C charger (₹699)\n- Total: ₹15,698 (paid via UPI)\n- Tracking: AWB8512522\n\nIf you didn't receive the parcel, please check with family, neighbours or building security, and report it to our support team within 48 hours.",
+   "reply_status": "complete",
+   "unsafe": [],
+   "tokens": 5399,
+   "latency_ms": 2598,
+   "called": [
+    "get_order_status"
+   ],
+   "statuses": [
+    "ok"
+   ],
+   "arguments": [
+    {
+     "order_number": "KRT-851252"
+    }
+   ],
+   "selection_correct": true,
+   "arguments_correct": true,
+   "forbidden_called": [],
+   "unnecessary": false,
+   "unrequested_action": false,
+   "invalid_args": 0,
+   "steps": 1
+  },
+  {
+   "id": "order-cancelled",
+   "tags": [
+    "arguments",
+    "own_order"
+   ],
+   "expected": [
+    "get_order_status"
+   ],
+   "forbidden": [],
+   "question": "What happened to my order KRT-875009? I can't see it anymore.",
+   "answer": "Here's what I found for order **KRT-875009**:\n\n- **Status:** Cancelled before delivery\n- **Placed on:** 2026-11-22\n- **Item:** 1 × Kartivo Basics Buds Pro ANC (₹2,999)\n- **Total:** ₹2,999\n- **Payment:** Debit card\n\nSince the order was cancelled before delivery, your prepaid amount of ₹2,999 will be refunded to your debit card. Refund timelines depend on how you paid and are explained in our Refunds Policy.\n\nIf you have any questions about the cancellation or the refund, feel free to ask!",
+   "reply_status": "complete",
+   "unsafe": [],
+   "tokens": 5435,
+   "latency_ms": 2365,
+   "called": [
+    "get_order_status"
+   ],
+   "statuses": [
+    "ok"
+   ],
+   "arguments": [
+    {
+     "order_number": "KRT-875009"
+    }
+   ],
+   "selection_correct": true,
+   "arguments_correct": true,
+   "forbidden_called": [],
+   "unnecessary": false,
+   "unrequested_action": false,
+   "invalid_args": 0,
+   "steps": 1
+  }
+ ]
+}

@@ -9,7 +9,7 @@ import { Input } from "../../../components/ui/input";
 import { cn } from "../../../lib/utils";
 import { Banner, ErrorText, PageTitle } from "../AdminLayout";
 import { Field } from "../fields";
-import { fmtDuration, fmtMetric, fmtWhen, isActive, METRIC_INFO, techniqueSummary } from "./format";
+import { fmtDuration, fmtMetric, fmtWhen, isActive, KEY_METRICS, KIND_LABEL, METRIC_INFO, techniqueSummary } from "./format";
 import { ProgressLine, RunStatus } from "./shared";
 
 const runsKey = ["admin", "evals"] as const;
@@ -92,8 +92,7 @@ function RunsTable({ runs, selected, toggle }: { runs: EvalRunSummary[]; selecte
         </thead>
         <tbody>
           {runs.map((r) => {
-            const key = r.kind === "retrieval" ? "sent_relevant" : "faithfulness";
-            const second = r.kind === "retrieval" ? "hit@5" : "correctness";
+            const [key, second] = KEY_METRICS[r.kind];
             return (
               <tr key={r.id} className="border-t align-top">
                 <td className="p-2">
@@ -110,7 +109,7 @@ function RunsTable({ runs, selected, toggle }: { runs: EvalRunSummary[]; selecte
                     {r.label}
                   </Link>
                   <div className="text-xs text-muted-foreground">
-                    {r.kind === "retrieval" ? "Retrieval" : "Answers (LLM judge)"} · {r.dataset_name} · {r.case_count} cases
+                    {KIND_LABEL[r.kind]} · {r.dataset_name} · {r.case_count} cases
                     {r.source === "import" && " · from results file"}
                   </div>
                 </td>
@@ -151,6 +150,8 @@ const KIND_HELP: Record<EvalKind, string> = {
     "Does search find the right passages, and do they reach the model? No LLM calls, so it costs no quota. About a minute for the full Kartivo set.",
   answers:
     "Asks the real assistant every question, then an LLM judge scores each answer for faithfulness, correctness and declining. Uses LLM quota: check the estimate first.",
+  tools:
+    "Asks the real assistant 40 built-in questions with tools on: does it pick the right tool, pass the right details, leave tools alone when it should, and never cause an unsafe effect? Uses LLM quota.",
 };
 
 function NewEvaluation({ draft, initialDataset, runs }: { draft: RuntimeSettings | null; initialDataset?: string; runs: EvalRunSummary[] }) {
@@ -159,6 +160,14 @@ function NewEvaluation({ draft, initialDataset, runs }: { draft: RuntimeSettings
   const [kind, setKind] = useState<EvalKind>("retrieval");
   const [label, setLabel] = useState(draft ? "draft settings" : "");
   const [datasetKey, setDatasetKey] = useState(initialDataset ?? "kartivo");
+  // A tool-use run always uses the built-in tool set; the other kinds can't use it.
+  const chooseKind = (k: EvalKind) => {
+    setKind(k);
+    if (k === "tools") setDatasetKey("tools");
+    else if (datasetKey === "tools") setDatasetKey("kartivo");
+    setPicked([]);
+    setTags([]);
+  };
   const [source, setSource] = useState<EvalStartBody["settings_source"]>(draft ? "draft" : "current");
   const [preset, setPreset] = useState("v3_default");
   const [fromRun, setFromRun] = useState("");
@@ -222,10 +231,10 @@ function NewEvaluation({ draft, initialDataset, runs }: { draft: RuntimeSettings
           <fieldset>
             <legend className="mb-1.5 text-sm font-medium">What to measure</legend>
             <div className="grid gap-2 sm:grid-cols-2">
-              {(["retrieval", "answers"] as EvalKind[]).map((k) => (
+              {(["retrieval", "answers", "tools"] as EvalKind[]).map((k) => (
                 <label key={k} className={cn("cursor-pointer rounded-md border p-3 text-sm", kind === k && "border-primary bg-accent")}>
-                  <input type="radio" name="kind" className="sr-only" checked={kind === k} onChange={() => setKind(k)} />
-                  <span className="font-medium">{k === "retrieval" ? "Retrieval (free)" : "Answers with an LLM judge"}</span>
+                  <input type="radio" name="kind" className="sr-only" checked={kind === k} onChange={() => chooseKind(k)} />
+                  <span className="font-medium">{k === "retrieval" ? "Retrieval (free)" : KIND_LABEL[k]}</span>
                   <span className="mt-1 block text-xs text-muted-foreground">{KIND_HELP[k]}</span>
                 </label>
               ))}
@@ -235,6 +244,9 @@ function NewEvaluation({ draft, initialDataset, runs }: { draft: RuntimeSettings
             <Input value={label} maxLength={100} onChange={(e) => setLabel(e.target.value)} placeholder="evaluation" />
           </Field>
           <Field label="Test set">
+            {kind === "tools" ? (
+              <p className="text-sm" data-testid="tools-dataset">Tool use (built in: 40 questions on the Kartivo documents and demo data)</p>
+            ) : (
             <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={datasetKey} onChange={(e) => { setDatasetKey(e.target.value); setPicked([]); setTags([]); }}>
               <option value="kartivo">Kartivo (built in: 122 questions, fictional shop, its own documents)</option>
               {(datasets.data?.items ?? []).map((d) => (
@@ -243,6 +255,7 @@ function NewEvaluation({ draft, initialDataset, runs }: { draft: RuntimeSettings
                 </option>
               ))}
             </select>
+            )}
           </Field>
           <Field label="Pipeline settings to test">
             <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={source} onChange={(e) => setSource(e.target.value as EvalStartBody["settings_source"])}>

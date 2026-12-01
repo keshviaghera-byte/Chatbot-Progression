@@ -43,7 +43,7 @@ MEMBER_ROLES = ("admin", "customer")
 ROLE_SOURCES = ("env", "cli", "admin", "signup")
 LLM_CALL_KINDS = ("chat", "summary", "rewrite", "eval")
 # V3.5 evaluations run from the admin panel (app/evaluation/jobs.py).
-EVAL_KINDS = ("retrieval", "answers")
+EVAL_KINDS = ("retrieval", "answers", "tools")
 EVAL_STATUSES = ("queued", "running", "cancelling", "succeeded", "failed", "cancelled")
 EVAL_SOURCES = ("admin", "cli", "import")
 # V4 tool calls (app/tools/): what happened to each call the model asked for.

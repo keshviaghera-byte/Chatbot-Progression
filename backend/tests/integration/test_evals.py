@@ -22,7 +22,8 @@ TWO = ["cod-fee", "cod-limit"]
 
 def result_files() -> list[Path]:
     """Saved results files, without the answer batches a merged run already contains."""
-    return [f for f in RESULTS_DIR.glob("*.json") if not re.search(r"-answers-.*-b\d+\.json$", f.name)]
+    batch = re.compile(r"-(answers|tools)-.*-b\d+\.json$")
+    return [f for f in RESULTS_DIR.glob("*.json") if not batch.search(f.name)]
 
 
 async def start(admin: httpx.AsyncClient, **body: object) -> dict:

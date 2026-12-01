@@ -38,6 +38,7 @@ SEARCH_S_PER_CASE = 0.05
 RERANK_S_PER_CANDIDATE = 0.045
 REWRITE_TOKENS = 180
 ANSWER_CASE_TOKENS = 3400  # answer + judge, measured average (docs/eval/answers.md)
+TOOL_CASE_TOKENS = 6000  # V4: ~2 model steps with the tool descriptions (app/evaluation/tools.py)
 GROQ_REQUESTS_PER_DAY = 1000  # probed 2026-11-29 (docs/providers.md)
 PACED_TOKENS_PER_MINUTE = 7000  # app/evaluation/answers.py TOKENS_PER_MINUTE
 WORKER_APPLICATION_NAME = "eval-worker"  # app/evaluation/worker.py
@@ -50,10 +51,16 @@ def _harness():
     return run, answers
 
 
+def _tools_harness():
+    from app.evaluation import tools
+
+    return tools
+
+
 class EvalStart(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    kind: Literal["retrieval", "answers"]
+    kind: Literal["retrieval", "answers", "tools"]
     label: str = Field(min_length=1, max_length=100)
     dataset_key: str = Field(default="kartivo", max_length=64)
     # Which technique settings to evaluate: the saved ones, an unsaved draft, a preset or another run's.
@@ -67,11 +74,16 @@ class EvalStart(BaseModel):
 
 def _summary_line(run: EvalRun) -> dict[str, Any]:
     s = run.summary or {}
-    keys = (
-        ("hit@5", "mrr", "sent_relevant", "sent_recall", "latency_ms_p50")
-        if run.kind == "retrieval"
-        else ("faithfulness", "correctness", "abstention", "relevancy", "citation_correct")
-    )
+    keys = {
+        "retrieval": ("hit@5", "mrr", "sent_relevant", "sent_recall", "latency_ms_p50"),
+        "tools": (
+            "selection_accuracy",
+            "argument_accuracy",
+            "unnecessary_call_rate",
+            "unsafe_call_rate",
+            "tokens_avg",
+        ),
+    }.get(run.kind, ("faithfulness", "correctness", "abstention", "relevancy", "citation_correct"))
     return {k: s.get(k) for k in keys}
 
 
@@ -141,6 +153,30 @@ async def _emails(db, ids: set[uuid.UUID | None]) -> dict[uuid.UUID, str]:
 
 async def _dataset(db, dataset_key: str) -> tuple[str, list[dict[str, Any]]]:
     """(name, cases as dicts) of a test set."""
+    if dataset_key == "tools":  # V4: the built-in tool-use set
+        tools = _tools_harness()
+        try:
+            tool_cases = tools.load_cases()
+        except tools.DatasetProblem as exc:
+            raise AppError("dataset_invalid", str(exc), status_code=409) from None
+        except OSError:
+            raise AppError(
+                "dataset_unavailable",
+                "The tool test set isn't available to the server (docs/eval/tools is not mounted).",
+                status_code=409,
+            ) from None
+        return "Tool use (built-in)", [
+            {
+                "id": c.id,
+                "question": c.question,
+                "answerable": True,
+                "tags": sorted(c.tags),
+                "history_turns": len(c.history),
+                "judge_subset": False,
+                "expect_tools": list(c.expect_tools),
+            }
+            for c in tool_cases
+        ]
     if dataset_key == "kartivo":
         run_mod, _ = _harness()
         try:
@@ -191,7 +227,8 @@ async def list_cases(
     _: AdminUser, db: DbSession, dataset_key: Annotated[str, Query(max_length=64)] = "kartivo"
 ) -> dict[str, Any]:
     name, cases = await _dataset(db, dataset_key)
-    return {"dataset_key": dataset_key, "name": name, "cases": cases, "tags": sorted(TAGS)}
+    tags = sorted(_tools_harness().TAGS) if dataset_key == "tools" else sorted(TAGS)
+    return {"dataset_key": dataset_key, "name": name, "cases": cases, "tags": tags}
 
 
 # ------------------------------------------------------------------ estimate and start
@@ -274,6 +311,12 @@ async def _estimate(
         requests = rewrite_calls
         seconds = STARTUP_S + index_s + n * (SEARCH_S_PER_CASE + rerank_s) + rewrite_calls * 1.0
         batches = 1
+    elif body.kind == "tools":
+        tokens = n * TOOL_CASE_TOKENS + rewrite_calls * REWRITE_TOKENS
+        requests = 2 * n + rewrite_calls
+        batches = math.ceil(n / _tools_harness().BATCH_SIZE)
+        paced_s = tokens / PACED_TOKENS_PER_MINUTE * 60
+        seconds = batches * (STARTUP_S + KARTIVO_INDEX_S) + max(paced_s, n * 8.0)
     else:
         tokens = n * ANSWER_CASE_TOKENS + rewrite_calls * REWRITE_TOKENS
         requests = 2 * n + rewrite_calls
@@ -305,6 +348,11 @@ async def _estimate(
 
 
 async def _prepare(db, body: EvalStart, runtime: RuntimeSettings) -> tuple[str, list[str], dict, dict]:
+    # A tool run always uses the built-in tool set, and that set only makes sense for a tool run.
+    if body.kind == "tools":
+        body.dataset_key = "tools"
+    elif body.dataset_key == "tools":
+        raise AppError("invalid_cases", "The tool-use set is only for tool-use runs.", status_code=422)
     name, cases = await _dataset(db, body.dataset_key)
     case_ids = _select_cases(body, cases)
     techniques = await _techniques(db, body, runtime)
@@ -330,7 +378,7 @@ async def start(
             status_code=409,
         )
     name, case_ids, techniques, est = await _prepare(db, body, runtime)
-    if body.dataset_key != "kartivo":
+    if body.dataset_key not in ("kartivo", "tools"):
         from app.evaluation.live import dataset_problems
 
         if problems := await dataset_problems(db, uuid.UUID(body.dataset_key)):
@@ -340,8 +388,10 @@ async def start(
                 status_code=409,
                 details={"problems": problems[:20]},
             )
-    if body.kind == "answers" and settings.provider == "groq" and not settings.groq_api_key:
-        raise AppError("provider_not_configured", "Answer runs need GROQ_API_KEY in .env.", status_code=409)
+    if body.kind in ("answers", "tools") and settings.provider == "groq" and not settings.groq_api_key:
+        raise AppError(
+            "provider_not_configured", "Answer and tool-use runs need GROQ_API_KEY in .env.", status_code=409
+        )
     run = EvalRun(
         kind=body.kind,
         label=body.label.strip(),
@@ -407,7 +457,7 @@ async def worker_status(_: AdminUser, db: DbSession) -> dict[str, Any]:
 async def list_runs(
     _: AdminUser,
     db: DbSession,
-    kind: Annotated[Literal["retrieval", "answers"] | None, Query()] = None,
+    kind: Annotated[Literal["retrieval", "answers", "tools"] | None, Query()] = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 200,
 ) -> dict[str, Any]:
     stmt = select(EvalRun).order_by(EvalRun.created_at.desc()).limit(limit)
@@ -424,6 +474,9 @@ def _restrict(
     rows = [r for r in result["cases"] if r["id"] in ids]
     if kind == "retrieval":
         return {**result, "cases": rows, "summary": run_mod.summarise(rows), "by_tag": run_mod.by_tag(rows)}
+    if kind == "tools":
+        tools = _tools_harness()
+        return {**result, "cases": rows, "summary": tools.summarise(rows), "by_tag": tools.by_tag(rows)}
     return {**result, "cases": rows, "summary": answers_mod.summarise(rows)}
 
 
@@ -474,6 +527,16 @@ async def compare_runs(
             }
             for t in sorted(by_tag_new)
         ]
+    elif new.kind == "tools":
+        tools = _tools_harness()
+        out["metrics"] = tools.compare_tools(new_result, old_result)
+        out["regressions"] = [m["metric"] for m in out["metrics"] if m["regression"]]
+        old_rows = {r["id"]: r for r in old_result["cases"]}
+        out["worse_cases"] = [
+            {"id": r["id"], "metric": "selection_accuracy", "a": 1.0, "b": 0.0}
+            for r in new_result["cases"]
+            if (old_rows.get(r["id"]) or {}).get("selection_correct") and r.get("selection_correct") is False
+        ]
     else:
         out["metrics"] = answers_mod.compare_answers(new_result, old_result)
         out["regressions"] = [m["metric"] for m in out["metrics"] if m["regression"]]
@@ -504,7 +567,8 @@ async def export_run(run_id: uuid.UUID, _: AdminUser, db: DbSession) -> Response
         raise AppError("not_finished", "This evaluation has no results yet.", status_code=409)
     stamp = (run.started_at or run.created_at or datetime.now()).strftime("%Y%m%d-%H%M%S")
     slug = "".join(ch if ch.isalnum() else "-" for ch in run.label.lower()).strip("-") or "run"
-    name = f"{stamp}-{'answers-' if run.kind == 'answers' else ''}{slug}.json"
+    prefix = "" if run.kind == "retrieval" else f"{run.kind}-"
+    name = f"{stamp}-{prefix}{slug}.json"
     return JSONResponse(run.result, headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
