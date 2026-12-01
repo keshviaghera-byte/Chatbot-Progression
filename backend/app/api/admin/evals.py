@@ -38,6 +38,7 @@ SEARCH_S_PER_CASE = 0.05
 RERANK_S_PER_CANDIDATE = 0.045
 REWRITE_TOKENS = 180
 ANSWER_CASE_TOKENS = 3400  # answer + judge, measured average (docs/eval/answers.md)
+MEMORY_CASE_TOKENS = 900  # V5: about one extraction per scenario (app/evaluation/memory.py)
 TOOL_CASE_TOKENS = 6000  # V4: ~2 model steps with the tool descriptions (app/evaluation/tools.py)
 GROQ_REQUESTS_PER_DAY = 1000  # probed 2026-11-29 (docs/providers.md)
 PACED_TOKENS_PER_MINUTE = 7000  # app/evaluation/answers.py TOKENS_PER_MINUTE
@@ -57,10 +58,16 @@ def _tools_harness():
     return tools
 
 
+def _memory_harness():
+    from app.evaluation import memory
+
+    return memory
+
+
 class EvalStart(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    kind: Literal["retrieval", "answers", "tools"]
+    kind: Literal["retrieval", "answers", "tools", "memory"]
     label: str = Field(min_length=1, max_length=100)
     dataset_key: str = Field(default="kartivo", max_length=64)
     # Which technique settings to evaluate: the saved ones, an unsaved draft, a preset or another run's.
@@ -76,6 +83,13 @@ def _summary_line(run: EvalRun) -> dict[str, Any]:
     s = run.summary or {}
     keys = {
         "retrieval": ("hit@5", "mrr", "sent_relevant", "sent_recall", "latency_ms_p50"),
+        "memory": (
+            "extraction_precision",
+            "extraction_recall",
+            "sensitive_storage_rate",
+            "retrieval_hit_rate",
+            "irrelevant_injection_rate",
+        ),
         "tools": (
             "selection_accuracy",
             "argument_accuracy",
@@ -153,6 +167,29 @@ async def _emails(db, ids: set[uuid.UUID | None]) -> dict[uuid.UUID, str]:
 
 async def _dataset(db, dataset_key: str) -> tuple[str, list[dict[str, Any]]]:
     """(name, cases as dicts) of a test set."""
+    if dataset_key == "memory":  # V5: the built-in memory scenarios
+        mem = _memory_harness()
+        try:
+            memory_cases = mem.load_cases()
+        except mem.DatasetProblem as exc:
+            raise AppError("dataset_invalid", str(exc), status_code=409) from None
+        except OSError:
+            raise AppError(
+                "dataset_unavailable",
+                "The memory test set isn't available to the server (docs/eval/memory is not mounted).",
+                status_code=409,
+            ) from None
+        return "Memory (built-in)", [
+            {
+                "id": c.id,
+                "question": " / ".join(c.messages)[:300],
+                "answerable": True,
+                "tags": sorted(c.tags),
+                "history_turns": 0,
+                "judge_subset": False,
+            }
+            for c in memory_cases
+        ]
     if dataset_key == "tools":  # V4: the built-in tool-use set
         tools = _tools_harness()
         try:
@@ -227,7 +264,13 @@ async def list_cases(
     _: AdminUser, db: DbSession, dataset_key: Annotated[str, Query(max_length=64)] = "kartivo"
 ) -> dict[str, Any]:
     name, cases = await _dataset(db, dataset_key)
-    tags = sorted(_tools_harness().TAGS) if dataset_key == "tools" else sorted(TAGS)
+    tags = (
+        sorted(_tools_harness().TAGS)
+        if dataset_key == "tools"
+        else sorted(_memory_harness().TAGS)
+        if dataset_key == "memory"
+        else sorted(TAGS)
+    )
     return {"dataset_key": dataset_key, "name": name, "cases": cases, "tags": tags}
 
 
@@ -311,6 +354,11 @@ async def _estimate(
         requests = rewrite_calls
         seconds = STARTUP_S + index_s + n * (SEARCH_S_PER_CASE + rerank_s) + rewrite_calls * 1.0
         batches = 1
+    elif body.kind == "memory":
+        tokens = n * MEMORY_CASE_TOKENS
+        requests = n + sum(1 for cid in case_ids if "correction" in by_id[cid]["tags"])
+        batches = math.ceil(n / _memory_harness().BATCH_SIZE)
+        seconds = batches * STARTUP_S + max(tokens / PACED_TOKENS_PER_MINUTE * 60, n * 3.0)
     elif body.kind == "tools":
         tokens = n * TOOL_CASE_TOKENS + rewrite_calls * REWRITE_TOKENS
         requests = 2 * n + rewrite_calls
@@ -348,11 +396,11 @@ async def _estimate(
 
 
 async def _prepare(db, body: EvalStart, runtime: RuntimeSettings) -> tuple[str, list[str], dict, dict]:
-    # A tool run always uses the built-in tool set, and that set only makes sense for a tool run.
-    if body.kind == "tools":
-        body.dataset_key = "tools"
-    elif body.dataset_key == "tools":
-        raise AppError("invalid_cases", "The tool-use set is only for tool-use runs.", status_code=422)
+    # Tool and memory runs always use their built-in set, and those sets only make sense for their kind.
+    if body.kind in ("tools", "memory"):
+        body.dataset_key = body.kind
+    elif body.dataset_key in ("tools", "memory"):
+        raise AppError("invalid_cases", "That test set is only for its own kind of run.", status_code=422)
     name, cases = await _dataset(db, body.dataset_key)
     case_ids = _select_cases(body, cases)
     techniques = await _techniques(db, body, runtime)
@@ -378,7 +426,7 @@ async def start(
             status_code=409,
         )
     name, case_ids, techniques, est = await _prepare(db, body, runtime)
-    if body.dataset_key not in ("kartivo", "tools"):
+    if body.dataset_key not in ("kartivo", "tools", "memory"):
         from app.evaluation.live import dataset_problems
 
         if problems := await dataset_problems(db, uuid.UUID(body.dataset_key)):
@@ -388,7 +436,7 @@ async def start(
                 status_code=409,
                 details={"problems": problems[:20]},
             )
-    if body.kind in ("answers", "tools") and settings.provider == "groq" and not settings.groq_api_key:
+    if body.kind != "retrieval" and settings.provider == "groq" and not settings.groq_api_key:
         raise AppError(
             "provider_not_configured", "Answer and tool-use runs need GROQ_API_KEY in .env.", status_code=409
         )
@@ -457,7 +505,7 @@ async def worker_status(_: AdminUser, db: DbSession) -> dict[str, Any]:
 async def list_runs(
     _: AdminUser,
     db: DbSession,
-    kind: Annotated[Literal["retrieval", "answers", "tools"] | None, Query()] = None,
+    kind: Annotated[Literal["retrieval", "answers", "tools", "memory"] | None, Query()] = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 200,
 ) -> dict[str, Any]:
     stmt = select(EvalRun).order_by(EvalRun.created_at.desc()).limit(limit)
@@ -474,9 +522,9 @@ def _restrict(
     rows = [r for r in result["cases"] if r["id"] in ids]
     if kind == "retrieval":
         return {**result, "cases": rows, "summary": run_mod.summarise(rows), "by_tag": run_mod.by_tag(rows)}
-    if kind == "tools":
-        tools = _tools_harness()
-        return {**result, "cases": rows, "summary": tools.summarise(rows), "by_tag": tools.by_tag(rows)}
+    if kind in ("tools", "memory"):
+        mod = _tools_harness() if kind == "tools" else _memory_harness()
+        return {**result, "cases": rows, "summary": mod.summarise(rows), "by_tag": mod.by_tag(rows)}
     return {**result, "cases": rows, "summary": answers_mod.summarise(rows)}
 
 
@@ -527,6 +575,10 @@ async def compare_runs(
             }
             for t in sorted(by_tag_new)
         ]
+    elif new.kind == "memory":
+        out["metrics"] = _memory_harness().compare_memory(new_result, old_result)
+        out["regressions"] = [m["metric"] for m in out["metrics"] if m["regression"]]
+        out["worse_cases"] = []
     elif new.kind == "tools":
         tools = _tools_harness()
         out["metrics"] = tools.compare_tools(new_result, old_result)

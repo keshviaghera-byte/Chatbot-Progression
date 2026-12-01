@@ -32,6 +32,7 @@ from app.core.config import Settings
 from app.db.models import Document, EvalDataset, EvalRun, LlmCall
 from app.documents.storage import Storage
 from app.evaluation import answers as answers_mod
+from app.evaluation import memory as memory_mod
 from app.evaluation import run as run_mod
 from app.evaluation import tools as tools_mod
 from app.evaluation.dataset import Case, load_subset, validate_against
@@ -60,6 +61,8 @@ def kartivo_case_ids(kind: str) -> list[str]:
         return load_subset(run_mod.KARTIVO / "judge-subset.yaml")
     if kind == "tools":
         return [c.id for c in tools_mod.load_cases()]
+    if kind == "memory":
+        return [c.id for c in memory_mod.load_cases()]
     return [c.id for c in run_mod.kartivo_cases()]
 
 
@@ -99,6 +102,12 @@ async def load_dataset(
         except tools_mod.DatasetProblem as exc:
             raise JobFailed(str(exc)) from None
         return tool_cases, tools_mod.tool_files, tools_mod.dataset_info(), {}  # type: ignore[return-value]
+    if run.dataset_key == "memory":  # V5: the built-in memory scenarios (no knowledge base needed)
+        try:
+            memory_cases = memory_mod.load_cases()
+        except memory_mod.DatasetProblem as exc:
+            raise JobFailed(str(exc)) from None
+        return memory_cases, (lambda _tmp: []), memory_mod.dataset_info(), {}  # type: ignore[return-value]
     if run.dataset_key == "kartivo":
         cases = run_mod.kartivo_cases()
         info = {
@@ -224,7 +233,7 @@ async def fail(sessionmaker: async_sessionmaker[AsyncSession], run_id: uuid.UUID
 
 
 def batches_of(case_ids: list[str], kind: str) -> list[list[str]]:
-    size = {"answers": BATCH_SIZE, "tools": tools_mod.BATCH_SIZE}.get(kind)
+    size = {"answers": BATCH_SIZE, "tools": tools_mod.BATCH_SIZE, "memory": memory_mod.BATCH_SIZE}.get(kind)
     if size is None:
         return [case_ids]
     return [case_ids[i : i + size] for i in range(0, len(case_ids), size)] or [[]]
@@ -258,6 +267,7 @@ async def execute(
             run_mod.DatasetProblems,
             answers_mod.ProviderMissing,
             tools_mod.DatasetProblem,
+            memory_mod.DatasetProblem,
         ) as exc:
             await fail(sm, run_id, str(exc))
             return 1
@@ -297,8 +307,12 @@ async def _execute(sm: async_sessionmaker[AsyncSession], run: EvalRun, batch: in
             await db.commit()
         return 0
 
-    evaluate = tools_mod.evaluate_tools if run.kind == "tools" else answers_mod.evaluate_answers
-    merge = tools_mod.merge_batches if run.kind == "tools" else answers_mod.merge_batches
+    evaluate = {"tools": tools_mod.evaluate_tools, "memory": memory_mod.evaluate_memory}.get(
+        run.kind, answers_mod.evaluate_answers
+    )
+    merge = {"tools": tools_mod.merge_batches, "memory": memory_mod.merge_batches}.get(
+        run.kind, answers_mod.merge_batches
+    )
     result = await evaluate(
         selected,
         files_for,

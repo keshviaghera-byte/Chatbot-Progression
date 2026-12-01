@@ -455,7 +455,7 @@ export type TechniquesResponse = {
 
 // ------------------------------------------------------------------ V3.5 evaluations
 
-export type EvalKind = "retrieval" | "answers" | "tools";
+export type EvalKind = "retrieval" | "answers" | "tools" | "memory";
 export type EvalStatus = "queued" | "running" | "cancelling" | "succeeded" | "failed" | "cancelled";
 
 export type EvalEstimate = {
@@ -545,8 +545,22 @@ export type EvalResult = {
   config: Record<string, unknown>;
   index: { documents: number; chunks: number; index_s: number };
   summary: Record<string, unknown>;
-  by_tag?: Record<string, { n: number; "hit@5"?: number | null; "recall@5"?: number | null; mrr?: number | null; sent_recall?: number | null; abstain_rate?: number | null; selection_accuracy?: number | null }>;
-  cases: (RetrievalCaseRow & AnswerCaseRow & ToolCaseRow)[];
+  by_tag?: Record<string, { n: number; "hit@5"?: number | null; "recall@5"?: number | null; mrr?: number | null; sent_recall?: number | null; abstain_rate?: number | null; selection_accuracy?: number | null; case_accuracy?: number | null }>;
+  cases: (RetrievalCaseRow & AnswerCaseRow & ToolCaseRow & MemoryCaseRow)[];
+};
+
+/** V5 step 7: one scenario of a memory run (backend/app/evaluation/memory.py). */
+export type MemoryCaseRow = {
+  messages?: string[];
+  stored?: string[];
+  expected_found?: number;
+  expected_count?: number;
+  forbidden_stored?: string[];
+  nothing_ok?: boolean | null;
+  used_expected?: string[];
+  used_wrongly?: string[];
+  expect_used_count?: number;
+  used?: string[];
 };
 
 /** V4 step 8: one case of a tool-use run (backend/app/evaluation/tools.py). */

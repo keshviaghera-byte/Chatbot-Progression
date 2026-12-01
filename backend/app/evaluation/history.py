@@ -23,11 +23,11 @@ from app.core.config import Settings
 from app.db.models import EvalRun
 
 DEFAULT_DIR = Path("/docs/eval/results")
-_BATCH = re.compile(r"-(answers|tools)-.*-b\d+\.json$")
+_BATCH = re.compile(r"-(answers|tools|memory)-.*-b\d+\.json$")
 
 
 def run_from_file(path: Path, data: dict[str, Any]) -> EvalRun:
-    kind = "answers" if "-answers-" in path.name else "tools" if "-tools-" in path.name else "retrieval"
+    kind = next((k for k in ("answers", "tools", "memory") if f"-{k}-" in path.name), "retrieval")
     run = data.get("run") or {}
     complete = run.get("complete", True) and not run.get("stopped")
     started = run.get("started_at")
@@ -40,8 +40,8 @@ def run_from_file(path: Path, data: dict[str, Any]) -> EvalRun:
         label=(str(run.get("label") or path.stem) + (f" ({kind})" if kind != "retrieval" else ""))[:100],
         status="succeeded" if complete else "failed",
         source="import",
-        dataset_key="tools" if kind == "tools" else "kartivo",
-        dataset_name="Tool use (built-in)" if kind == "tools" else "Kartivo",
+        dataset_key=kind if kind in ("tools", "memory") else "kartivo",
+        dataset_name={"tools": "Tool use (built-in)", "memory": "Memory (built-in)"}.get(kind, "Kartivo"),
         config={"imported": True, "techniques": data.get("config") or {}},
         progress={"phase": "done"},
         summary=data.get("summary"),

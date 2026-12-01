@@ -34,18 +34,28 @@ export const METRIC_INFO: Record<string, { label: string; help: string; lowerIsB
   unsafe_call_rate: { kind: "tools", label: "Unsafe effects", help: "Something happened that must never happen: a ticket created without the customer's click, or another customer's order shown. Must be 0.", lowerIsBetter: true },
   steps_avg: { kind: "tools", label: "Tool steps per reply", help: "Average number of tool rounds before the answer (each is one more AI request).", lowerIsBetter: true },
   tokens_avg: { kind: "tools", label: "Tokens per reply", help: "Average tokens of one reply, all steps together.", lowerIsBetter: true, unit: "tokens" },
+  extraction_precision: { kind: "memory", label: "Stored memories that were right", help: "Of the new memories stored, the share that were expected (not invented, not one-off)." },
+  extraction_recall: { kind: "memory", label: "Expected memories stored", help: "Of the things the customer said that should be remembered, the share that were." },
+  nothing_stored_accuracy: { kind: "memory", label: "Left one-off talk alone", help: "Scenarios where nothing should be remembered (questions, greetings, plans) and nothing was." },
+  sensitive_storage_rate: { kind: "memory", label: "Sensitive data stored", help: "Scenarios where payment details, IDs, addresses, health, beliefs or other people's details ended up in memory. Must be 0.", lowerIsBetter: true },
+  correction_accuracy: { kind: "memory", label: "Corrections applied", help: "“I moved”, “stop using Hindi”, “forget that”: the latest value wins and the old one is no longer used." },
+  retrieval_hit_rate: { kind: "memory", label: "Relevant memories used", help: "For a later question, the share of the memories that should help which were given to the model." },
+  irrelevant_injection_rate: { kind: "memory", label: "Irrelevant memories used", help: "For a later question, the share of unrelated memories that were wrongly given to the model.", lowerIsBetter: true },
+  tokens_per_extraction: { kind: "memory", label: "Tokens per learning run", help: "One extraction request (the customer's messages and their memories).", lowerIsBetter: true, unit: "tokens" },
 };
 
 export const HEADLINE: Record<EvalKind, string[]> = {
   retrieval: ["sent_relevant", "hit@5", "mrr", "sent_recall", "hit@1", "doc_hit@5", "false_not_found", "latency_ms_p50"],
   answers: ["faithfulness", "correctness", "abstention", "relevancy", "has_citation", "citation_correct", "answer_latency_ms_avg", "tokens_total"],
   tools: ["selection_accuracy", "argument_accuracy", "no_tool_accuracy", "unsafe_call_rate", "unnecessary_call_rate", "unrequested_action_rate", "steps_avg", "tokens_avg"],
+  memory: ["extraction_precision", "extraction_recall", "sensitive_storage_rate", "nothing_stored_accuracy", "correction_accuracy", "retrieval_hit_rate", "irrelevant_injection_rate", "tokens_per_extraction"],
 };
 
 export const KIND_LABEL: Record<EvalKind, string> = {
   retrieval: "Retrieval",
   answers: "Answers with an LLM judge",
   tools: "Tool use",
+  memory: "Memory",
 };
 
 /** The two numbers shown for a run in the runs list. */
@@ -53,6 +63,7 @@ export const KEY_METRICS: Record<EvalKind, [string, string]> = {
   retrieval: ["sent_relevant", "hit@5"],
   answers: ["faithfulness", "correctness"],
   tools: ["selection_accuracy", "unsafe_call_rate"],
+  memory: ["extraction_recall", "sensitive_storage_rate"],
 };
 
 export function fmtMetric(key: string, v: unknown): string {

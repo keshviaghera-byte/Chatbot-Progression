@@ -92,7 +92,8 @@ class RuntimeSettings(BaseModel):
     memory_auto_extract: bool = True
     memory_extract_every: int = Field(default=3, ge=1, le=20)  # customer messages between extractions
     memory_top_k: int = Field(default=5, ge=1, le=10)
-    memory_min_score: float = Field(default=0.5, ge=0.0, le=1.0)
+    # Calibrated on the memory evaluation with bge-small (docs/eval/memory.md, decision #90).
+    memory_min_score: float = Field(default=0.42, ge=0.0, le=1.0)
     memory_budget_tokens: int = Field(default=300, ge=50, le=1000)
     memory_context_days: int = Field(default=90, ge=7, le=365)
     memory_max_per_user: int = Field(default=200, ge=10, le=1000)

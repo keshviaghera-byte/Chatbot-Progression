@@ -22,7 +22,7 @@ TWO = ["cod-fee", "cod-limit"]
 
 def result_files() -> list[Path]:
     """Saved results files, without the answer batches a merged run already contains."""
-    batch = re.compile(r"-(answers|tools)-.*-b\d+\.json$")
+    batch = re.compile(r"-(answers|tools|memory)-.*-b\d+\.json$")
     return [f for f in RESULTS_DIR.glob("*.json") if not batch.search(f.name)]
 
 

@@ -150,6 +150,8 @@ const KIND_HELP: Record<EvalKind, string> = {
     "Does search find the right passages, and do they reach the model? No LLM calls, so it costs no quota. About a minute for the full Kartivo set.",
   answers:
     "Asks the real assistant every question, then an LLM judge scores each answer for faithfulness, correctness and declining. Uses LLM quota: check the estimate first.",
+  memory:
+    "Runs the real memory learning on 32 built-in conversations: is the right thing remembered, is nothing sensitive or one-off stored, are corrections applied, and do only relevant memories reach the next question? About 1 small AI request per scenario.",
   tools:
     "Asks the real assistant 40 built-in questions with tools on: does it pick the right tool, pass the right details, leave tools alone when it should, and never cause an unsafe effect? Uses LLM quota.",
 };
@@ -163,8 +165,8 @@ function NewEvaluation({ draft, initialDataset, runs }: { draft: RuntimeSettings
   // A tool-use run always uses the built-in tool set; the other kinds can't use it.
   const chooseKind = (k: EvalKind) => {
     setKind(k);
-    if (k === "tools") setDatasetKey("tools");
-    else if (datasetKey === "tools") setDatasetKey("kartivo");
+    if (k === "tools" || k === "memory") setDatasetKey(k);
+    else if (datasetKey === "tools" || datasetKey === "memory") setDatasetKey("kartivo");
     setPicked([]);
     setTags([]);
   };
@@ -231,7 +233,7 @@ function NewEvaluation({ draft, initialDataset, runs }: { draft: RuntimeSettings
           <fieldset>
             <legend className="mb-1.5 text-sm font-medium">What to measure</legend>
             <div className="grid gap-2 sm:grid-cols-2">
-              {(["retrieval", "answers", "tools"] as EvalKind[]).map((k) => (
+              {(["retrieval", "answers", "tools", "memory"] as EvalKind[]).map((k) => (
                 <label key={k} className={cn("cursor-pointer rounded-md border p-3 text-sm", kind === k && "border-primary bg-accent")}>
                   <input type="radio" name="kind" className="sr-only" checked={kind === k} onChange={() => chooseKind(k)} />
                   <span className="font-medium">{k === "retrieval" ? "Retrieval (free)" : KIND_LABEL[k]}</span>
@@ -246,6 +248,8 @@ function NewEvaluation({ draft, initialDataset, runs }: { draft: RuntimeSettings
           <Field label="Test set">
             {kind === "tools" ? (
               <p className="text-sm" data-testid="tools-dataset">Tool use (built in: 40 questions on the Kartivo documents and demo data)</p>
+            ) : kind === "memory" ? (
+              <p className="text-sm" data-testid="memory-dataset">Memory (built in: 32 conversations, no documents needed)</p>
             ) : (
             <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={datasetKey} onChange={(e) => { setDatasetKey(e.target.value); setPicked([]); setTags([]); }}>
               <option value="kartivo">Kartivo (built in: 122 questions, fictional shop, its own documents)</option>

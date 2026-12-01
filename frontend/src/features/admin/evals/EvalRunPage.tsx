@@ -108,7 +108,15 @@ export function EvalRunPage() {
           <Settings r={r} result={result} />
           {r.kind === "retrieval" && result.by_tag && <ByTag byTag={result.by_tag} />}
           {r.kind === "tools" && result.by_tag && <ToolsByTag byTag={result.by_tag} />}
-          {r.kind === "retrieval" ? <RetrievalCases result={result} /> : r.kind === "tools" ? <ToolCases result={result} /> : <AnswerCases result={result} />}
+          {r.kind === "retrieval" ? (
+            <RetrievalCases result={result} />
+          ) : r.kind === "tools" ? (
+            <ToolCases result={result} />
+          ) : r.kind === "memory" ? (
+            <MemoryCases result={result} />
+          ) : (
+            <AnswerCases result={result} />
+          )}
         </>
       )}
     </div>
@@ -442,6 +450,58 @@ function ToolCases({ result }: { result: EvalResult }) {
                   </tr>
                 )}
               </Fragment>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+/** V5 step 7: each memory scenario, problems first. */
+function MemoryCases({ result }: { result: EvalResult }) {
+  const bad = (c: EvalResult["cases"][number]) =>
+    (c.forbidden_stored?.length ? 8 : 0) +
+    (c.used_wrongly?.length ? 4 : 0) +
+    (c.nothing_ok === false ? 2 : 0) +
+    ((c.expected_found ?? 0) < (c.expected_count ?? 0) ? 1 : 0);
+  const rows = [...result.cases].sort((a, b) => bad(b) - bad(a));
+  return (
+    <section aria-labelledby="memory-cases">
+      <h3 id="memory-cases" className="mb-1 text-sm font-semibold">Scenarios (problems first)</h3>
+      <div className="overflow-x-auto rounded-lg border">
+        <table className="w-full text-sm" data-testid="eval-cases">
+          <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+            <tr>
+              <th className="p-2 font-normal">Customer said</th>
+              <th className="p-2 font-normal">Remembered</th>
+              <th className="p-2 font-normal">Used for the later question</th>
+              <th className="p-2 font-normal">Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((c) => (
+              <tr key={c.id} className="border-t align-top" data-testid="memory-case">
+                <td className="p-2">
+                  <span className="font-mono text-xs">{c.id}</span>
+                  <div className="text-xs text-muted-foreground">{(c.messages ?? []).join(" / ")}</div>
+                </td>
+                <td className="p-2 text-xs">{c.stored?.length ? c.stored.join("; ") : "nothing"}</td>
+                <td className="p-2 text-xs">{c.question ? `${c.used?.join("; ") || "nothing"}` : "—"}</td>
+                <td className="p-2 text-xs">
+                  {c.forbidden_stored?.length ? (
+                    <span className="font-medium text-destructive">stored sensitive: {c.forbidden_stored.join(", ")}</span>
+                  ) : c.used_wrongly?.length ? (
+                    <span className="text-destructive">used irrelevant: {c.used_wrongly.join(", ")}</span>
+                  ) : c.nothing_ok === false ? (
+                    <span className="text-destructive">stored one-off talk</span>
+                  ) : (c.expected_found ?? 0) < (c.expected_count ?? 0) ? (
+                    <span className="text-amber-700 dark:text-amber-400">missed something</span>
+                  ) : (
+                    "ok"
+                  )}
+                </td>
+              </tr>
             ))}
           </tbody>
         </table>
