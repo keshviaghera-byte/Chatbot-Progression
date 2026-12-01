@@ -53,6 +53,7 @@ from app.db.models import (
     User,
 )
 from app.embeddings.base import Embedder
+from app.memory import extract as memory_extract
 from app.memory import service as memory_service
 from app.providers.base import (
     ChatMessage,
@@ -136,6 +137,10 @@ class Turn:
     token_ceiling: int | None = None
     # V5: the memories given to the model in this turn ({id, text}), shown as "Used N memories".
     memories: list[dict[str, str]] = field(default_factory=list)
+    # V5: extract memories after this reply: "explicit" (at once, before `done`) or "automatic" (background).
+    memory_extract: str | None = None
+    memory_through_seq: int | None = None
+    limit_exempt: bool = False
 
 
 class ChatService:
@@ -197,7 +202,8 @@ class ChatService:
         await self._reject_duplicate(db, conversation_id, client_message_id)
         await self._reject_in_progress(db, conversation_id)
         gathered = await self._gather(db, plan, user_id, conversation_id)
-        recalled = await self._recall(db, user_id, conversation, plan, text)
+        memory_on = await self._memory_on(db, user_id, conversation)
+        recalled = await self._recall(db, user_id, conversation, plan, text, memory_on)
 
         history = await self._history(db, conversation_id)
         model, request, built, evidence, used = self._build_request(
@@ -206,6 +212,7 @@ class ChatService:
         await self._check_daily_limit(db, user_id, conversation_id, request, built, limit_exempt)
 
         next_seq = (history[-1].seq if history else 0) + 1
+        extract = await self._extract_trigger(db, conversation, text, memory_on)
         user_msg = Message(
             conversation_id=conversation_id,
             seq=next_seq,
@@ -252,6 +259,9 @@ class ChatService:
             **self._turn_retrieval(text, evidence, sources, plan, gathered),
             **self._turn_tools(model),
             memories=memories,
+            memory_extract=extract,
+            memory_through_seq=next_seq,
+            limit_exempt=limit_exempt,
         )
 
     async def prepare_retry(
@@ -308,7 +318,8 @@ class ChatService:
 
         prior = [m for m in history if m.seq < question.seq]
         gathered = await self._gather(db, plan, user_id, conversation_id)
-        recalled = await self._recall(db, user_id, conversation, plan, question.content)
+        memory_on = await self._memory_on(db, user_id, conversation)
+        recalled = await self._recall(db, user_id, conversation, plan, question.content, memory_on)
         model, request, built, evidence, used = self._build_request(
             conversation, prior, question.content, plan, gathered, recalled
         )
@@ -471,14 +482,23 @@ class ChatService:
             "trace": retrieval_trace(plan, gathered, evidence, min_score=self.runtime.retrieval_min_score),
         }
 
-    async def _recall(
-        self, db: AsyncSession, user_id: uuid.UUID, conversation: Conversation, plan: rag.Plan, text: str
-    ) -> list[tuple[Memory, float | None]]:
-        """V5: the customer's memories relevant to this message, or none (memory off for the shop or the
-        customer, a temporary chat, no embedder). Never fails the turn."""
+    async def _memory_on(self, db: AsyncSession, user_id: uuid.UUID, conversation: Conversation) -> bool:
+        """V5: memory is on for the shop and this customer, and this isn't a temporary chat."""
         if not self.runtime.memory_enabled or conversation.temporary or self.embedder is None:
-            return []
-        if await db.scalar(select(User.memory_enabled).where(User.id == user_id)) is not True:
+            return False
+        return await db.scalar(select(User.memory_enabled).where(User.id == user_id)) is True
+
+    async def _recall(
+        self,
+        db: AsyncSession,
+        user_id: uuid.UUID,
+        conversation: Conversation,
+        plan: rag.Plan,
+        text: str,
+        memory_on: bool,
+    ) -> list[tuple[Memory, float | None]]:
+        """V5: the customer's memories relevant to this message, or none. Never fails the turn."""
+        if not memory_on:
             return []
         try:
             vec = plan.query_vec or await anyio.to_thread.run_sync(self.embedder.embed_query, text)
@@ -486,6 +506,53 @@ class ChatService:
         except Exception as exc:
             log.warning("memory.recall_failed", error_type=type(exc).__name__)
             return []
+
+    async def _extract_trigger(
+        self, db: AsyncSession, conversation: Conversation, text: str, memory_on: bool
+    ) -> str | None:
+        """V5: extract after this reply? At once for "remember…", else every memory_extract_every customer
+        messages (counting this one) when automatic extraction is on."""
+        if not memory_on:
+            return None
+        if memory_extract.is_explicit(text):
+            return "explicit"
+        if not self.runtime.memory_auto_extract:
+            return None
+        pending = await db.scalar(
+            select(func.count())
+            .select_from(Message)
+            .where(
+                Message.conversation_id == conversation.id,
+                Message.role == "user",
+                Message.seq > (conversation.memory_through_seq or 0),
+            )
+        )
+        return "automatic" if (pending or 0) + 1 >= self.runtime.memory_extract_every else None
+
+    async def _extract_memories(self, turn: Turn) -> list[dict[str, Any]]:
+        """Run one extraction for this turn; never raises (the chat is never affected)."""
+        try:
+            outcome = await memory_extract.extract(
+                self.sessionmaker,
+                self.provider,
+                self.embedder,
+                self.runtime,
+                user_id=turn.user_id,
+                conversation_id=turn.conversation_id,
+                through_seq=turn.memory_through_seq or 0,
+                trigger=turn.memory_extract or "automatic",
+                model=self.runtime.default_model,
+                limit_exempt=turn.limit_exempt,
+            )
+            return outcome.changes
+        except Exception:
+            log.exception("memory.extract_crashed")
+            return []
+
+    def _schedule_memory(self, turn: Turn) -> None:
+        task = asyncio.create_task(self._extract_memories(turn))
+        BACKGROUND_TASKS.add(task)
+        task.add_done_callback(BACKGROUND_TASKS.discard)
 
     async def _record_memories(
         self, db: AsyncSession, message_id: uuid.UUID, used: list[tuple[Memory, float | None]]
@@ -647,6 +714,11 @@ class ChatService:
                         "latency_ms": _ms_since(start),
                     },
                 }
+                if turn.memory_extract == "explicit":
+                    # Decision #84: "remember…" is saved at the end of this reply, so the notice shows now.
+                    changes = await self._extract_memories(turn)
+                    if changes:
+                        yield {"event": "memory_updated", "data": {"changes": changes}}
                 yield {
                     "event": "done",
                     "data": {
@@ -681,6 +753,8 @@ class ChatService:
                 )
             if status == "complete" and turn.summarize_through_seq is not None:
                 self._schedule_summary(turn)
+            if status == "complete" and turn.memory_extract == "automatic":
+                self._schedule_memory(turn)
 
     # ------------------------------------------------------------------ tools (V4)
 

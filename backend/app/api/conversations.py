@@ -18,6 +18,7 @@ from app.schemas.conversations import (
     ConversationCreate,
     ConversationOut,
     ConversationUpdate,
+    MemoryChangeOut,
     MemoryRef,
     MessageOut,
     ToolStepOut,
@@ -91,13 +92,51 @@ async def list_messages(conversation_id: uuid.UUID, user: CurrentUser, db: DbSes
     by_message = await _citations_for(db, replies)
     steps = await _tool_steps_for(db, replies)
     recalled = await _memories_for(db, user.id, replies)
+    changed = await _memory_changes_for(db, user.id, messages)
     out = []
     for m in messages:
         item = MessageOut.model_validate(m)
         item.citations = by_message.get(m.id, [])
         item.tools = steps.get(m.id, [])
         item.memories = recalled.get(m.id, [])
+        item.memory_changes = changed.get(m.id, [])
         out.append(item)
+    return out
+
+
+async def _memory_changes_for(
+    db, user_id: uuid.UUID, messages: list
+) -> dict[uuid.UUID, list[MemoryChangeOut]]:
+    """V5: memories learned from each customer message, shown under the reply to it ("Memory updated")."""
+    reply_for = {m.reply_to_id: m.id for m in messages if m.role == "assistant" and m.reply_to_id}
+    if not reply_for:
+        return {}
+    rows = list(
+        await db.scalars(
+            select(Memory).where(
+                Memory.user_id == user_id,
+                Memory.status == "active",
+                Memory.source.in_(("explicit", "extracted")),
+                Memory.source_message_id.in_(list(reply_for)),
+            )
+        )
+    )
+    previous = {
+        p.id: p.text
+        for p in await db.scalars(
+            select(Memory).where(Memory.id.in_([r.previous_id for r in rows if r.previous_id]))
+        )
+    }
+    out: dict[uuid.UUID, list[MemoryChangeOut]] = {}
+    for r in rows:
+        out.setdefault(reply_for[r.source_message_id], []).append(
+            MemoryChangeOut(
+                id=r.id,
+                text=r.text,
+                change="updated" if r.previous_id else "added",
+                previous_text=previous.get(r.previous_id) if r.previous_id else None,
+            )
+        )
     return out
 
 

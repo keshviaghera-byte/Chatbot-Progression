@@ -31,6 +31,7 @@ from app.providers.base import (
     ProviderBadRequest,
     ProviderContextTooLarge,
     ProviderError,
+    ProviderJsonInvalid,
     ProviderMalformedResponse,
     ProviderRateLimited,
     ProviderRequestTooLarge,
@@ -290,6 +291,8 @@ def build_payload(request: ChatRequest, *, stream: bool) -> dict[str, Any]:
         payload["temperature"] = request.temperature
     if request.reasoning_effort:
         payload["reasoning_effort"] = request.reasoning_effort
+    if request.json_mode:
+        payload["response_format"] = {"type": "json_object"}
     if request.tools:
         payload["tools"] = [
             {
@@ -393,6 +396,8 @@ def error_from_response(resp: httpx.Response) -> ProviderError:
         err = _provider_error(resp)
         if err.get("code") == "tool_use_failed":
             return _tool_use_failed(err, status_code=status)
+        if err.get("code") == "json_validate_failed":
+            return ProviderJsonInvalid("The model did not return valid JSON.", **kwargs)
         if "reduce the length" in detail.lower() or "context length" in detail.lower():
             return ProviderContextTooLarge("The conversation is too long for this model.", **kwargs)
         return ProviderBadRequest("The AI provider rejected the request.", **kwargs)

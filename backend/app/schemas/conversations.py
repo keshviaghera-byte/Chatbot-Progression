@@ -96,12 +96,22 @@ class MemoryRef(BaseModel):
     text: str
 
 
+class MemoryChangeOut(BaseModel):
+    """V5: a memory learned from the customer's message (the "Memory updated · Undo" notice)."""
+
+    id: uuid.UUID
+    text: str
+    change: str  # added | updated | forgot
+    previous_text: str | None = None
+
+
 class MessageOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     citations: list[CitationOut] = []
     tools: list[ToolStepOut] = []
     memories: list[MemoryRef] = []
+    memory_changes: list[MemoryChangeOut] = []
 
     id: uuid.UUID
     seq: int

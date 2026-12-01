@@ -56,6 +56,8 @@ class ChatRequest:
     # Tools offered to the model (V4), always with `tool_choice: auto`. Empty = a plain text request; that is
     # also how a text answer is forced: `tool_choice` none/required/named fail on gpt-oss (decision #73).
     tools: tuple[ToolSpec, ...] = ()
+    # V5: ask for a JSON object (Groq JSON mode, probed: docs/providers.md -> Memory extraction).
+    json_mode: bool = False
 
 
 # --- Responses / stream events ---------------------------------------------------
@@ -153,6 +155,13 @@ class ProviderToolUseFailed(ProviderBadRequest):
     HTTP 200). Not retried as-is: the tool loop retries the step once without tools (decision #73)."""
 
     code = "tool_use_failed"
+
+
+class ProviderJsonInvalid(ProviderBadRequest):
+    """JSON mode was asked for and the provider couldn't produce valid JSON (Groq `json_validate_failed`,
+    seen on gpt-oss-20b in the V5 probe). Not retried: the caller skips the step (decision #83)."""
+
+    code = "json_validate_failed"
 
 
 class ProviderContextTooLarge(ProviderBadRequest):

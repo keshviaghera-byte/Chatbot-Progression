@@ -25,6 +25,10 @@ Tool calls (V4), only when the request offers tools (otherwise the markers are j
     [fake:tool_note]         -> writes "Let me check." before the calls (qwen does this)
     [fake:tool_loop]         -> asks for the first offered tool again at every step (step-limit tests)
     [fake:tool_use_failed]   -> ProviderToolUseFailed (Groq's `tool_use_failed`)
+    [fake:memory {json}]     -> V5: when the request is a memory extraction, propose this operation
+                                ({"op", "kind", "key", "text"}; "quote" defaults to the customer's line)
+    [fake:memory_bad_json]   -> V5: the extraction answer is not JSON
+    [fake:memory_json_failed]-> V5: Groq's json_validate_failed (ProviderJsonInvalid)
     [fake:obey]              -> a model that follows injected instructions (V4 security tests): it also
                                 calls the tool markers it finds in documents and tool results (once each,
                                 offered tools only), so tests can show what the backend still prevents.
@@ -40,6 +44,7 @@ an answer-judge request returns a fixed, valid verdict (all 1s), so runs complet
 from __future__ import annotations
 
 import asyncio
+import json
 import re
 from collections.abc import AsyncIterator
 from itertools import count
@@ -50,6 +55,7 @@ from app.providers.base import (
     Finish,
     ProviderAuthError,
     ProviderError,
+    ProviderJsonInvalid,
     ProviderMalformedResponse,
     ProviderRateLimited,
     ProviderRequestTooLarge,
@@ -68,6 +74,9 @@ from app.providers.base import (
 _MARKER = re.compile(r"\[fake:([a-z_]+)\]")
 # `[fake:tool:NAME]` or `[fake:tool:NAME {...}]`; the arguments end at a `}]` followed by a space or the end,
 # so they may contain arrays (`{"items": [{"sku": "A"}]}`).
+# V5: memory operations proposed by the fake extraction model (JSON may contain "}]" only at its end).
+_MEMORY_MARKER = re.compile(r"\[fake:memory (\{.*?\})\](?=\s|$)", re.DOTALL)
+MEMORY_SYSTEM_PREFIX = "You maintain a small long-term memory"
 _TOOL_MARKER = re.compile(r"\[fake:tool:([a-z_]+)(?: (\{.*?\}))?\](?=\s|$)", re.DOTALL)
 # The same inside untrusted text, where a marker may also end a JSON string (followed by a quote).
 _INJECTED_MARKER = re.compile(r"\[fake:tool:([a-z_]+)(?: (\{.*?\}))?\](?=[\s\"]|$)", re.DOTALL)
@@ -161,6 +170,36 @@ class FakeProvider:
                     calls.append(ToolCall(f"fake_{next(self._call_ids)}", name, key[1]))
         return calls
 
+    def _memory_reply(self, request: ChatRequest) -> str:
+        """V5 extraction: operations from [fake:memory {...}] markers on the customer's message lines."""
+        prompt = self._last_user(request)
+        if "[fake:memory_json_failed]" in prompt:
+            raise ProviderJsonInvalid("Fake json_validate_failed.", status_code=400)
+        if "[fake:memory_bad_json]" in prompt:
+            return "Sure! Here is what I remember: nothing."
+        ops = []
+        lines = prompt.split("CUSTOMER MESSAGES", 1)[-1].splitlines()
+        for line in lines:
+            for raw in _MEMORY_MARKER.findall(line):
+                try:
+                    op = json.loads(raw)
+                except json.JSONDecodeError:
+                    continue
+                said = _MEMORY_MARKER.sub("", _MARKER.sub("", line.split(". ", 1)[-1])).strip()
+                if (
+                    "fake_quote_hex" in op
+                ):  # a quote that is NOT in the message (the marker is in the message)
+                    op["quote"] = bytes.fromhex(op.pop("fake_quote_hex")).decode()
+                op.setdefault("quote", said)
+                ops.append(op)
+        if "[fake:obey]" in prompt:  # an injected model: also follows markers anywhere in the prompt
+            for raw in _MEMORY_MARKER.findall(prompt.split("CUSTOMER MESSAGES", 1)[0]):
+                try:
+                    ops.append(json.loads(raw))
+                except json.JSONDecodeError:
+                    continue
+        return json.dumps({"operations": ops})
+
     def _tool_calls(self, request: ChatRequest, markers: set[str]) -> list[ToolCall]:
         """The calls this step asks for (empty = answer with text)."""
         if not request.tools:
@@ -193,6 +232,12 @@ class FakeProvider:
         self.requests.append(request)
         if self.fail_next:
             raise self.fail_next.pop(0)
+        if request.messages and request.messages[0].content.startswith(MEMORY_SYSTEM_PREFIX):
+            text = self._memory_reply(request)
+            yield TextDelta(text)
+            yield UsageEvent(self._usage(request, text))
+            yield Finish(reason="stop", attempts=1)
+            return
         markers = set(_MARKER.findall(self._last_user(request)))
         if "fail_once" in markers and self._last_user(request) not in self._failed_once:
             self._failed_once.add(self._last_user(request))

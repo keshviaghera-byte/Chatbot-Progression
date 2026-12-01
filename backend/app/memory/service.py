@@ -305,7 +305,7 @@ async def ensure_embeddings(db: AsyncSession, embedder: Any, memories: list[Memo
     await db.flush()
 
 
-def _cosine(a: list[float], b: list[float]) -> float:
+def cosine(a: list[float], b: list[float]) -> float:
     dot = sum(x * y for x, y in zip(a, b, strict=False))
     na = sum(x * x for x in a) ** 0.5
     nb = sum(y * y for y in b) ** 0.5
@@ -331,7 +331,7 @@ async def retrieve(
     await ensure_embeddings(db, embedder, memories)
     always = [m for m in memories if m.key in rules.ALWAYS_ON_KEYS]
     scored = sorted(
-        ((m, _cosine(query_vec, list(m.embedding))) for m in memories if m not in always),
+        ((m, cosine(query_vec, list(m.embedding))) for m in memories if m not in always),
         key=lambda pair: pair[1],
         reverse=True,
     )
