@@ -3,7 +3,8 @@
 Roadmap §26–§30, planned in `docs/v4-plan.md` (owner decisions accepted 2026-12-01), decisions #72–#81.
 Built on 2026-12-01 in ten steps, each on its own branch, building on the previous one:
 `v4/step-0-*` … `v4/step-9-docs`. Commits are `173c31a` (probe) through `dfb6bea` (evaluation) plus this
-review. **Not merged into `main` yet:** that is the owners' call (below).
+review. **Merged into `main` on 2026-12-01** (fast-forward to `1a60c44`); the app started with all four V4
+migrations applied and `/health/ready` ok.
 
 How it works: `docs/v4-architecture.md`. Security: `docs/v4-security.md`. Measurement:
 `docs/eval/tools.md`.
@@ -81,7 +82,7 @@ How it works: `docs/v4-architecture.md`. Security: `docs/v4-security.md`. Measur
 
 ## For the owners to decide
 
-- [ ] Merge the V4 branches into `main` (`v4/step-9-docs` contains all ten steps).
+- [x] Merge the V4 branches into `main` (done 2026-12-01).
 - [ ] Switch tools on for customers (Admin → Tools), and choose which tools.
 - [ ] Try the prompt rule "when a tool can do what a document says the assistant can't, use the tool",
       measured with `dev.sh tools-eval --compare latest` (about 140k tokens and 53 requests), or update

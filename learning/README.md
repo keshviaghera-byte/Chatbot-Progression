@@ -7,7 +7,7 @@ This folder teaches how the AI business assistant works and why it is built this
 | [**V1: the chat assistant**](v1/README.md) | Foundations: LLM APIs, streaming, the provider layer, the backend, database, auth, the chat pipeline, context budgets, the frontend, testing, Docker | Frozen at git tag `v1.0` |
 | [**V2: documents and RAG**](v2/README.md) | What V2 added and changed: ingestion, vector search, cited answers, the admin area and roles, security hardening, the Docker-first workflow | Git tag `v2.0` |
 | [**V3: advanced RAG and evaluation**](v3/v3-advanced-rag-guide.md) | Measuring retrieval and answers, hybrid search, reranking, query rewriting, selection and compression. V3.5 puts each of them behind a switch in Admin → RAG pipeline and runs the same evaluations from Admin → Evaluations (`docs/v3.5-acceptance.md`) | `main` (no tag yet) |
-| [**V4: tool use**](v4/v4-tool-use-guide.md) | Tool calls over REST, the bounded tool loop, validation, permissions from the session, actions confirmed by a click, prompt injection, token cost, and measuring tool use | `v4/step-9-docs` (not merged yet) |
+| [**V4: tool use**](v4/v4-tool-use-guide.md) | Tool calls over REST, the bounded tool loop, validation, permissions from the session, actions confirmed by a click, prompt injection, token cost, and measuring tool use | `main` (no tag yet) |
 
 ## How to use them
 
