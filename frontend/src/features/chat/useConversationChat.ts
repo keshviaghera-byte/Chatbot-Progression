@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, api } from "../../api/client";
 import { StreamInterruptedError, postSSE } from "../../api/sse";
-import type { Citation, Message, MessageStatus, StreamEvent } from "../../api/types";
+import type { Citation, Message, MessageStatus, StreamEvent, ToolStep } from "../../api/types";
 import { newUuid } from "../../lib/utils";
 import { conversationKey, conversationsKey } from "../conversations/queries";
 
@@ -18,6 +18,9 @@ export type UiMessage = {
   citations?: Citation[];
   /** Informational note on a complete reply (e.g. cut off by the length limit). */
   note?: string;
+  /** V4: tool steps of this reply, and the model's progress note ("Let me check…") while it runs. */
+  tools?: ToolStep[];
+  toolNote?: string;
 };
 
 const LENGTH_NOTE = "This reply reached the maximum length. Increase it in the conversation settings.";
@@ -58,6 +61,7 @@ function fromServer(m: Message): UiMessage {
       : undefined,
     note: m.status === "complete" && m.error_code === "length_limit" ? LENGTH_NOTE : undefined,
     citations: m.role === "assistant" && m.status !== "streaming" ? (m.citations ?? []) : undefined,
+    tools: m.tools ?? [],
   };
 }
 
@@ -132,9 +136,34 @@ export function useConversationChat(conversationId: string | undefined) {
           case "assistant_started": {
             const prev = current;
             current = ev.data.id;
-            patch(prev, (m) => ({ ...m, id: ev.data.id, status: "streaming", content: "", error: undefined }));
+            patch(prev, (m) => ({
+              ...m,
+              id: ev.data.id,
+              status: "streaming",
+              content: "",
+              error: undefined,
+              tools: [],
+              toolNote: undefined,
+            }));
             break;
           }
+          case "tool_started": {
+            // Text streamed so far was the model's progress note, not the reply: move it out of the bubble.
+            const { step, note, calls } = ev.data;
+            patch(current, (m) => ({
+              ...m,
+              content: "",
+              toolNote: note || m.toolNote,
+              tools: [...(m.tools ?? []), ...calls.map((c) => ({ ...c, step, status: "running" }))],
+            }));
+            break;
+          }
+          case "tool_finished":
+            patch(current, (m) => ({
+              ...m,
+              tools: (m.tools ?? []).map((t) => (t.id === ev.data.id ? { ...t, status: ev.data.status } : t)),
+            }));
+            break;
           case "citations":
             patch(current, (m) => ({ ...m, citations: ev.data.citations }));
             break;

@@ -52,7 +52,7 @@ async def records(app: FastAPI, cid: str) -> list[ToolCallRecord]:
             await db.scalars(
                 select(ToolCallRecord)
                 .where(ToolCallRecord.conversation_id == uuid.UUID(cid))
-                .order_by(ToolCallRecord.step, ToolCallRecord.created_at)
+                .order_by(ToolCallRecord.step, ToolCallRecord.position)
             )
         )
 
@@ -291,3 +291,120 @@ async def test_tool_calls_are_deleted_with_the_conversation(
     assert len(await records(app, cid)) == 1
     assert (await alice.delete(f"/api/conversations/{cid}")).status_code == 204
     assert await records(app, cid) == []
+
+
+# ------------------------------------------------------------------ step 3: what the customer sees
+
+
+async def test_steps_have_labels_live_and_after_reload(
+    app: FastAPI, shop: httpx.AsyncClient, alice: httpx.AsyncClient
+) -> None:
+    cid, events = await chat(
+        alice,
+        '[fake:tool:lookup_product {"sku": "el-ph-2210"}] [fake:tool:get_business_info] '
+        '[fake:tool:lookup_product {"name": "x"}] [fake:tool_note]',
+    )
+    started = next(d for e, d in events if e == "tool_started")
+    assert [c["label"] for c in started["calls"]] == [
+        "Look up product EL-PH-2210",
+        "Get the shop's contact details",
+        "Look up “x”",
+    ]
+    assert (
+        "Let me check." not in reply_of(events).split("Let me check.", 1)[1]
+    )  # note streamed once, then reply
+    msgs = (await alice.get(f"/api/conversations/{cid}/messages")).json()
+    assert msgs[0]["tools"] == []
+    assert msgs[1]["tools"] == [
+        {"step": 1, "name": "lookup_product", "label": "Look up product EL-PH-2210", "status": "ok"},
+        {"step": 1, "name": "get_business_info", "label": "Get the shop's contact details", "status": "ok"},
+        {"step": 1, "name": "lookup_product", "label": "Look up “x”", "status": "invalid_args"},
+    ]
+    assert "result" not in str(msgs[1]["tools"])  # raw results never reach the browser
+
+
+async def _tool_turn(app: FastAPI, client: httpx.AsyncClient, text: str):
+    from app.chat.service import ChatService
+
+    cid = await new_chat(client)
+    service = ChatService(
+        settings=app.state.settings,
+        registry=app.state.registry,
+        provider=app.state.provider,
+        sessionmaker=app.state.db.sessionmaker,
+        runtime=app.state.runtime.current,
+    )
+    me = (await client.get("/api/auth/me")).json()
+    async with app.state.db.sessionmaker() as db:
+        turn = await service.prepare_new_turn(db, uuid.UUID(me["id"]), uuid.UUID(cid), uuid.uuid4(), text)
+    return service, turn, cid
+
+
+async def test_stopping_during_a_tool_keeps_no_note_and_no_half_done_call(
+    app: FastAPI, shop: httpx.AsyncClient, alice: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    running = asyncio.Event()
+
+    async def slow(self, ctx, args):  # noqa: ANN001
+        running.set()
+        await asyncio.sleep(5)
+        return {"never": "returned"}
+
+    monkeypatch.setattr(LookupProduct, "run", slow)
+    service, turn, cid = await _tool_turn(
+        app, alice, '[fake:tool:lookup_product {"sku": "EL-PH-2210"}] [fake:tool_note]'
+    )
+
+    async def consume() -> None:
+        async for _ in service.generate(turn):
+            pass
+
+    task = asyncio.create_task(consume())
+    await asyncio.wait_for(running.wait(), 5)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    msg = (await alice.get(f"/api/conversations/{cid}/messages")).json()[1]
+    assert msg["status"] == "cancelled" and msg["content"] == ""  # "Let me check." is not saved as the reply
+    assert msg["tools"] == [] and await records(app, cid) == []
+
+
+async def test_provider_failure_after_a_tool_ran_does_not_rerun_it(
+    app: FastAPI, shop: httpx.AsyncClient, alice: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.providers.base import ProviderUnavailable
+
+    runs = 0
+    real_run = LookupProduct.run
+
+    async def counted(self, ctx, args):  # noqa: ANN001
+        nonlocal runs
+        runs += 1
+        return await real_run(self, ctx, args)
+
+    monkeypatch.setattr(LookupProduct, "run", counted)
+    fake = app.state.provider
+    real_stream = type(fake).stream
+    calls = 0
+
+    async def second_step_fails(self, request):  # noqa: ANN001
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise ProviderUnavailable("down after the tool", status_code=503)
+        async for event in real_stream(self, request):
+            yield event
+
+    monkeypatch.setattr(type(fake), "stream", second_step_fails)
+    cid, events = await chat(alice, '[fake:tool:lookup_product {"sku": "EL-PH-2210"}]')
+    assert events[-1][0] == "error" and events[-1][1]["retryable"] is True
+    assert runs == 1 and calls == 2  # the failed model step was not answered by running the tool again
+    [rec] = await records(app, cid)
+    assert rec.status == "ok"
+    msg = (await alice.get(f"/api/conversations/{cid}/messages")).json()[1]
+    assert msg["status"] == "failed"
+
+    # Retrying the reply runs the turn again; the failed attempt's steps are replaced, not added to.
+    resp = await alice.post(f"/api/conversations/{cid}/messages/{msg['id']}/retry")
+    assert parse_sse(resp.text)[-1][0] == "done"
+    assert runs == 2 and len(await records(app, cid)) == 1

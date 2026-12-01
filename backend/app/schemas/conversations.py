@@ -62,10 +62,20 @@ class CitationOut(BaseModel):
     status: str
 
 
+class ToolStepOut(BaseModel):
+    """V4: a tool step of a reply as the customer sees it: a label and an outcome, never raw results."""
+
+    step: int
+    name: str
+    label: str
+    status: str
+
+
 class MessageOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     citations: list[CitationOut] = []
+    tools: list[ToolStepOut] = []
 
     id: uuid.UUID
     seq: int

@@ -24,6 +24,25 @@ export function takeOver(conversationId: string): string | undefined {
   return text;
 }
 
+/**
+ * A draft typed on the new-chat screen, for the chat an attached file created. Handed over when that screen
+ * actually unmounts (not when the navigation starts: React Router renders navigations as transitions, and
+ * the old screen stays usable meanwhile, so text typed then would be lost).
+ */
+let drafts: Record<string, string> = {};
+
+export function handDraft(conversationId: string, text: string) {
+  drafts = { ...drafts, [conversationId]: text };
+}
+
+export function takeDraft(conversationId: string): string | undefined {
+  const text = drafts[conversationId];
+  if (text === undefined) return undefined;
+  const { [conversationId]: _, ...rest } = drafts;
+  drafts = rest;
+  return text;
+}
+
 export function useHandedOver(conversationId: string | undefined): string | undefined {
   const all = useSyncExternalStore(
     (l) => {

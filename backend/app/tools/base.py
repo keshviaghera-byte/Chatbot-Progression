@@ -65,6 +65,11 @@ class Tool:
     effect: ClassVar[Effect] = "read"
     timeout_s: ClassVar[float] = 5.0
 
+    def label(self, arguments: dict[str, Any]) -> str:
+        """What the customer sees for this step ("Look up product EL-PH-2210"). `arguments` may be
+        unvalidated (shown while the call starts): read them defensively and keep it short."""
+        return self.name.replace("_", " ").capitalize()
+
     def allowed(self, ctx: ToolContext) -> bool:
         """Backend permission check, before running. Signed-in chat users by default."""
         return True
@@ -133,6 +138,27 @@ def normalise(result: Any) -> dict[str, Any]:
     if len(text) <= MAX_RESULT_CHARS:
         return json.loads(text)
     return {"truncated": True, "partial": text[: MAX_RESULT_CHARS - 40]}
+
+
+def label_for(tools: dict[str, Tool], name: str, arguments: Any) -> str:
+    """A display label for a call, from raw JSON text or a stored arguments dict; never raises."""
+    tool = tools.get(name)
+    if tool is None:
+        return "Unknown action"
+    if isinstance(arguments, dict) and isinstance(arguments.get("_raw"), str):
+        arguments = arguments["_raw"]  # stored unvalidated arguments: label them as they were sent
+    if isinstance(arguments, str):
+        try:
+            arguments = json.loads(arguments or "{}")
+        except json.JSONDecodeError:
+            arguments = {}
+    if not isinstance(arguments, dict):
+        arguments = {}
+    try:
+        text = tool.label(arguments)
+    except Exception:
+        text = tool.name
+    return " ".join(str(text).split())[:100]
 
 
 def _validation_message(exc: ValidationError) -> str:

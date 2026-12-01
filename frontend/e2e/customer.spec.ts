@@ -165,6 +165,25 @@ test("a question sent while an attached file is still creating the chat goes to 
   expect(await list.json()).toHaveLength(1);
 });
 
+test("text typed while an attached file is creating the chat is still in the box on that chat", async ({ page }) => {
+  // Regression: the draft was captured when the navigation started, but React Router keeps the old screen
+  // usable until the new one renders; text typed in between was lost. It is now handed over at unmount.
+  await register(page);
+  let release: () => void = () => {};
+  const released = new Promise<void>((r) => (release = r));
+  await page.route("**/api/conversations", async (route) => {
+    if (route.request().method() === "POST") await released;
+    await route.continue();
+  });
+  await attach(page, "invoice-4471.txt", INVOICE);
+  await page.getByLabel("Message").fill("A draft I am still writing");
+  release();
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]{36}$/);
+  await expect(page.getByLabel("Message")).toHaveValue("A draft I am still writing");
+  await page.unroute("**/api/conversations");
+  await expect(page.getByTestId("assistant-message")).toHaveCount(0); // a draft, not sent
+});
+
 test("a question sent while a just-opened chat is still loading is held, not lost", async ({ page }) => {
   // Regression: Enter on a chat page that hadn't loaded its messages yet emptied the box and sent nothing.
   await register(page);

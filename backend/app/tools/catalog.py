@@ -25,6 +25,9 @@ class BusinessInfo(Tool):
     description = "The shop's name and support contact."
     Input = NoInput
 
+    def label(self, arguments: dict[str, Any]) -> str:
+        return "Get the shop's contact details"
+
     async def run(self, ctx: ToolContext, args: NoInput) -> dict[str, Any]:
         return {
             "business_name": ctx.runtime.business_name,
@@ -69,6 +72,14 @@ class LookupProduct(Tool):
     name = "lookup_product"
     description = "Find a product by SKU or name: price, fulfilment, warranty, No-Cost EMI."
     Input = ProductQuery
+
+    def label(self, arguments: dict[str, Any]) -> str:
+        sku, name = arguments.get("sku"), arguments.get("name")
+        if isinstance(sku, str) and sku.strip():
+            return f"Look up product {sku.strip().upper()[:20]}"
+        if isinstance(name, str) and name.strip():
+            return f"Look up “{name.strip()[:60]}”"
+        return "Look up a product"
 
     async def run(self, ctx: ToolContext, args: ProductQuery) -> dict[str, Any]:
         stmt = select(Product).where(Product.organization_id == DEFAULT_ORG_ID)

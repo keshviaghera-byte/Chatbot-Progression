@@ -306,6 +306,8 @@ class ChatService:
         target.content = ""
         target.error_code = None
         await db.execute(delete(MessageSource).where(MessageSource.message_id == target.id))
+        # V4: the retried reply runs its tools again; the failed attempt's steps would be misleading.
+        await db.execute(delete(ToolCallRecord).where(ToolCallRecord.message_id == target.id))
         sources = self._add_sources(db, target.id, evidence)
         self._record_rewrite(db, plan, user_id, conversation_id)
         conversation.updated_at = func.now()
@@ -539,13 +541,21 @@ class ChatService:
                     note = "".join(parts).strip()
                     if note:
                         notes.append(note)
+                    parts = []  # the note is not the reply (also if the turn is stopped during the tools)
                     step += 1
                     yield {
                         "event": "tool_started",
                         "data": {
                             "step": step,
                             "note": note,
-                            "calls": [{"id": c.id, "name": c.name} for c in calls],
+                            "calls": [
+                                {
+                                    "id": c.id,
+                                    "name": c.name,
+                                    "label": tools_base.label_for(turn.tools, c.name, c.arguments),
+                                }
+                                for c in calls
+                            ],
                         },
                     }
                     step_outcomes = await self._run_tools(turn, calls)
@@ -1034,7 +1044,7 @@ class ChatService:
                         sources_count=len(turn.sources) if turn.retrieval_ms is not None else None,
                     )
                 )
-                for step, o in tool_outcomes:
+                for position, (step, o) in enumerate(tool_outcomes):
                     db.add(
                         ToolCallRecord(
                             conversation_id=turn.conversation_id,
@@ -1043,6 +1053,7 @@ class ChatService:
                             tool=o.call.name[:64],
                             call_id=o.call.id[:128],
                             step=step,
+                            position=position,
                             arguments=o.arguments,
                             status=o.status,
                             result=o.result,

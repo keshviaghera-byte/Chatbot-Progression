@@ -8,6 +8,7 @@ from app.tools.base import Tool
 from app.tools.catalog import BusinessInfo, LookupProduct
 
 ALL_TOOLS: tuple[Tool, ...] = (BusinessInfo(), LookupProduct())
+BY_NAME: dict[str, Tool] = {t.name: t for t in ALL_TOOLS}
 
 
 def tools_for_turn(runtime: RuntimeSettings, model: ModelInfo) -> dict[str, Tool]:

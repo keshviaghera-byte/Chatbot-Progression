@@ -594,6 +594,8 @@ class ToolCallRecord(Base):
     tool: Mapped[str] = mapped_column(String(64), nullable=False)
     call_id: Mapped[str] = mapped_column(String(128), nullable=False)
     step: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Order of the call within its step (the model's order; rows of one reply share created_at).
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
     arguments: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     status: Mapped[str] = mapped_column(String(16), nullable=False)
     result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)

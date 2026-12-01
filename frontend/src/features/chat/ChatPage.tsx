@@ -2,7 +2,7 @@ import { AssistantRuntimeProvider, useExternalStoreRuntime, type ThreadMessageLi
 import { useQueryClient } from "@tanstack/react-query";
 import { Settings2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { api } from "../../api/client";
 import type { Attachment } from "../../api/types";
 import { Button } from "../../components/ui/button";
@@ -11,11 +11,9 @@ import { attachmentsKey, checkFile, unfinished, useAssistantInfo, useAttachments
 import { SettingsPanel } from "./SettingsPanel";
 import { ChatActionsContext } from "./chatActions";
 import { Thread } from "./Thread";
-import { handOver, takeOver, useHandedOver } from "./pendingMessages";
+import { handDraft, handOver, takeDraft, takeOver, useHandedOver } from "./pendingMessages";
 import { startUpload, useUploads } from "./uploads";
 import { toNotice, useConversationChat, type Notice, type UiMessage } from "./useConversationChat";
-
-type DraftState = { draft?: string } | null;
 
 function toThreadMessage(m: UiMessage): ThreadMessageLike {
   const status: ThreadMessageLike["status"] =
@@ -33,7 +31,16 @@ function toThreadMessage(m: UiMessage): ThreadMessageLike {
     role: m.role,
     content: [{ type: "text", text: m.content }],
     status,
-    metadata: { custom: { error: m.error, note: m.note, serverStatus: m.status, citations: m.citations } },
+    metadata: {
+      custom: {
+        error: m.error,
+        note: m.note,
+        serverStatus: m.status,
+        citations: m.citations,
+        tools: m.tools,
+        toolNote: m.toolNote,
+      },
+    },
   };
 }
 
@@ -48,7 +55,6 @@ export function ChatPage({ conversationId }: { conversationId?: string }) {
   const attachments = useAttachments(conversationId);
   const uploads = useUploads(conversationId);
   const navigate = useNavigate();
-  const location = useLocation();
   const qc = useQueryClient();
   const [creating, setCreating] = useState(false);
   const [localNotice, setLocalNotice] = useState<Notice | null>(null);
@@ -59,6 +65,13 @@ export function ChatPage({ conversationId }: { conversationId?: string }) {
   // meanwhile goes to the SAME chat instead of creating a second one; and whether it did.
   const attachFlow = useRef<Promise<string | null> | null>(null);
   const messageQueued = useRef(false);
+  // The text the customer just sent here, recorded before assistant-ui clears the box. assistant-ui calls
+  // onNew only after a few async steps and drops it if this page unmounts first, which the file flow's
+  // navigation can cause: then the unmount hands this text over itself (§12.1).
+  const sending = useRef<string | null>(null);
+  const handedByFiles = useRef(false);
+  // The chat the attached file created (set once its uploads started).
+  const attachTarget = useRef<string | null>(null);
 
   const waitMax = info?.attachment_wait_max_s ?? 120;
   const files = attachments.data ?? [];
@@ -72,7 +85,6 @@ export function ChatPage({ conversationId }: { conversationId?: string }) {
     return () => clearInterval(t);
   }, [ticking]);
 
-  const state = location.state as DraftState;
   const handed = useHandedOver(conversationId);
 
   // A held message goes out as soon as nothing blocks it any more (files ready or the wait is over).
@@ -97,6 +109,8 @@ export function ChatPage({ conversationId }: { conversationId?: string }) {
       await chat.send(text);
       return;
     }
+    if (handedByFiles.current) return; // the file flow already handed this message to the new chat
+    sending.current = null;
     setCreating(true);
     setLocalNotice(null);
     messageQueued.current = true;
@@ -142,13 +156,33 @@ export function ChatPage({ conversationId }: { conversationId?: string }) {
     void Promise.resolve().then(() => setHeld(text));
   }, [conversationId, handed, chat.isLoading, runtime]);
 
-  // Restore a draft typed on the new-chat screen before a file was attached there.
-  const draft = state?.draft;
+  // Restore a draft typed on the new-chat screen while a file attached there was creating this chat.
   useEffect(() => {
-    if (!draft) return;
-    runtime.thread.composer.setText(draft);
-    navigate(location.pathname, { replace: true, state: null });
-  }, [draft, runtime, navigate, location.pathname]);
+    if (!conversationId) return;
+    const draft = takeDraft(conversationId);
+    if (draft) runtime.thread.composer.setText(draft);
+  }, [conversationId, runtime]);
+
+  // New-chat screen, leaving for the chat a file created: hand over what is in flight, as late as possible.
+  const runtimeRef = useRef(runtime);
+  useEffect(() => {
+    runtimeRef.current = runtime;
+  }, [runtime]);
+  useEffect(() => {
+    if (conversationId) return;
+    return () => {
+      const target = attachTarget.current;
+      if (!target || messageQueued.current) return;
+      if (sending.current) {
+        // Sent (Enter / Send) but onNew never ran: deliver it in the new chat.
+        handedByFiles.current = true;
+        handOver(target, sending.current);
+        return;
+      }
+      const text = runtimeRef.current.thread.composer.getState().text;
+      if (text.trim()) handDraft(target, text);
+    };
+  }, [conversationId]);
 
   const onFiles = async (picked: File[]) => {
     setLocalNotice(null);
@@ -187,10 +221,11 @@ export function ChatPage({ conversationId }: { conversationId?: string }) {
     const target = await flow;
     if (!target) return;
     upload(target);
-    // A message sent meanwhile navigates itself (with the message); otherwise keep any typed draft.
-    if (!messageQueued.current) {
-      navigate(`/c/${target}`, { state: { draft: runtime.thread.composer.getState().text } });
-    }
+    attachTarget.current = target;
+    // A message sent meanwhile navigates itself (with the message); otherwise go to the chat, and the
+    // unmount of this screen hands over whatever was typed or sent until then.
+    if (messageQueued.current) return;
+    navigate(`/c/${target}`);
   };
 
   if (chat.loadError) {
@@ -239,6 +274,11 @@ export function ChatPage({ conversationId }: { conversationId?: string }) {
                   held: held && waiting.length > 0 ? { text: held, waitingFor: waiting } : null,
                   onCancelHeld: () => setHeld(null),
                   now,
+                  onSendIntent: () => {
+                    if (conversationId) return;
+                    const text = runtime.thread.composer.getState().text.trim();
+                    if (text) sending.current = text;
+                  },
                 }}
               />
             </div>

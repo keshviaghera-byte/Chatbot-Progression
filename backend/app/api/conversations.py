@@ -10,14 +10,17 @@ from sqlalchemy import select
 
 from app.api.deps import CurrentUser, DbSession, Registry, Runtime
 from app.conversations import service
-from app.db.models import MessageSource
+from app.db.models import MessageSource, ToolCallRecord
 from app.schemas.conversations import (
     CitationOut,
     ConversationCreate,
     ConversationOut,
     ConversationUpdate,
     MessageOut,
+    ToolStepOut,
 )
+from app.tools.base import label_for
+from app.tools.registry import BY_NAME
 
 router = APIRouter(prefix="/api/conversations", tags=["conversations"])
 
@@ -80,12 +83,34 @@ async def delete_conversation(
 async def list_messages(conversation_id: uuid.UUID, user: CurrentUser, db: DbSession) -> list[MessageOut]:
     _bind(conversation_id)
     messages = await service.list_messages(db, user.id, conversation_id)
-    by_message = await _citations_for(db, [m.id for m in messages if m.role == "assistant"])
+    replies = [m.id for m in messages if m.role == "assistant"]
+    by_message = await _citations_for(db, replies)
+    steps = await _tool_steps_for(db, replies)
     out = []
     for m in messages:
         item = MessageOut.model_validate(m)
         item.citations = by_message.get(m.id, [])
+        item.tools = steps.get(m.id, [])
         out.append(item)
+    return out
+
+
+async def _tool_steps_for(db, message_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[ToolStepOut]]:
+    """V4: the tool steps of each reply, in order (one query for the whole history)."""
+    if not message_ids:
+        return {}
+    rows = await db.scalars(
+        select(ToolCallRecord)
+        .where(ToolCallRecord.message_id.in_(message_ids))
+        .order_by(ToolCallRecord.step, ToolCallRecord.position)
+    )
+    out: dict[uuid.UUID, list[ToolStepOut]] = {}
+    for r in rows:
+        out.setdefault(r.message_id, []).append(
+            ToolStepOut(
+                step=r.step, name=r.tool, label=label_for(BY_NAME, r.tool, r.arguments), status=r.status
+            )
+        )
     return out
 
 

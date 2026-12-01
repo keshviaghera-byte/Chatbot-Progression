@@ -87,7 +87,8 @@ New SSE events: `tool_started` (name and a safe one-line description, e.g. "Look
 `tool_finished` (ok / failed), `confirmation_required` (what will happen, with Confirm / Cancel). The UI
 shows these as small steps above the reply and lists the **actions taken** at the end (roadmap §28).
 
-History: later turns see a short summary of earlier tool results (not the raw output), to save tokens.
+History: later turns see only the earlier **replies** (which already state what the tools found), never
+raw tool results: no extra tokens, and nothing the customer didn't see (decision #75).
 
 ### D. Confirmations and side effects (roadmap §29)
 - A `draft`/`action` call creates a **pending action** (the `tool_calls` row, status
@@ -148,7 +149,7 @@ email or third-party API, no autonomous background tasks.
 | 0 | ✅ **Done 2026-12-01** (`docs/providers.md` → Tool calling, decision #73). **Probe** Groq tool calling: streamed `tool_calls` format, parallel calls, `tool_choice`, token cost of a tool schema, gpt-oss behaviour; record in `docs/providers.md`, decisions in `docs/decisions.md` | Probe output (real Groq, a few requests) |
 | 1 | ✅ **Done 2026-12-01.** Provider layer: tools in requests, `ToolCall` events, `tool` messages, fake-provider markers | respx: streamed fragments assembled, malformed arguments, finish reasons, no tools for a model without them |
 | 2 | ✅ **Done 2026-12-01** (decision #74; live check passed). Tool framework + `tool_calls` table + `get_business_info` and `lookup_product` + one tool step in chat | Unit: validation, timeout, output cap; integration: a turn calls a tool and answers, the call is recorded |
-| 3 | The bounded loop, SSE events, UI tool steps, cancel during a tool, history summaries | Step limit, cancel mid-tool, provider error after a tool ran (no re-run), e2e tool chip |
+| 3 | ✅ **Done 2026-12-01** (decision #75). The bounded loop, SSE events, UI tool steps, cancel during a tool, history summaries | Step limit, cancel mid-tool, provider error after a tool ran (no re-run), e2e tool chip |
 | 4 | Mock business data (`products`, `orders`) + `get_order_status` + `calculate_quote` | Someone else's order → not found; quote is deterministic; arguments from the model can't change the user |
 | 5 | `create_support_ticket` with confirmation, idempotency, expiry; Admin → Tickets | Double confirm → one ticket; reject; expired; confirm another user's action → 404; e2e confirm card |
 | 6 | Admin → Tools page and tool-call log; settings and audit | e2e switch a tool off → model no longer sees it |

@@ -26,7 +26,12 @@ export type Message = {
   reply_to_id: string | null;
   created_at: string;
   citations?: Citation[];
+  /** V4: the tool steps of a reply (labels and outcomes only). */
+  tools?: ToolStep[];
 };
+
+/** "running" only while streaming; otherwise the backend's tool-call status. */
+export type ToolStep = { step: number; name: string; label: string; status: string; id?: string };
 
 export type ModelInfo = {
   id: string;
@@ -65,6 +70,11 @@ export type StreamEvent =
   | { event: "usage"; data: Record<string, number | null> }
   | { event: "citations"; data: { citations: Citation[] } }
   | { event: "done"; data: { id: string; status: "complete"; finish_reason: string | null } }
+  | {
+      event: "tool_started";
+      data: { step: number; note: string; calls: { id: string; name: string; label: string }[] };
+    }
+  | { event: "tool_finished"; data: { step: number; id: string; name: string; status: string } }
   | { event: "error"; data: StreamErrorData };
 
 // --- V2: documents, citations, admin (backend/app/schemas/{documents,admin,conversations}.py) ---

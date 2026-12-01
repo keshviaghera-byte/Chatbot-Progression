@@ -9,16 +9,24 @@ import { AlertTriangle, ArrowUp, Clock, RotateCcw, Square, X } from "lucide-reac
 import { useCallback, useContext, useMemo, useState } from "react";
 import { Link } from "react-router";
 import remarkGfm from "remark-gfm";
-import type { Citation } from "../../api/types";
+import type { Citation, ToolStep } from "../../api/types";
 import { Button } from "../../components/ui/button";
 import { AttachButton, AttachmentBar } from "./AttachmentBar";
 import { useAssistantInfo } from "./attachmentsData";
 import { ChatActionsContext } from "./chatActions";
 import { NoImage, Paragraph, SafeLink, SourcePanel, SourcesList } from "./Citations";
 import { CitationsContext, remarkAssistant, sortCitations } from "./citationsData";
+import { ToolSteps } from "./ToolSteps";
 import type { Notice, UiError } from "./useConversationChat";
 
-type Custom = { error?: UiError; note?: string; serverStatus?: string; citations?: Citation[] };
+type Custom = {
+  error?: UiError;
+  note?: string;
+  serverStatus?: string;
+  citations?: Citation[];
+  tools?: ToolStep[];
+  toolNote?: string;
+};
 
 export type ComposerExtras = {
   conversationId?: string;
@@ -27,6 +35,8 @@ export type ComposerExtras = {
   held: { text: string; waitingFor: string[] } | null;
   onCancelHeld: () => void;
   now: number;
+  /** Called synchronously when the customer sends (Enter or the Send button), before the box is cleared. */
+  onSendIntent?: () => void;
 };
 
 export function Thread({
@@ -91,7 +101,7 @@ export function Thread({
             </div>
           )}
           <AttachmentBar conversationId={composer.conversationId} now={composer.now} />
-          <Composer onFiles={composer.onFiles} />
+          <Composer onFiles={composer.onFiles} onSendIntent={composer.onSendIntent} />
           <p className="mt-2 text-center text-xs text-muted-foreground">
             AI answers can be wrong. Verify important details.
             <SourceCodeLink />
@@ -177,6 +187,7 @@ function AssistantMessage() {
     <MessagePrimitive.Root className="mb-5 flex justify-start" data-testid="assistant-message">
       <CitationsContext.Provider value={ctx}>
         <div className="max-w-[90%] min-w-0">
+          <ToolSteps steps={custom?.tools ?? []} note={running ? custom?.toolNote : undefined} />
           {hasText && (
             <div className="break-words rounded-2xl rounded-bl-md bg-muted px-4 py-2.5">
               <MessagePrimitive.Parts components={{ Text: MarkdownText }} />
@@ -232,9 +243,20 @@ function TypingDots() {
   );
 }
 
-function Composer({ onFiles }: { onFiles: (files: File[]) => void }) {
+function Composer({ onFiles, onSendIntent }: { onFiles: (files: File[]) => void; onSendIntent?: () => void }) {
+  // Capture phase: runs before assistant-ui clears the box and (asynchronously) calls onNew.
+  const onKeyDownCapture = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) onSendIntent?.();
+  };
+  const onClickCapture = (e: React.MouseEvent) => {
+    if ((e.target as HTMLElement).closest("[aria-label='Send']")) onSendIntent?.();
+  };
   return (
-    <ComposerPrimitive.Root className="relative flex items-end gap-1 rounded-2xl border bg-card p-2 shadow-sm focus-within:ring-2 focus-within:ring-ring">
+    <ComposerPrimitive.Root
+      onKeyDownCapture={onKeyDownCapture}
+      onClickCapture={onClickCapture}
+      className="relative flex items-end gap-1 rounded-2xl border bg-card p-2 shadow-sm focus-within:ring-2 focus-within:ring-ring"
+    >
       <AttachButton onFiles={onFiles} />
       <ComposerPrimitive.Input
         rows={1}

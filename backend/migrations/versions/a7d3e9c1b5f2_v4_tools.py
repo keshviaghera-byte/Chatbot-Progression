@@ -63,6 +63,7 @@ def upgrade() -> None:
         sa.Column("tool", sa.String(64), nullable=False),
         sa.Column("call_id", sa.String(128), nullable=False),
         sa.Column("step", sa.Integer(), nullable=False),
+        sa.Column("position", sa.Integer(), nullable=False),
         sa.Column("arguments", JSONB, nullable=False),
         sa.Column("status", sa.String(16), nullable=False),
         sa.Column("result", JSONB),
