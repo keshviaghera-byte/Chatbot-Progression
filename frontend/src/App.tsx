@@ -22,6 +22,7 @@ import { EvalRunPage } from "./features/admin/evals/EvalRunPage";
 import { EvalsPage } from "./features/admin/evals/EvalsPage";
 import { SettingsPage } from "./features/admin/SettingsPage";
 import { TicketsPage } from "./features/admin/TicketsPage";
+import { ToolsPage } from "./features/admin/ToolsPage";
 import { UsageDashboard } from "./features/admin/UsageDashboard";
 import { UsersPage } from "./features/admin/UsersPage";
 import { MyFilesPage } from "./features/files/MyFilesPage";
@@ -132,6 +133,7 @@ export default function App() {
                   <Route path="usage" element={<UsageDashboard />} />
                   <Route path="gaps" element={<GapsPage />} />
                   <Route path="tickets" element={<TicketsPage />} />
+                  <Route path="tools" element={<ToolsPage />} />
                   <Route path="audit" element={<AuditLog />} />
                 </Route>
               </Route>

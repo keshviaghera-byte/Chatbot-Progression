@@ -152,7 +152,7 @@ email or third-party API, no autonomous background tasks.
 | 3 | ✅ **Done 2026-12-01** (decision #75). The bounded loop, SSE events, UI tool steps, cancel during a tool, history summaries | Step limit, cancel mid-tool, provider error after a tool ran (no re-run), e2e tool chip |
 | 4 | ✅ **Done 2026-12-01** (decision #77). Mock business data (`products`, `orders`; `dev.sh demo-data --orders-for EMAIL`) + `get_order_status` + `calculate_quote` | Someone else's order → not found; quote is deterministic; arguments from the model can't change the user |
 | 5 | ✅ **Done 2026-12-01** (decision #78). `create_support_ticket` with confirmation, idempotency, expiry; Admin → Tickets | Double confirm → one ticket; reject; expired; confirm another user's action → 404; e2e confirm card |
-| 6 | Admin → Tools page and tool-call log; settings and audit | e2e switch a tool off → model no longer sees it |
+| 6 | ✅ **Done 2026-12-01** (decision #79). Admin → Tools page and tool-call log; settings and audit; demo data from the GUI | e2e switch a tool off → model no longer sees it |
 | 7 | Security suite: injection in documents and tool results, invalid/oversized arguments, permission failures, timeouts, duplicate actions | Roadmap §30.8 list, all automated |
 | 8 | Tool-use evaluation (kind `tools`, built-in set, GUI) | Job runs end to end with the fake provider; first real run's numbers recorded |
 | 9 | Docs: `docs/v4-acceptance.md`, architecture notes, README, `learning/v4/`, test matrix | Acceptance review against §30 |

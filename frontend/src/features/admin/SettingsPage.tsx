@@ -108,22 +108,15 @@ export function SettingsPage() {
       )}
 
       {tab === "tools" && (
-        <div className="space-y-4">
-          <Toggle
-            label="Let the assistant use tools"
-            hint="Look up products and the shop's contact from your data instead of only the documents. Each tool step is one more AI request, and the tool descriptions add a few hundred tokens to every request."
-            checked={draft.tools_enabled}
-            onChange={(v) => set("tools_enabled", v)}
-          />
-          <NumberField label="Tool steps per reply" hint="After the last step the assistant must answer without tools. Fewer steps = fewer AI requests." value={draft.tool_max_steps} min={1} max={5} onChange={(v) => set("tool_max_steps", v)} problems={fieldProblems("tool_max_steps")} />
-          <NumberField label="Tool calls per step" hint="Extra calls in one step are skipped." value={draft.tool_max_calls_per_step} min={1} max={5} onChange={(v) => set("tool_max_calls_per_step", v)} problems={fieldProblems("tool_max_calls_per_step")} />
-          <NumberField label="Minutes to confirm an action" hint="An action the assistant prepared (like a support ticket) is only done when the customer confirms it in time." value={draft.tool_confirmation_minutes} min={5} max={1440} onChange={(v) => set("tool_confirmation_minutes", v)} problems={fieldProblems("tool_confirmation_minutes")} />
-        </div>
+        <p className="text-sm text-muted-foreground">
+          Tools (switching them on, each tool's cost, the call log and demo data) are on the{" "}
+          <Link to="/admin/tools" className="underline">Tools</Link> page.
+        </p>
       )}
 
       {tab === "embeddings" && <EmbeddingsTab />}
 
-      <div className={cn("sticky bottom-0 mt-6 flex flex-wrap items-center gap-3 border-t bg-background py-3", tab === "embeddings" && "hidden")}>
+      <div className={cn("sticky bottom-0 mt-6 flex flex-wrap items-center gap-3 border-t bg-background py-3", (tab === "embeddings" || tab === "tools") && "hidden")}>
         <Button type="submit" disabled={!dirty || save.isPending || blocking}>
           {save.isPending ? "Saving…" : "Save settings"}
         </Button>

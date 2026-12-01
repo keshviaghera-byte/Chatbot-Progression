@@ -14,8 +14,7 @@ async function login(page: Page) {
 }
 
 async function setTools(page: Page, on: boolean) {
-  await page.goto("/admin/settings");
-  await page.getByRole("tab", { name: "Tools" }).click();
+  await page.goto("/admin/tools");
   const toggle = page.getByLabel("Let the assistant use tools");
   if ((await toggle.isChecked()) !== on) {
     await toggle.click();
@@ -103,6 +102,48 @@ test("a support ticket is only created after the customer confirms the card", as
   await expect(page.getByTestId("ticket").filter({ hasText: reference })).toHaveCount(0);
   await page.getByRole("tab", { name: "closed" }).click();
   await expect(page.getByTestId("ticket").filter({ hasText: reference })).toBeVisible();
+
+  await setTools(page, false);
+});
+
+test("a tool switched off in Admin → Tools is no longer used, and the call log shows what ran", async ({ page }) => {
+  await login(page);
+  await setTools(page, true);
+
+  // Switch one tool off: the model is no longer offered it, so no step appears.
+  await page.goto("/admin/tools");
+  const card = page.locator('[data-tool="get_business_info"]');
+  await expect(card).toContainText("Read-only");
+  const before = await page.getByTestId("tools-cost").textContent();
+  await card.getByLabel("Use “Shop contact details”").uncheck();
+  await expect(page.getByTestId("tools-cost")).not.toHaveText(before!);
+  await page.screenshot({ path: shots("53-admin-tools"), fullPage: true });
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+
+  await page.goto("/");
+  await page.getByLabel("Message").fill("How do I reach you? [fake:tool:get_business_info]");
+  await page.getByLabel("Message").press("Enter");
+  const reply = page.getByTestId("assistant-message").last();
+  await expect(reply).toContainText("(fake reply)");
+  await expect(reply.getByTestId("tool-step")).toHaveCount(0);
+
+  // Back on: it runs, and the call log lists it.
+  await page.goto("/admin/tools");
+  await page.locator('[data-tool="get_business_info"]').getByLabel("Use “Shop contact details”").check();
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+  await page.goto("/");
+  await page.getByLabel("Message").fill("And your contact? [fake:tool:get_business_info]");
+  await page.getByLabel("Message").press("Enter");
+  await expect(page.getByTestId("assistant-message").last().getByTestId("tool-step")).toHaveAttribute("data-status", "ok");
+
+  await page.goto("/admin/tools");
+  await page.getByRole("tab", { name: "Call log" }).click();
+  await page.getByLabel("Filter by tool").selectOption("get_business_info");
+  await page.getByRole("button", { name: "Filter" }).click();
+  await expect(page.getByTestId("tool-call").first()).toContainText("Get the shop's contact details");
+  await expect(page.getByTestId("tool-call").first()).toContainText("admin@example.com");
 
   await setTools(page, false);
 });

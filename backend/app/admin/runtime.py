@@ -85,6 +85,8 @@ class RuntimeSettings(BaseModel):
     tool_max_calls_per_step: int = Field(default=3, ge=1, le=5)
     # V4 step 5: how long the customer has to confirm an action the assistant prepared (a ticket).
     tool_confirmation_minutes: int = Field(default=30, ge=5, le=1440)
+    # V4 step 6: tools switched off one by one in Admin -> Tools (by name); the model never sees them.
+    disabled_tools: list[str] = Field(default_factory=list, max_length=50)
     # Access and limits
     registration_open: bool = True
     daily_token_limit_per_user: int = Field(default=0, ge=0, le=100_000_000)
@@ -265,6 +267,11 @@ def problems(rs: RuntimeSettings, registry: ModelRegistry) -> list[dict[str, str
         bad("attachment_evidence_tokens", "Can't be larger than the evidence budget.")
     if rs.attachment_inline_max_tokens > rs.attachment_evidence_tokens:
         bad("attachment_inline_max_tokens", "Can't be larger than the customer-file share.")
+    from app.tools.registry import BY_NAME  # here: the tools import this module
+
+    for name in rs.disabled_tools:
+        if name not in BY_NAME:
+            bad("disabled_tools", f"{name!r} is not a tool.")
     for model_id in rs.allowed_models:
         if model_id not in known:
             continue

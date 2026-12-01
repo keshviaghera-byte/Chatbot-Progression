@@ -49,6 +49,8 @@ class TicketInput(ToolInput):
 
 class CreateSupportTicket(Tool):
     name = "create_support_ticket"
+    title = "Support ticket"
+    audience = "Signed-in customers; created only after they confirm"
     description = "Prepare a support ticket for the customer to confirm. Only when they ask for human help."
     Input = TicketInput
     effect = "draft"

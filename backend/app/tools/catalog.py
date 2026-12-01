@@ -22,6 +22,7 @@ class NoInput(ToolInput):
 
 class BusinessInfo(Tool):
     name = "get_business_info"
+    title = "Shop contact details"
     description = "The shop's name and support contact."
     Input = NoInput
 
@@ -70,6 +71,7 @@ def _product(p: Product) -> dict[str, Any]:
 
 class LookupProduct(Tool):
     name = "lookup_product"
+    title = "Product lookup"
     description = "Find a product by SKU or name: price, fulfilment, warranty, No-Cost EMI."
     Input = ProductQuery
 

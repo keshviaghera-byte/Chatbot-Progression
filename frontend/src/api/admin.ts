@@ -6,6 +6,9 @@ import type {
   KnowledgeDocument,
   KnowledgeGap,
   SupportTicket,
+  DemoDataResult,
+  ToolCallList,
+  ToolsResponse,
   PageText,
   EmbeddingStatus,
   EvalCaseInfo,
@@ -66,6 +69,11 @@ export const adminApi = {
   updateGap: (id: string, status: "open" | "resolved") =>
     request<KnowledgeGap>("PATCH", `/api/admin/knowledge-gaps/${id}`, { status }),
   deleteGap: (id: string) => request<void>("DELETE", `/api/admin/knowledge-gaps/${id}`),
+  tools: () => request<ToolsResponse>("GET", "/api/admin/tools"),
+  toolCalls: (p: { tool?: string; status?: string; user?: string; cursor?: string | null }) =>
+    request<ToolCallList>("GET", `/api/admin/tool-calls${qs(p)}`),
+  loadDemoProducts: () => request<DemoDataResult>("POST", "/api/admin/demo-data/products"),
+  loadDemoOrders: (email: string) => request<DemoDataResult>("POST", "/api/admin/demo-data/orders", { email }),
   tickets: (status?: "open" | "closed") => request<SupportTicket[]>("GET", `/api/admin/tickets${qs({ status })}`),
   updateTicket: (id: string, status: "open" | "closed") =>
     request<SupportTicket>("PATCH", `/api/admin/tickets/${id}`, { status }),

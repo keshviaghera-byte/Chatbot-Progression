@@ -63,6 +63,8 @@ NOT_FOUND = {"found": False, "note": "No order with this number on the customer'
 
 class GetOrderStatus(Tool):
     name = "get_order_status"
+    title = "Order status"
+    audience = "Signed-in customers, for their own orders only"
     description = "Status of one of the signed-in customer's own orders, by order number."
     Input = OrderQuery
 
@@ -138,6 +140,7 @@ class QuoteInput(ToolInput):
 
 class CalculateQuote(Tool):
     name = "calculate_quote"
+    title = "Price quote"
     description = (
         "Price products by SKU: subtotal, coupon, bank offer, delivery, total, Coins earned. "
         "Use it for every total."

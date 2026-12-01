@@ -70,6 +70,9 @@ class Tool:
     Input: ClassVar[type[ToolInput]]
     effect: ClassVar[Effect] = "read"
     timeout_s: ClassVar[float] = 5.0
+    # For Admin -> Tools (V4 step 6): a name and who may use it, in plain words.
+    title: ClassVar[str] = ""
+    audience: ClassVar[str] = "Everyone who can chat"
 
     def label(self, arguments: dict[str, Any]) -> str:
         """What the customer sees for this step ("Look up product EL-PH-2210"). `arguments` may be

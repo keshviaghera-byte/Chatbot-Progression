@@ -11,6 +11,7 @@ from app.api.admin import (
     settings,
     techniques,
     tickets,
+    tools,
     usage,
     users,
 )
@@ -26,3 +27,4 @@ router.include_router(techniques.router)
 router.include_router(evals.router)
 router.include_router(eval_datasets.router)
 router.include_router(tickets.router)
+router.include_router(tools.router)

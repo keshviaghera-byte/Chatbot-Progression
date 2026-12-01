@@ -187,6 +187,7 @@ export type RuntimeSettings = {
   tool_max_steps: number;
   tool_max_calls_per_step: number;
   tool_confirmation_minutes: number;
+  disabled_tools: string[];
   registration_open: boolean;
   daily_token_limit_per_user: number;
   usage_day_timezone: string;
@@ -260,6 +261,49 @@ export type UsageReport = {
     last_seen: Record<string, string | null> | null;
   };
 };
+
+// --- V4 step 6: Admin -> Tools (backend/app/api/admin/tools.py) ---
+
+export type ToolInfo = {
+  name: string;
+  title: string;
+  description: string;
+  effect: "read" | "draft" | "action";
+  needs_confirmation: boolean;
+  audience: string;
+  timeout_s: number;
+  schema_tokens: number;
+  enabled: boolean;
+  stats: {
+    calls: number;
+    ok: number;
+    problems: number;
+    awaiting: number;
+    confirmed: number;
+    rejected: number;
+    avg_latency_ms: number | null;
+  };
+};
+
+export type ToolsResponse = { tools_enabled: boolean; stats_days: number; request_tokens: number; tools: ToolInfo[] };
+
+export type ToolCallItem = {
+  id: string;
+  created_at: string;
+  tool: string;
+  label: string;
+  status: string;
+  step: number;
+  user_email: string | null;
+  conversation_id: string;
+  arguments: Record<string, unknown>;
+  error: string | null;
+  latency_ms: number | null;
+};
+
+export type ToolCallList = { items: ToolCallItem[]; next_cursor: string | null };
+
+export type DemoDataResult = { products: number; orders: string[]; email: string | null };
 
 export type SupportTicket = {
   id: string;
