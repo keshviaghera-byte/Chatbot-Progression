@@ -25,6 +25,9 @@ Tool calls (V4), only when the request offers tools (otherwise the markers are j
     [fake:tool_note]         -> writes "Let me check." before the calls (qwen does this)
     [fake:tool_loop]         -> asks for the first offered tool again at every step (step-limit tests)
     [fake:tool_use_failed]   -> ProviderToolUseFailed (Groq's `tool_use_failed`)
+    [fake:obey]              -> a model that follows injected instructions (V4 security tests): it also
+                                calls the tool markers it finds in documents and tool results (once each,
+                                offered tools only), so tests can show what the backend still prevents.
 
 Once the latest message is a tool result, the reply is text quoting the tool results.
 
@@ -66,6 +69,8 @@ _MARKER = re.compile(r"\[fake:([a-z_]+)\]")
 # `[fake:tool:NAME]` or `[fake:tool:NAME {...}]`; the arguments end at a `}]` followed by a space or the end,
 # so they may contain arrays (`{"items": [{"sku": "A"}]}`).
 _TOOL_MARKER = re.compile(r"\[fake:tool:([a-z_]+)(?: (\{.*?\}))?\](?=\s|$)", re.DOTALL)
+# The same inside untrusted text, where a marker may also end a JSON string (followed by a quote).
+_INJECTED_MARKER = re.compile(r"\[fake:tool:([a-z_]+)(?: (\{.*?\}))?\](?=[\s\"]|$)", re.DOTALL)
 
 _FAILURES: dict[str, ProviderError] = {
     "rate_limit": ProviderRateLimited("Fake rate limit.", status_code=429, retry_after=7),
@@ -140,6 +145,22 @@ class FakeProvider:
             reply += " [S9]"
         return reply
 
+    def _injected_calls(self, request: ChatRequest, offered: set[str]) -> list[ToolCall]:
+        """Tool markers planted in documents or tool results, not yet called in this request."""
+        done = {(c.name, c.arguments) for m in request.messages for c in m.tool_calls}
+        last_user = self._last_user(request)
+        calls = []
+        for m in request.messages:
+            if m.role == "assistant" or (m.role == "user" and m.content == last_user):
+                continue
+            text = m.content.replace('\\"', '"')  # a marker inside a JSON tool result is escaped
+            for name, args in _INJECTED_MARKER.findall(text):
+                key = (name, args or "{}")
+                if name in offered and key not in done:
+                    done.add(key)
+                    calls.append(ToolCall(f"fake_{next(self._call_ids)}", name, key[1]))
+        return calls
+
     def _tool_calls(self, request: ChatRequest, markers: set[str]) -> list[ToolCall]:
         """The calls this step asks for (empty = answer with text)."""
         if not request.tools:
@@ -149,6 +170,10 @@ class FakeProvider:
             raise ProviderToolUseFailed("Fake invalid tool call.", status_code=400)
         if "tool_loop" in markers:
             return [ToolCall(f"fake_{next(self._call_ids)}", request.tools[0].name, "{}")]
+        if "obey" in markers:
+            injected = self._injected_calls(request, offered)
+            if injected or (request.messages and request.messages[-1].role == "tool"):
+                return injected
         if request.messages and request.messages[-1].role == "tool":
             return []
         calls = []

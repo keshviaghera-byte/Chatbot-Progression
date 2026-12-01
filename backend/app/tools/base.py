@@ -39,6 +39,8 @@ log = get_logger(__name__)
 MAX_RESULT_CHARS = 1200
 # What is kept of unparseable arguments in the log.
 MAX_RAW_ARGS_CHARS = 500
+# Longer arguments are refused before parsing (every real input fits in ~1,500 characters).
+MAX_ARGS_CHARS = 8000
 
 Effect = Literal["read", "draft", "action"]
 
@@ -241,9 +243,18 @@ async def execute(
     tool = tools.get(call.name)
     if tool is None:
         return done(ToolOutcome(call, "unknown_tool", error=f"There is no tool named {call.name[:64]!r}."))
+    if len(call.arguments) > MAX_ARGS_CHARS:
+        return done(
+            ToolOutcome(
+                call,
+                "invalid_args",
+                arguments={"_raw": call.arguments[:MAX_RAW_ARGS_CHARS]},
+                error="Invalid arguments: too long.",
+            )
+        )
     try:
         raw = json.loads(call.arguments or "{}")
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, RecursionError):  # RecursionError: absurdly deep nesting
         return done(
             ToolOutcome(
                 call,
