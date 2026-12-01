@@ -1,7 +1,8 @@
 # V5 implementation plan: memory and personalisation
 
-Status: **accepted** (2026-12-01; the owners chose every recommended answer at the end). Roadmap
-§31–§34. Nothing here is built yet. Sections marked **[owner]** were owner questions, now decided.
+Status: **built** (2026-12-01, all nine steps; review in `docs/v5-acceptance.md`, design as built in
+`docs/v5-architecture.md`). Accepted 2026-12-01 (the owners chose every recommended answer at the end). Roadmap
+§31–§34. Sections marked **[owner]** were owner questions, now decided.
 
 ## Goal
 
@@ -223,7 +224,7 @@ provider for CI; real runs from the GUI with the cost estimate.
 | 5 | ✅ **Done 2026-12-01** (decision #88). Admin → Memory: settings, aggregates, delete a user's memories (audited); `.env.example`; account deletion | Admin sees no content; audit; settings validation |
 | 6 | ✅ **Done 2026-12-01** (decision #89, `docs/v5-security.md`). Security suite: poisoning through documents, tool results and assistant text, injection inside a stored memory, cross-user access, sensitive data, deletion completeness (prompt, logs) | Roadmap §34.3/§34.6/§34.7 list, all automated (`docs/v5-security.md`) |
 | 7 | ✅ **Done 2026-12-01** (decision #90, `docs/eval/memory.md`; sensitive 0, recall 0.92, relevant used 0.64 → 0.82 after calibration). Memory evaluation (kind `memory`, built-in scenarios, GUI); first real run | Job end to end with the fake; real numbers recorded |
-| 8 | Docs: `docs/v5-acceptance.md`, architecture, README, test matrix, `learning/v5/` | Acceptance review against §34 |
+| 8 | ✅ **Done 2026-12-01**. Docs: `docs/v5-acceptance.md`, architecture, README, test matrix, `learning/v5/` | Acceptance review against §34 |
 
 ## Acceptance (roadmap §34) → where it is proven
 

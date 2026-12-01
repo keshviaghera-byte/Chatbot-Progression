@@ -1,7 +1,7 @@
 # AI Business Assistant
 
 One evolving AI business-assistant app (customer-support chatbot first). Full roadmap: `docs/ROADMAP.md`.
-Current milestone: **V4 (tool use) complete and merged into `main` (2026-12-01), pending owner sign-off**: tools in chat (product lookup, quotes, own order status, support tickets confirmed by a click), Admin → Tools and Tickets, tool-use evaluation (`docs/v4-acceptance.md`, `docs/v4-architecture.md`, `docs/v4-security.md`, `docs/eval/tools.md`). Built on branches `v4/step-0-*` … `v4/step-9-docs`. V3.5: `docs/v3.5-acceptance.md`; V3: `docs/v3-acceptance.md` (evaluation in `docs/eval/`); V2: `docs/v2-acceptance.md`; V1: `docs/v1-acceptance.md`. Decisions in `docs/decisions.md`; next is V5 (roadmap §31), planned in `docs/v5-plan.md` (accepted 2026-12-01).
+Current milestone: **V5 (memory) complete and merged into `main` (2026-12-01), pending owner sign-off**: customers opt in; the assistant learns short facts from their own messages (Undo, Memory page, temporary chats) and uses them only when relevant; Admin → Memory shows numbers only (`docs/v5-acceptance.md`, `docs/v5-architecture.md`, `docs/v5-security.md`, `docs/eval/memory.md`). V4 (tool use): tools in chat (product lookup, quotes, own order status, support tickets confirmed by a click), Admin → Tools and Tickets, tool-use evaluation (`docs/v4-acceptance.md`, `docs/v4-architecture.md`, `docs/v4-security.md`, `docs/eval/tools.md`). Built on branches `v4/step-0-*` … `v4/step-9-docs`. V3.5: `docs/v3.5-acceptance.md`; V3: `docs/v3-acceptance.md` (evaluation in `docs/eval/`); V2: `docs/v2-acceptance.md`; V1: `docs/v1-acceptance.md`. Decisions in `docs/decisions.md` (V5: #83–#90); next is V6 (roadmap §35, optimisation and production readiness).
 
 ## Stack
 - Backend: Python 3.12 (uv) · FastAPI · Pydantic v2 · SQLAlchemy 2.0 async + asyncpg · Alembic · HTTPX · structlog
@@ -14,7 +14,7 @@ Current milestone: **V4 (tool use) complete and merged into `main` (2026-12-01),
 - Everyday: `scripts\dev <cmd>` (Windows cmd or PowerShell; `dev.cmd` runs `dev.ps1`) or `scripts/dev.sh <cmd>`:
   - `up`, `dev` (hot reload, UI :5173), `down`
   - `test [pytest args]`, `live` (real Groq, uses quota), `e2e` (separate throw-away stack), `check` (ruff, typecheck, lint, build)
-  - `eval`, `answers`, `tools-eval` (evaluations; the last two use quota), `demo-data [--orders-for EMAIL]` (V4 demo products and orders)
+  - `eval`, `answers`, `tools-eval`, `memory-eval` (evaluations; the last three use quota), `demo-data [--orders-for EMAIL]` (V4 demo products and orders)
   - On this machine memory is tight: never run the backend suite and e2e at the same time; stop the app stack (`down`) before e2e
   - `migrate`, `revision "msg"`, `shell`, `logs [svc]`, `doctor [--live]`
 - Database shell: `docker exec -it ai-assistant-db-1 psql -U assistant -d assistant`.

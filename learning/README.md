@@ -8,6 +8,7 @@ This folder teaches how the AI business assistant works and why it is built this
 | [**V2: documents and RAG**](v2/README.md) | What V2 added and changed: ingestion, vector search, cited answers, the admin area and roles, security hardening, the Docker-first workflow | Git tag `v2.0` |
 | [**V3: advanced RAG and evaluation**](v3/v3-advanced-rag-guide.md) | Measuring retrieval and answers, hybrid search, reranking, query rewriting, selection and compression. V3.5 puts each of them behind a switch in Admin → RAG pipeline and runs the same evaluations from Admin → Evaluations (`docs/v3.5-acceptance.md`) | `main` (no tag yet) |
 | [**V4: tool use**](v4/README.md) | 15 chapters + glossary: how tool calling works, designing tools, the bounded loop, validation and permissions, human approval, prompt injection and the threat model, frontend, admin, evaluating and testing tool use, a rebuild roadmap, 18 lessons learned, and tool use in the real world (MCP, agent frameworks, real integrations). A 20-minute [quick tour](v4/v4-tool-use-guide.md) too | `main` (no tag yet) |
+| [**V5: memory and personalisation**](v5/README.md) | History vs memory, what may never be stored, probing, extraction, relevance retrieval and calibration, correction and Undo, consent and deletion, memory poisoning, measuring memory, lessons and real-world memory systems | `main` (no tag yet) |
 
 ## How to use them
 
@@ -16,7 +17,8 @@ flowchart LR
     V1["V1 guide<br/>(15 chapters + glossary)"] --> V2["V2 guide<br/>(9 chapters + glossary)"]
     V2 --> V3["V3 guide<br/>(advanced RAG + evaluation)"]
     V3 --> V4["V4 guide<br/>(15 chapters + glossary)"]
-    V4 -.-> NEXT["V5 guide<br/>(when V5 is built)"]
+    V4 --> V5["V5 guide<br/>(memory)"]
+    V5 -.-> NEXT["V6 guide<br/>(when V6 is built)"]
 ```
 
 - **Read V1 first.** V2 builds on it and doesn't repeat it.

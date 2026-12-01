@@ -132,3 +132,27 @@ scripts/dev.sh test          # backend (fake provider); on a small machine run i
 scripts/dev.sh e2e           # browser tests (fake LLM)
 scripts/dev.sh tools-eval    # tool-use evaluation with the real model (uses quota; --only, --merge, --compare)
 ```
+
+## V5
+
+Maps the roadmap §34 criteria (`docs/v5-acceptance.md`) to their tests. Backend tests are in
+`backend/tests/` (`unit/test_memory_rules.py`, `integration/test_memory_*.py`), browser tests in
+`frontend/e2e/memory.spec.ts`. Memory quality is measured by the memory evaluation (`docs/eval/memory.md`).
+
+| # | Criterion | Backend | E2E (browser) |
+|---|---|---|---|
+| 1 | Relevant information persists across sessions | `test_memory_extract.py::test_remember_is_saved_in_the_same_reply_and_used_next`, `::test_automatic_extraction_every_third_customer_message`; `test_memory_recall.py::test_relevant_and_always_on_memories_are_used_others_not`; the memory evaluation | `memory.spec.ts` (remembered, then used in a new chat) |
+| 2 | Irrelevant memory isn't injected into every prompt | `test_memory_recall.py::test_an_unrelated_question_gets_only_the_always_on_preferences`, `::test_the_memory_budget_is_respected`; evaluation `irrelevant_injection_rate` | — |
+| 3 | Users can't access each other's memories | `test_memory_store.py::test_another_customers_memory_does_not_exist_for_you`; `test_memory_recall.py::test_another_customer_never_gets_your_memories`; `test_memory_security.py::test_extraction_refs_never_reach_another_customers_memories`, `::test_memories_never_cross_accounts_in_any_api` | — |
+| 4 | Conflicting or outdated information can be corrected | `test_memory_store.py::test_a_new_value_for_a_key_supersedes_and_undo_restores`, `::test_editing_rechecks_and_re_embeds`, `::test_expired_context_and_old_versions_are_deleted`; `test_memory_extract.py::test_update_forget_and_undo`; evaluation `correction_accuracy` | `memory.spec.ts` (edit, Undo) |
+| 5 | Users can inspect and delete stored memory | `test_memory_store.py` (list, provenance, export, delete with older versions, delete all, account deletion); `test_memory_admin.py::test_account_count_and_audited_delete` | `memory.spec.ts` (Memory page, delete all) |
+| 6 | Sensitive information is handled conservatively | `unit/test_memory_rules.py`; `test_memory_store.py::test_manual_memories_get_the_same_checks`; `test_memory_security.py` (poisoning, identity claims, quotes, masking, daily limit); consent and temporary-chat tests; evaluation `sensitive_storage_rate` | `memory.spec.ts` (opt-in, temporary chat, admin numbers without content) |
+| 7 | Tests for relevance, isolation, correction, deletion | All of the above; `test_memory_security.py::test_deleted_memories_leave_no_trace` | — |
+
+### Running them (V5)
+```sh
+scripts/dev.sh test           # backend (fake provider and embedder); on a small machine run it in parts
+scripts/dev.sh e2e            # browser tests (fake LLM, real embedder)
+scripts/dev.sh memory-eval    # memory evaluation with the real model (uses quota; --only, --merge, --compare)
+```
+
