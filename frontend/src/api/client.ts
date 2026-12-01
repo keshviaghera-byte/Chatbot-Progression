@@ -1,4 +1,4 @@
-import type { ApiErrorBody, Conversation, Message, ModelSettings, ModelsResponse, User } from "./types";
+import type { ActionDecision, ApiErrorBody, Conversation, Message, ModelSettings, ModelsResponse, User } from "./types";
 
 /** A failed API call, carrying the backend's error envelope. */
 export class ApiError extends Error {
@@ -66,4 +66,8 @@ export const api = {
   ) => request<Conversation>("PATCH", `/api/conversations/${id}`, body),
   deleteConversation: (id: string) => request<void>("DELETE", `/api/conversations/${id}`),
   messages: (id: string) => request<Message[]>("GET", `/api/conversations/${id}/messages`),
+  confirmAction: (conversationId: string, actionId: string) =>
+    request<ActionDecision>("POST", `/api/conversations/${conversationId}/actions/${actionId}/confirm`),
+  rejectAction: (conversationId: string, actionId: string) =>
+    request<ActionDecision>("POST", `/api/conversations/${conversationId}/actions/${actionId}/reject`),
 };

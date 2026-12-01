@@ -83,6 +83,8 @@ class RuntimeSettings(BaseModel):
     tools_enabled: bool = False
     tool_max_steps: int = Field(default=3, ge=1, le=5)
     tool_max_calls_per_step: int = Field(default=3, ge=1, le=5)
+    # V4 step 5: how long the customer has to confirm an action the assistant prepared (a ticket).
+    tool_confirmation_minutes: int = Field(default=30, ge=5, le=1440)
     # Access and limits
     registration_open: bool = True
     daily_token_limit_per_user: int = Field(default=0, ge=0, le=100_000_000)

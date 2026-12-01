@@ -274,7 +274,7 @@ async def test_quote_never_takes_a_price_from_the_model(
     assert "₹29,998" in reply_of(events)
 
 
-def test_all_four_tools_fit_the_token_budget() -> None:
+def test_all_tools_fit_the_token_budget() -> None:
     from app.tools.base import spec_tokens
 
     specs = [t.spec() for t in BY_NAME.values()]
@@ -283,9 +283,10 @@ def test_all_four_tools_fit_the_token_budget() -> None:
         "lookup_product",
         "get_order_status",
         "calculate_quote",
+        "create_support_ticket",
     }
     # Sent on every model step: keep the schemas small (decision #73; 8,000 TPM on the free tier).
-    assert spec_tokens(specs) < 800  # ~780 estimated for the four tools
+    assert spec_tokens(specs) < 1100  # ~1,045 estimated for the five tools
     assert "user" not in json.dumps(GetOrderStatus().spec().parameters)
     item = CalculateQuote().spec().parameters["properties"]["items"]["items"]
     assert set(item["properties"]) == {"sku", "quantity"}  # no price field

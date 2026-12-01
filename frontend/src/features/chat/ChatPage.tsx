@@ -13,7 +13,7 @@ import { ChatActionsContext } from "./chatActions";
 import { Thread } from "./Thread";
 import { handDraft, handOver, takeDraft, takeOver, useHandedOver } from "./pendingMessages";
 import { startUpload, useUploads } from "./uploads";
-import { toNotice, useConversationChat, type Notice, type UiMessage } from "./useConversationChat";
+import { messagesKey, toNotice, useConversationChat, type Notice, type UiMessage } from "./useConversationChat";
 
 function toThreadMessage(m: UiMessage): ThreadMessageLike {
   const status: ThreadMessageLike["status"] =
@@ -228,6 +228,18 @@ export function ChatPage({ conversationId }: { conversationId?: string }) {
     navigate(`/c/${target}`);
   };
 
+  // V4 step 5: Confirm / Cancel on an action card. The server decides (once); the history shows the result.
+  const decide = async (actionId: string, confirm: boolean) => {
+    if (!conversationId) return;
+    setLocalNotice(null);
+    try {
+      await (confirm ? api.confirmAction : api.rejectAction)(conversationId, actionId);
+    } catch (err) {
+      setLocalNotice(toNotice(err));
+    }
+    await qc.invalidateQueries({ queryKey: messagesKey(conversationId) });
+  };
+
   if (chat.loadError) {
     return (
       <div className="flex h-full items-center justify-center p-6 text-center text-sm text-muted-foreground">
@@ -237,7 +249,7 @@ export function ChatPage({ conversationId }: { conversationId?: string }) {
   }
 
   return (
-    <ChatActionsContext.Provider value={{ retry: (id) => void chat.retry(id), isRunning: chat.isRunning }}>
+    <ChatActionsContext.Provider value={{ retry: (id) => void chat.retry(id), isRunning: chat.isRunning, decide }}>
       <AssistantRuntimeProvider runtime={runtime}>
         <div className="flex h-full min-h-0 flex-col">
           <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4 md:px-6">

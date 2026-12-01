@@ -19,7 +19,7 @@ from app.providers.registry import ModelRegistry
 from app.retrieval.prompt import TOOL_RULES
 from app.tools.catalog import LookupProduct
 from app.tools.demo_data import demo_products, load_products
-from app.tools.registry import tools_for_turn
+from app.tools.registry import BY_NAME, tools_for_turn
 from tests.integration.conftest import update_settings
 from tests.integration.test_rag import ask, new_chat, parse_sse
 
@@ -104,12 +104,7 @@ def test_no_tools_when_switched_off_or_the_model_cannot_call_them() -> None:
     model = registry.get(registry.default_model)
     assert tools_for_turn(base, model) == {}
     on = base.model_copy(update={"tools_enabled": True})
-    assert set(tools_for_turn(on, model)) == {
-        "get_business_info",
-        "lookup_product",
-        "get_order_status",
-        "calculate_quote",
-    }
+    assert set(tools_for_turn(on, model)) == set(BY_NAME)
     assert tools_for_turn(on, model.model_copy(update={"tools": False})) == {}
 
 
@@ -137,12 +132,7 @@ async def test_a_tool_call_is_run_recorded_and_answered(
     assert next(d for e, d in events if e == "tool_finished")["status"] == "ok"
 
     first, second = app.state.provider.requests[-2:]
-    assert {t.name for t in first.tools} == {
-        "get_business_info",
-        "lookup_product",
-        "get_order_status",
-        "calculate_quote",
-    }
+    assert {t.name for t in first.tools} == set(BY_NAME)
     assert TOOL_RULES in first.messages[0].content
     [result] = tool_results(app)
     assert result["status"] == "ok"
@@ -317,9 +307,27 @@ async def test_steps_have_labels_live_and_after_reload(
     msgs = (await alice.get(f"/api/conversations/{cid}/messages")).json()
     assert msgs[0]["tools"] == []
     assert msgs[1]["tools"] == [
-        {"step": 1, "name": "lookup_product", "label": "Look up product EL-PH-2210", "status": "ok"},
-        {"step": 1, "name": "get_business_info", "label": "Get the shop's contact details", "status": "ok"},
-        {"step": 1, "name": "lookup_product", "label": "Look up “x”", "status": "invalid_args"},
+        {
+            "step": 1,
+            "name": "lookup_product",
+            "label": "Look up product EL-PH-2210",
+            "status": "ok",
+            "action": None,
+        },
+        {
+            "step": 1,
+            "name": "get_business_info",
+            "label": "Get the shop's contact details",
+            "status": "ok",
+            "action": None,
+        },
+        {
+            "step": 1,
+            "name": "lookup_product",
+            "label": "Look up “x”",
+            "status": "invalid_args",
+            "action": None,
+        },
     ]
     assert "result" not in str(msgs[1]["tools"])  # raw results never reach the browser
 

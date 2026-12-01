@@ -164,6 +164,14 @@ export function useConversationChat(conversationId: string | undefined) {
               tools: (m.tools ?? []).map((t) => (t.id === ev.data.id ? { ...t, status: ev.data.status } : t)),
             }));
             break;
+          case "confirmation_required":
+            patch(current, (m) => ({
+              ...m,
+              tools: (m.tools ?? []).map((t) =>
+                t.id === ev.data.id ? { ...t, status: "awaiting_confirmation", action: ev.data.action } : t,
+              ),
+            }));
+            break;
           case "citations":
             patch(current, (m) => ({ ...m, citations: ev.data.citations }));
             break;

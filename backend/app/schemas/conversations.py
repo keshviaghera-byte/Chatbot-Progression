@@ -62,13 +62,28 @@ class CitationOut(BaseModel):
     status: str
 
 
+class SummaryRow(BaseModel):
+    label: str
+    value: str
+
+
+class ActionOut(BaseModel):
+    """V4 step 5: a step that waits for (or got) the customer's decision: the confirmation card."""
+
+    id: uuid.UUID
+    summary: list[SummaryRow]
+    expires_at: datetime | None
+    outcome: str | None = None  # e.g. "Ticket TKT-000012", once confirmed
+
+
 class ToolStepOut(BaseModel):
     """V4: a tool step of a reply as the customer sees it: a label and an outcome, never raw results."""
 
     step: int
     name: str
     label: str
-    status: str
+    status: str  # a tool status, or "expired" for an action nobody confirmed in time
+    action: ActionOut | None = None
 
 
 class MessageOut(BaseModel):
@@ -86,3 +101,10 @@ class MessageOut(BaseModel):
     client_message_id: uuid.UUID | None
     reply_to_id: uuid.UUID | None
     created_at: datetime
+
+
+class ActionDecisionOut(BaseModel):
+    """V4 step 5: after Confirm / Cancel: the step's new state and, after a confirm, the reply added."""
+
+    step: ToolStepOut
+    message: MessageOut | None = None

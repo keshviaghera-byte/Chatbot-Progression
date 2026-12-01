@@ -117,6 +117,7 @@ export function SettingsPage() {
           />
           <NumberField label="Tool steps per reply" hint="After the last step the assistant must answer without tools. Fewer steps = fewer AI requests." value={draft.tool_max_steps} min={1} max={5} onChange={(v) => set("tool_max_steps", v)} problems={fieldProblems("tool_max_steps")} />
           <NumberField label="Tool calls per step" hint="Extra calls in one step are skipped." value={draft.tool_max_calls_per_step} min={1} max={5} onChange={(v) => set("tool_max_calls_per_step", v)} problems={fieldProblems("tool_max_calls_per_step")} />
+          <NumberField label="Minutes to confirm an action" hint="An action the assistant prepared (like a support ticket) is only done when the customer confirms it in time." value={draft.tool_confirmation_minutes} min={5} max={1440} onChange={(v) => set("tool_confirmation_minutes", v)} problems={fieldProblems("tool_confirmation_minutes")} />
         </div>
       )}
 

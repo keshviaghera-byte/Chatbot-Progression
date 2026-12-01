@@ -57,3 +57,52 @@ test("tool steps are shown above the reply, the progress note is not part of it,
 
   await setTools(page, false); // other specs expect plain replies
 });
+
+test("a support ticket is only created after the customer confirms the card", async ({ page }) => {
+  await login(page);
+  await setTools(page, true);
+
+  const ask = (text: string) =>
+    `${text} [fake:tool:create_support_ticket {"topic": "delivery", "description": "Parcel marked delivered but never arrived."}]`;
+
+  // Cancel: nothing is created.
+  await page.goto("/");
+  await page.getByLabel("Message").fill(ask("I need a person."));
+  await page.getByLabel("Message").press("Enter");
+  let card = page.getByTestId("action-card").last();
+  await expect(card).toHaveAttribute("data-status", "awaiting_confirmation");
+  await card.getByRole("button", { name: "Cancel" }).click();
+  await expect(card).toHaveAttribute("data-status", "rejected");
+  await expect(card).toContainText("Nothing was done.");
+
+  // Confirm: one ticket, and the assistant says so.
+  await page.goto("/");
+  await page.getByLabel("Message").fill(ask("Please raise a ticket."));
+  await page.getByLabel("Message").press("Enter");
+  card = page.getByTestId("action-card").last();
+  await expect(card).toContainText("Create a support ticket?");
+  await expect(card).toContainText("Parcel marked delivered but never arrived.");
+  await expect(page.getByTestId("tool-step").last()).toHaveAttribute("data-status", "awaiting_confirmation");
+  await page.screenshot({ path: shots("51-chat-confirm-card"), fullPage: true });
+  await card.getByRole("button", { name: "Confirm" }).click();
+  await expect(card).toHaveAttribute("data-status", "confirmed");
+  await expect(card).toContainText(/Ticket TKT-\d{6}/);
+  const reference = (await card.textContent())!.match(/TKT-\d{6}/)![0];
+  await expect(page.getByTestId("assistant-message").last()).toContainText(`support ticket ${reference}`);
+  await expect(card.getByRole("button", { name: "Confirm" })).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByTestId("action-card").last()).toHaveAttribute("data-status", "confirmed");
+
+  // The admin sees it in Admin → Tickets and can close it.
+  await page.goto("/admin/tickets");
+  const row = page.getByTestId("ticket").filter({ hasText: reference });
+  await expect(row).toContainText("Delivery");
+  await page.screenshot({ path: shots("52-admin-tickets"), fullPage: true });
+  await row.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByTestId("ticket").filter({ hasText: reference })).toHaveCount(0);
+  await page.getByRole("tab", { name: "closed" }).click();
+  await expect(page.getByTestId("ticket").filter({ hasText: reference })).toBeVisible();
+
+  await setTools(page, false);
+});

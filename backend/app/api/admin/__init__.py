@@ -10,6 +10,7 @@ from app.api.admin import (
     knowledge,
     settings,
     techniques,
+    tickets,
     usage,
     users,
 )
@@ -24,3 +25,4 @@ router.include_router(knowledge.router)
 router.include_router(techniques.router)
 router.include_router(evals.router)
 router.include_router(eval_datasets.router)
+router.include_router(tickets.router)

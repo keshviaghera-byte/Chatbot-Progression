@@ -565,6 +565,11 @@ class ChatService:
                             "event": "tool_finished",
                             "data": {"step": step, "id": o.call.id, "name": o.call.name, "status": o.status},
                         }
+                        if o.status == "awaiting_confirmation":
+                            yield {"event": "confirmation_required", "data": self._pending(step, o, turn)}
+                    if any(o.status == "awaiting_confirmation" for o in step_outcomes):
+                        # Plan §D: an action stops the tool loop; the model only explains what to confirm.
+                        tools_withdrawn = True
                     messages = [
                         *messages,
                         ChatMessage("assistant", note, tool_calls=tuple(calls)),
@@ -657,16 +662,41 @@ class ChatService:
 
         out = []
         limit = self.runtime.tool_max_calls_per_step
+        pending = False
         for i, call in enumerate(calls):
             if i >= limit:
                 out.append(
                     tools_base.ToolOutcome(call, "skipped", error=f"At most {limit} tool calls per step.")
                 )
                 continue
+            tool = turn.tools.get(call.name)
+            if pending and tool is not None and tool.effect != "read":
+                # One action to confirm at a time: the customer decides on one card, not a list.
+                out.append(
+                    tools_base.ToolOutcome(
+                        call, "skipped", error="One action at a time: the customer must confirm the first."
+                    )
+                )
+                continue
             outcome = await tools_base.execute(turn.tools, call, context)
+            pending = pending or outcome.status == "awaiting_confirmation"
             log.info("tool.called", tool=call.name, status=outcome.status, latency_ms=outcome.latency_ms)
             out.append(outcome)
         return out
+
+    @staticmethod
+    def _pending(step: int, o: tools_base.ToolOutcome, turn: Turn) -> dict[str, Any]:
+        """The confirmation card's data while streaming (the messages API returns the same later)."""
+        tool = turn.tools[o.call.name]
+        return {
+            "step": step,
+            "id": o.call.id,
+            "action": {
+                "id": str(o.record_id),
+                "summary": tool.summary(tool.Input.model_validate(o.arguments)),
+                "expires_at": o.expires_at.isoformat() if o.expires_at else None,
+            },
+        }
 
     # ------------------------------------------------------------------ summaries
 
@@ -1047,6 +1077,7 @@ class ChatService:
                 for position, (step, o) in enumerate(tool_outcomes):
                     db.add(
                         ToolCallRecord(
+                            id=o.record_id,
                             conversation_id=turn.conversation_id,
                             message_id=turn.assistant_message_id,
                             user_id=turn.user_id,
@@ -1059,6 +1090,7 @@ class ChatService:
                             result=o.result,
                             error=o.error,
                             latency_ms=o.latency_ms,
+                            expires_at=o.expires_at,
                         )
                     )
                 await db.execute(

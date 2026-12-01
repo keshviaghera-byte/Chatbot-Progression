@@ -12,6 +12,8 @@ from app.api.deps import CurrentUser, DbSession, Registry, Runtime
 from app.conversations import service
 from app.db.models import MessageSource, ToolCallRecord
 from app.schemas.conversations import (
+    ActionDecisionOut,
+    ActionOut,
     CitationOut,
     ConversationCreate,
     ConversationOut,
@@ -19,6 +21,7 @@ from app.schemas.conversations import (
     MessageOut,
     ToolStepOut,
 )
+from app.tools import actions
 from app.tools.base import label_for
 from app.tools.registry import BY_NAME
 
@@ -106,12 +109,56 @@ async def _tool_steps_for(db, message_ids: list[uuid.UUID]) -> dict[uuid.UUID, l
     )
     out: dict[uuid.UUID, list[ToolStepOut]] = {}
     for r in rows:
-        out.setdefault(r.message_id, []).append(
-            ToolStepOut(
-                step=r.step, name=r.tool, label=label_for(BY_NAME, r.tool, r.arguments), status=r.status
-            )
-        )
+        out.setdefault(r.message_id, []).append(_step_out(r))
     return out
+
+
+def _step_out(r: ToolCallRecord) -> ToolStepOut:
+    return ToolStepOut(
+        step=r.step,
+        name=r.tool,
+        label=label_for(BY_NAME, r.tool, r.arguments),
+        status=actions.shown_status(r),
+        action=_action_out(r),
+    )
+
+
+def _action_out(r: ToolCallRecord) -> ActionOut | None:
+    """The confirmation card of a draft/action step (rebuilt from the stored, validated arguments)."""
+    tool = BY_NAME.get(r.tool)
+    if (
+        tool is None
+        or tool.effect == "read"
+        or r.status not in ("awaiting_confirmation", "confirmed", "rejected")
+    ):
+        return None
+    try:
+        summary = tool.summary(tool.Input.model_validate(r.arguments))
+    except ValueError:
+        summary = []
+    outcome = None
+    if r.status == "confirmed" and isinstance(r.result, dict) and r.result.get("ticket"):
+        outcome = f"Ticket {r.result['ticket']}"
+    return ActionOut(id=r.id, summary=summary, expires_at=r.expires_at, outcome=outcome)
+
+
+@router.post("/{conversation_id}/actions/{action_id}/confirm", response_model=ActionDecisionOut)
+async def confirm_action(
+    conversation_id: uuid.UUID, action_id: uuid.UUID, user: CurrentUser, db: DbSession, runtime: Runtime
+) -> ActionDecisionOut:
+    """V4 step 5: the customer's Confirm on a card. Runs the action at most once (app/tools/actions.py)."""
+    _bind(conversation_id)
+    rec, reply = await actions.confirm(db, user, conversation_id, action_id, runtime)
+    return ActionDecisionOut(step=_step_out(rec), message=MessageOut.model_validate(reply) if reply else None)
+
+
+@router.post("/{conversation_id}/actions/{action_id}/reject", response_model=ActionDecisionOut)
+async def reject_action(
+    conversation_id: uuid.UUID, action_id: uuid.UUID, user: CurrentUser, db: DbSession
+) -> ActionDecisionOut:
+    _bind(conversation_id)
+    rec = await actions.reject(db, user, conversation_id, action_id)
+    return ActionDecisionOut(step=_step_out(rec))
 
 
 def _citation_status(src: MessageSource) -> str:

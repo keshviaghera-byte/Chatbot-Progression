@@ -7,8 +7,15 @@ from app.providers.registry import ModelInfo
 from app.tools.base import Tool
 from app.tools.catalog import BusinessInfo, LookupProduct
 from app.tools.orders import CalculateQuote, GetOrderStatus
+from app.tools.tickets import CreateSupportTicket
 
-ALL_TOOLS: tuple[Tool, ...] = (BusinessInfo(), LookupProduct(), GetOrderStatus(), CalculateQuote())
+ALL_TOOLS: tuple[Tool, ...] = (
+    BusinessInfo(),
+    LookupProduct(),
+    GetOrderStatus(),
+    CalculateQuote(),
+    CreateSupportTicket(),
+)
 BY_NAME: dict[str, Tool] = {t.name: t for t in ALL_TOOLS}
 
 

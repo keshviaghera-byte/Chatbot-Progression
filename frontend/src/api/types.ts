@@ -30,8 +30,18 @@ export type Message = {
   tools?: ToolStep[];
 };
 
-/** "running" only while streaming; otherwise the backend's tool-call status. */
-export type ToolStep = { step: number; name: string; label: string; status: string; id?: string };
+/** "running" only while streaming; otherwise the backend's tool-call status ("expired": not confirmed in time). */
+export type ToolStep = { step: number; name: string; label: string; status: string; id?: string; action?: ToolAction | null };
+
+/** V4 step 5: an action the assistant prepared, done only when the customer confirms (the card). */
+export type ToolAction = {
+  id: string;
+  summary: { label: string; value: string }[];
+  expires_at: string | null;
+  outcome?: string | null;
+};
+
+export type ActionDecision = { step: ToolStep; message: Message | null };
 
 export type ModelInfo = {
   id: string;
@@ -75,6 +85,7 @@ export type StreamEvent =
       data: { step: number; note: string; calls: { id: string; name: string; label: string }[] };
     }
   | { event: "tool_finished"; data: { step: number; id: string; name: string; status: string } }
+  | { event: "confirmation_required"; data: { step: number; id: string; action: ToolAction } }
   | { event: "error"; data: StreamErrorData };
 
 // --- V2: documents, citations, admin (backend/app/schemas/{documents,admin,conversations}.py) ---
@@ -175,6 +186,7 @@ export type RuntimeSettings = {
   tools_enabled: boolean;
   tool_max_steps: number;
   tool_max_calls_per_step: number;
+  tool_confirmation_minutes: number;
   registration_open: boolean;
   daily_token_limit_per_user: number;
   usage_day_timezone: string;
@@ -247,6 +259,20 @@ export type UsageReport = {
     tokens_per_minute: number | null;
     last_seen: Record<string, string | null> | null;
   };
+};
+
+export type SupportTicket = {
+  id: string;
+  reference: string;
+  topic: string;
+  topic_label: string;
+  description: string;
+  order_number: string | null;
+  status: "open" | "closed";
+  user_email: string | null;
+  conversation_id: string | null;
+  created_at: string;
+  updated_at: string;
 };
 
 export type KnowledgeGap = {

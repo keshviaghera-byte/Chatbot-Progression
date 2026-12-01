@@ -5,6 +5,7 @@ import type {
   ChunkText,
   KnowledgeDocument,
   KnowledgeGap,
+  SupportTicket,
   PageText,
   EmbeddingStatus,
   EvalCaseInfo,
@@ -65,6 +66,9 @@ export const adminApi = {
   updateGap: (id: string, status: "open" | "resolved") =>
     request<KnowledgeGap>("PATCH", `/api/admin/knowledge-gaps/${id}`, { status }),
   deleteGap: (id: string) => request<void>("DELETE", `/api/admin/knowledge-gaps/${id}`),
+  tickets: (status?: "open" | "closed") => request<SupportTicket[]>("GET", `/api/admin/tickets${qs({ status })}`),
+  updateTicket: (id: string, status: "open" | "closed") =>
+    request<SupportTicket>("PATCH", `/api/admin/tickets/${id}`, { status }),
   // V3.5 evaluations
   evalRuns: () => request<{ items: EvalRunSummary[] }>("GET", "/api/admin/evals"),
   evalRun: (id: string) => request<EvalRunDetail>("GET", `/api/admin/evals/${id}`),

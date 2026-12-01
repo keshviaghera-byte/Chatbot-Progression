@@ -7,6 +7,9 @@ For every call the backend (never the model) does, in order:
 4. run it with its timeout (else `timeout` / `error`);
 5. normalise the result to a small JSON object, cut to `MAX_RESULT_CHARS`.
 
+A `draft`/`action` tool is never run at step 4: its call is checked (`prepare`) and becomes a pending
+action (`awaiting_confirmation`) that only the customer's click runs (app/tools/actions.py, plan §D).
+
 The user, the conversation and the database come from `ToolContext`, built by the backend from the
 session: a tool never takes a user id from its arguments.
 """
@@ -19,6 +22,7 @@ import time
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from typing import Any, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, ValidationError
@@ -48,6 +52,8 @@ class ToolContext:
     conversation_id: uuid.UUID
     runtime: RuntimeSettings
     is_admin: bool = False
+    # Set only when a confirmed action runs: the pending call being carried out (idempotency key).
+    action_id: uuid.UUID | None = None
 
 
 class ToolInput(BaseModel):
@@ -76,6 +82,20 @@ class Tool:
 
     async def run(self, ctx: ToolContext, args: Any) -> dict[str, Any]:
         raise NotImplementedError
+
+    # --- draft/action tools only (effect != "read")
+
+    async def prepare(self, ctx: ToolContext, args: Any) -> str | None:
+        """Checks before asking the customer to confirm; a message means the call is refused."""
+        return None
+
+    def summary(self, args: Any) -> list[dict[str, str]]:
+        """What will happen, as label/value rows for the confirmation card."""
+        return []
+
+    def done_message(self, result: dict[str, Any]) -> str:
+        """The reply added to the chat once the confirmed action ran."""
+        return "Done."
 
     def spec(self) -> ToolSpec:
         return ToolSpec(name=self.name, description=self.description, parameters=compact_schema(self.Input))
@@ -122,7 +142,23 @@ def spec_tokens(specs: list[ToolSpec] | tuple[ToolSpec, ...]) -> int:
     return len(text) // 2 + 20
 
 
-Status = Literal["ok", "invalid_args", "unknown_tool", "forbidden", "timeout", "error", "skipped"]
+Status = Literal[
+    "ok",
+    "invalid_args",
+    "unknown_tool",
+    "forbidden",
+    "timeout",
+    "error",
+    "skipped",
+    "awaiting_confirmation",
+    "confirmed",
+    "rejected",
+]
+
+AWAITING_NOTE = (
+    "Nothing has been done yet. The customer sees a card with Confirm and Cancel under your reply and "
+    "must press Confirm. Tell them briefly what will happen and ask them to confirm; never say it is done."
+)
 
 
 @dataclass
@@ -133,6 +169,9 @@ class ToolOutcome:
     result: dict[str, Any] | None = None
     error: str | None = None
     latency_ms: int = 0
+    # The tool_calls row id (known before it is stored, so a pending action can be named while streaming).
+    record_id: uuid.UUID = field(default_factory=uuid.uuid4)
+    expires_at: datetime | None = None
 
     def model_content(self) -> str:
         """The `tool` message for the model: JSON, with our block tags neutralised (untrusted data)."""
@@ -236,6 +275,25 @@ async def execute(
             if not tool.allowed(ctx):
                 return done(
                     ToolOutcome(call, "forbidden", arguments, error="You are not allowed to use this.")
+                )
+            if tool.effect != "read":
+                problem = await asyncio.wait_for(tool.prepare(ctx, args), tool.timeout_s)
+                if problem:
+                    return done(ToolOutcome(call, "invalid_args", arguments, error=problem))
+                minutes = ctx.runtime.tool_confirmation_minutes
+                pending = {
+                    "awaiting_confirmation": True,
+                    "what": {row["label"]: row["value"] for row in tool.summary(args)},
+                    "note": AWAITING_NOTE,
+                }
+                return done(
+                    ToolOutcome(
+                        call,
+                        "awaiting_confirmation",
+                        arguments,
+                        result=normalise(pending),
+                        expires_at=datetime.now(UTC) + timedelta(minutes=minutes),
+                    )
                 )
             result = await asyncio.wait_for(tool.run(ctx, args), tool.timeout_s)
     except TimeoutError:

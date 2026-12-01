@@ -16,7 +16,7 @@ import { useAssistantInfo } from "./attachmentsData";
 import { ChatActionsContext } from "./chatActions";
 import { NoImage, Paragraph, SafeLink, SourcePanel, SourcesList } from "./Citations";
 import { CitationsContext, remarkAssistant, sortCitations } from "./citationsData";
-import { ToolSteps } from "./ToolSteps";
+import { ActionCards, ToolSteps } from "./ToolSteps";
 import type { Notice, UiError } from "./useConversationChat";
 
 type Custom = {
@@ -194,6 +194,7 @@ function AssistantMessage() {
             </div>
           )}
           {running && !hasText && <TypingDots />}
+          <ActionCards steps={custom?.tools ?? []} replyRunning={running} />
           {citations && citations.length > 0 && <SourcesList citations={citations} />}
           {custom?.note && (
             <p data-testid="message-note" className="mt-1.5 px-1 text-xs text-muted-foreground">

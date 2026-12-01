@@ -16,6 +16,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Identity,
     Index,
     Integer,
     LargeBinary,
@@ -46,7 +47,22 @@ EVAL_KINDS = ("retrieval", "answers")
 EVAL_STATUSES = ("queued", "running", "cancelling", "succeeded", "failed", "cancelled")
 EVAL_SOURCES = ("admin", "cli", "import")
 # V4 tool calls (app/tools/): what happened to each call the model asked for.
-TOOL_CALL_STATUSES = ("ok", "invalid_args", "unknown_tool", "forbidden", "timeout", "error", "skipped")
+TOOL_CALL_STATUSES = (
+    "ok",
+    "invalid_args",
+    "unknown_tool",
+    "forbidden",
+    "timeout",
+    "error",
+    "skipped",
+    # V4 step 5: a draft/action call waits for the customer's click (docs/v4-plan.md §D). "Expired" is not
+    # stored: it is an awaiting call past `expires_at`.
+    "awaiting_confirmation",
+    "confirmed",
+    "rejected",
+)
+TICKET_STATUSES = ("open", "closed")
+TICKET_TOPICS = ("order", "delivery", "return_refund", "payment", "product", "account", "other")
 # V4 demo orders: the statuses of the Kartivo order-tracking guide
 # (docs/eval/kartivo/kb/order-tracking-guide.txt).
 ORDER_STATUSES = (
@@ -649,8 +665,50 @@ class ToolCallRecord(Base):
     # Order of the call within its step (the model's order; rows of one reply share created_at).
     position: Mapped[int] = mapped_column(Integer, nullable=False)
     arguments: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
-    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    status: Mapped[str] = mapped_column(String(24), nullable=False)
     result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     error: Mapped[str | None] = mapped_column(Text)
     latency_ms: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = _created_at()
+    # V4 step 5, for calls that need the customer's confirmation: until when, and when it was decided.
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class SupportTicket(Base):
+    """V4 step 5: a support ticket, created only when the customer confirms the assistant's draft.
+
+    `action_id` (unique) is the confirmed tool call: one confirmation can never create two tickets.
+    Shown to admins in Admin -> Tickets as `TKT-` + the zero-padded `number`."""
+
+    __tablename__ = "support_tickets"
+    __table_args__ = (
+        CheckConstraint(f"status IN {TICKET_STATUSES}", name="ck_support_tickets_status"),
+        CheckConstraint(f"topic IN {TICKET_TOPICS}", name="ck_support_tickets_topic"),
+        Index("ix_support_tickets_status_created", "status", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    number: Mapped[int] = mapped_column(BigInteger, Identity(), unique=True, nullable=False)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    conversation_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("conversations.id", ondelete="SET NULL")
+    )
+    action_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("tool_calls.id", ondelete="SET NULL"), unique=True
+    )
+    topic: Mapped[str] = mapped_column(String(24), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    order_number: Mapped[str | None] = mapped_column(String(16))
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="open")
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+    @property
+    def reference(self) -> str:
+        return f"TKT-{self.number:06d}"
