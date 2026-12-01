@@ -64,7 +64,7 @@ export function AdminMemoryPage() {
         <div className="grid gap-4 sm:grid-cols-3">
           <NumberField label="Learn every N customer messages" value={draft.memory_extract_every} min={1} max={20} onChange={(v) => set("memory_extract_every", v)} problems={fieldProblems("memory_extract_every")} />
           <NumberField label="Memories per reply (most relevant)" value={draft.memory_top_k} min={1} max={10} onChange={(v) => set("memory_top_k", v)} problems={fieldProblems("memory_top_k")} />
-          <NumberField label="Minimum relevance (0–1)" hint="Higher = fewer, more related memories in each reply." value={draft.memory_min_score} min={0} max={1} step={0.05} onChange={(v) => set("memory_min_score", v)} problems={fieldProblems("memory_min_score")} />
+          <NumberField label="Minimum relevance (0–1)" hint="Higher = fewer, more related memories in each reply." value={draft.memory_min_score} min={0} max={1} step={0.01} onChange={(v) => set("memory_min_score", v)} problems={fieldProblems("memory_min_score")} />
           <NumberField label="Memory tokens per request" hint="Dropped before documents when space is short." value={draft.memory_budget_tokens} min={50} max={1000} onChange={(v) => set("memory_budget_tokens", v)} problems={fieldProblems("memory_budget_tokens")} />
           <NumberField label="Forget ongoing issues after (days)" value={draft.memory_context_days} min={7} max={365} onChange={(v) => set("memory_context_days", v)} problems={fieldProblems("memory_context_days")} />
           <NumberField label="Memories per customer (at most)" value={draft.memory_max_per_user} min={10} max={1000} onChange={(v) => set("memory_max_per_user", v)} problems={fieldProblems("memory_max_per_user")} />

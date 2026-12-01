@@ -33,6 +33,9 @@ How it works: `docs/v5-architecture.md`. Security: `docs/v5-security.md`. Measur
   Both are well within the approved quota.
 - **Checks:** ruff, TypeScript, oxlint (0 warnings), production build.
 
+- **Browser bug found in the final run:** the relevance field's step (0.05) made 0.42 an invalid form value, so Admin →
+  Memory couldn't be saved. Now the step is 0.01; e2e 32/32 afterwards.
+
 ## Not verified
 
 - **The chat model's use of memories in its wording** ("you mentioned you live in Pune"). The evaluation
