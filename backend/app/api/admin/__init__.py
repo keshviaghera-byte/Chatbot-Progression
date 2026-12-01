@@ -8,6 +8,7 @@ from app.api.admin import (
     eval_datasets,
     evals,
     knowledge,
+    memory,
     settings,
     techniques,
     tickets,
@@ -28,3 +29,4 @@ router.include_router(evals.router)
 router.include_router(eval_datasets.router)
 router.include_router(tickets.router)
 router.include_router(tools.router)
+router.include_router(memory.router)

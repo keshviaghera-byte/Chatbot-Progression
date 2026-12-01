@@ -7,6 +7,7 @@ import type {
   KnowledgeGap,
   SupportTicket,
   DemoDataResult,
+  MemoryStats,
   ToolCallList,
   ToolsResponse,
   PageText,
@@ -70,6 +71,11 @@ export const adminApi = {
     request<KnowledgeGap>("PATCH", `/api/admin/knowledge-gaps/${id}`, { status }),
   deleteGap: (id: string) => request<void>("DELETE", `/api/admin/knowledge-gaps/${id}`),
   tools: () => request<ToolsResponse>("GET", "/api/admin/tools"),
+  memoryStats: () => request<MemoryStats>("GET", "/api/admin/memory/stats"),
+  memoryAccount: (email: string) =>
+    request<{ email: string; enabled: boolean | null; memories: number }>("GET", `/api/admin/memory/account${qs({ email })}`),
+  deleteAccountMemory: (email: string) =>
+    request<{ email: string; deleted: number }>("POST", "/api/admin/memory/account/delete", { email }),
   toolCalls: (p: { tool?: string; status?: string; user?: string; cursor?: string | null }) =>
     request<ToolCallList>("GET", `/api/admin/tool-calls${qs(p)}`),
   loadDemoProducts: () => request<DemoDataResult>("POST", "/api/admin/demo-data/products"),

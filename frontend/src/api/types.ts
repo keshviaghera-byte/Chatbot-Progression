@@ -217,6 +217,14 @@ export type RuntimeSettings = {
   tool_max_calls_per_step: number;
   tool_confirmation_minutes: number;
   disabled_tools: string[];
+  memory_enabled: boolean;
+  memory_auto_extract: boolean;
+  memory_extract_every: number;
+  memory_top_k: number;
+  memory_min_score: number;
+  memory_budget_tokens: number;
+  memory_context_days: number;
+  memory_max_per_user: number;
   registration_open: boolean;
   daily_token_limit_per_user: number;
   usage_day_timezone: string;
@@ -331,6 +339,14 @@ export type ToolCallItem = {
 };
 
 export type ToolCallList = { items: ToolCallItem[]; next_cursor: string | null };
+
+export type MemoryStats = {
+  customers: { on: number; off: number; undecided: number };
+  customers_with_memories: number;
+  memories: { preference: number; profile: number; context: number };
+  kept_for_undo: number;
+  extractions: { days: number; runs: number; explicit: number; failed: number; proposed: number; stored: number; tokens: number; dropped: Record<string, number> };
+};
 
 export type DemoDataResult = { products: number; orders: string[]; email: string | null };
 

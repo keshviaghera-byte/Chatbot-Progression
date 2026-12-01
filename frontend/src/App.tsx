@@ -8,6 +8,7 @@ import { AuthPage } from "./features/auth/AuthPage";
 import { useSession } from "./features/auth/useSession";
 import { ChatPage } from "./features/chat/ChatPage";
 import { Sidebar } from "./features/conversations/Sidebar";
+import { AdminMemoryPage } from "./features/admin/AdminMemoryPage";
 import { AdminLayout } from "./features/admin/AdminLayout";
 import { AuditLog } from "./features/admin/AuditLog";
 import { DocumentDetail } from "./features/admin/DocumentDetail";
@@ -136,6 +137,7 @@ export default function App() {
                   <Route path="gaps" element={<GapsPage />} />
                   <Route path="tickets" element={<TicketsPage />} />
                   <Route path="tools" element={<ToolsPage />} />
+                  <Route path="memory" element={<AdminMemoryPage />} />
                   <Route path="audit" element={<AuditLog />} />
                 </Route>
               </Route>
