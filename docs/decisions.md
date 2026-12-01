@@ -103,3 +103,11 @@ Memory page (`/memory`, in the sidebar):
 - export JSON;
 - delete all with an inline confirmation (no browser dialog). | Roadmap §34.5 (inspect and delete); visible notices instead of silent storage (owner decision 2); no `window.confirm` so tests and assistive tech never get stuck | — |
 | 88 | 2026-12-01 | **V5 step 5: Admin → Memory.** The settings (`memory_enabled`, automatic learning, every N messages, top-k, minimum relevance, token budget, days to forget ongoing issues, per-customer limit) are ordinary runtime settings: validated, versioned, audited. The page shows **numbers only**: customers on/off/not asked, customers with memories, memories per kind, versions kept for Undo, and for the last 7 days learning runs (asked/failed), tokens, proposed vs stored, and why proposals were not stored (from `memory_extractions`, which holds no text). One action: look up an account (count only) and delete all its memories, audited as `memory.delete_account` | Owner decision 5 (admins never see content); a deletion route for customers who ask the shop rather than use the Memory page | A legal need for admins to export a customer's memories (would need its own audit and purpose) |
+| 89 | 2026-12-01 | **V5 step 6: memory security suite** (`docs/v5-security.md`, `test_memory_security.py`). With an extraction model that obeys planted instructions, the tests check the **extraction prompt itself**: a poisoned knowledge-base document, a poisoned tool result and an assistant reply never reach it, so nothing they say becomes a memory. Also covered:
+- identity claims are refused;
+- an instruction inside a stored memory stays escaped data in the block;
+- forged refs can't touch another customer's memory, and every memory API is 404 across accounts;
+- a card number in the quote blocks even a harmless-sounding memory;
+- contact details in quotes are masked;
+- no extraction call is made over the daily limit;
+- deletion leaves no trace in tables, prompts, export or logs. | Roadmap §34.3/§34.6/§34.7; memory poisoning is the new risk V5 adds | A semantic (model-based) sensitive-data check if the pattern filter proves too narrow in the memory evaluation |
