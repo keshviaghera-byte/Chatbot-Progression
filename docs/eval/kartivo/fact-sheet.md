@@ -162,8 +162,9 @@ amount.
 
 - AWB = Air Waybill number, the courier's tracking ID.
 - If an order shows "Delivered" but you didn't receive it, report it within **48 hours**.
-- The chatbot **cannot look up a specific order**. Customers check Account → Your Orders, or contact
-  support.
+- Customers check where an order is in Account → Your Orders, or contact support with the order number.
+  (The documents say nothing about whether the chat assistant can look orders up: with V4 tools on, it
+  looks up the signed-in customer's own orders.)
 
 ---
 

@@ -79,10 +79,10 @@ That is about 3,470 tokens per reply and about 53 requests, within the approved 
      order".
    - The model believed the document over its tool list. It told the customer to check
      Account → Your Orders, even when it had the order number.
-   - **Fix to try next:** a prompt rule such as "when a tool can do something a document says the
-     assistant can't, use the tool", or update the document once tools are live.
-   - This is not adopted yet. It must be measured with the next run (`--compare latest`), as V3 did for
-     every change.
+   - **Done since (decision #82):** the sentence was removed from the order-tracking guide and the FAQ,
+     including in the live knowledge base. Not re-measured yet: the next run (`--compare latest`) shows
+     the effect. A prompt rule ("when a tool can do something a document says the assistant can't, use
+     the tool") stays an option if misses remain.
 2. **Prices answered from the documents** (`product-sku-lower-case`, `product-name-price`). The
    catalogue documents have the same prices, so the answers were correct, but they weren't checked
    against live data. With real, changing prices this matters more. The same fix direction applies.

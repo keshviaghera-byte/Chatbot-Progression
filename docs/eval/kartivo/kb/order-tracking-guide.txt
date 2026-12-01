@@ -10,7 +10,7 @@ Open the Kartivo app or website and go to Account, then Your Orders. Select the 
 
 Kartivo also sends updates by SMS, email and app notification at important steps, such as when an order is shipped and when it is out for delivery.
 
-Please note that the Kartivo chat assistant cannot look up a specific order or tell you its live status. To check where your order is, use Account, then Your Orders, or contact Kartivo support with your order number.
+To check where your order is, use Account, then Your Orders, or contact Kartivo support with your order number.
 
 What is an AWB number
 

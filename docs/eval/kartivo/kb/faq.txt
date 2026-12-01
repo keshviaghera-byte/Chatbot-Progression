@@ -69,8 +69,8 @@ An AWB (Air Waybill) number is the courier's tracking ID. It appears once your o
 My order says delivered but I didn't get it. What should I do?
 Report an order that shows Delivered but was not received within 48 hours. See the Order tracking guide for details.
 
-Can the chatbot tell me where my order is?
-No. The chatbot cannot look up a specific order. Check Account, then Your Orders, or contact support. See the Order tracking guide for details.
+How can I see where my order is?
+Check Account, then Your Orders, or contact support with your order number. See the Order tracking guide for details.
 
 Cancellations
 

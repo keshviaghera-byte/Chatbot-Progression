@@ -68,9 +68,9 @@ How it works: `docs/v4-architecture.md`. Security: `docs/v4-security.md`. Measur
 
 ## Known limits
 
-- **A document can contradict a tool.** Kartivo's order-tracking guide says the assistant can't look up
-  orders, and the model often believes it. The fix (a prompt rule or an updated document) is not adopted
-  until measured.
+- **A document can contradict a tool.** Kartivo's order-tracking guide said the assistant can't look up
+  orders, and the model often believed it. The sentence has been removed (decision #82), but the effect
+  is not measured yet.
 - **Prices come from documents or tools.** The model sometimes answers prices from the catalogue
   documents instead of the tool. That's fine for the demo; with real, changing prices the documents must
   not carry prices, or the rule above applies.
@@ -84,8 +84,8 @@ How it works: `docs/v4-architecture.md`. Security: `docs/v4-security.md`. Measur
 
 - [x] Merge the V4 branches into `main` (done 2026-12-01).
 - [ ] Switch tools on for customers (Admin → Tools), and choose which tools.
-- [ ] Try the prompt rule "when a tool can do what a document says the assistant can't, use the tool",
-      measured with `dev.sh tools-eval --compare latest` (about 140k tokens and 53 requests), or update
-      the Kartivo order-tracking text.
+- [x] Remove "the chat assistant can't look up orders" from the Kartivo documents (done 2026-12-01,
+      decision #82, live knowledge base updated too).
+- [ ] Re-measure with `dev.sh tools-eval --compare latest` (about 140k tokens and 53 requests).
 - [ ] Ticket wording and topics (the confirmation reply is a fixed text, decision #78).
 - [ ] Whether a second model (gpt-oss-120b) should be evaluated with tools.
