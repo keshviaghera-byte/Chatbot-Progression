@@ -45,11 +45,15 @@ from app.db.models import (
     Document,
     KnowledgeGap,
     LlmCall,
+    Memory,
     Message,
+    MessageMemory,
     MessageSource,
     ToolCallRecord,
+    User,
 )
 from app.embeddings.base import Embedder
+from app.memory import service as memory_service
 from app.providers.base import (
     ChatMessage,
     ChatRequest,
@@ -130,6 +134,8 @@ class Turn:
     tools: dict[str, tools_base.Tool] = field(default_factory=dict)
     tool_tokens: int = 0
     token_ceiling: int | None = None
+    # V5: the memories given to the model in this turn ({id, text}), shown as "Used N memories".
+    memories: list[dict[str, str]] = field(default_factory=list)
 
 
 class ChatService:
@@ -191,9 +197,12 @@ class ChatService:
         await self._reject_duplicate(db, conversation_id, client_message_id)
         await self._reject_in_progress(db, conversation_id)
         gathered = await self._gather(db, plan, user_id, conversation_id)
+        recalled = await self._recall(db, user_id, conversation, plan, text)
 
         history = await self._history(db, conversation_id)
-        model, request, built, evidence = self._build_request(conversation, history, text, plan, gathered)
+        model, request, built, evidence, used = self._build_request(
+            conversation, history, text, plan, gathered, recalled
+        )
         await self._check_daily_limit(db, user_id, conversation_id, request, built, limit_exempt)
 
         next_seq = (history[-1].seq if history else 0) + 1
@@ -219,6 +228,7 @@ class ChatService:
         db.add(assistant)
         await db.flush()
         sources = self._add_sources(db, assistant.id, evidence)
+        memories = await self._record_memories(db, assistant.id, used)
         self._record_rewrite(db, plan, user_id, conversation_id)
         if next_seq == 1 and await _has_placeholder_title(db, conversation):
             conversation.title = _title_from(text)
@@ -241,6 +251,7 @@ class ChatService:
             },
             **self._turn_retrieval(text, evidence, sources, plan, gathered),
             **self._turn_tools(model),
+            memories=memories,
         )
 
     async def prepare_retry(
@@ -297,8 +308,9 @@ class ChatService:
 
         prior = [m for m in history if m.seq < question.seq]
         gathered = await self._gather(db, plan, user_id, conversation_id)
-        model, request, built, evidence = self._build_request(
-            conversation, prior, question.content, plan, gathered
+        recalled = await self._recall(db, user_id, conversation, plan, question.content)
+        model, request, built, evidence, used = self._build_request(
+            conversation, prior, question.content, plan, gathered, recalled
         )
         await self._check_daily_limit(db, user_id, conversation_id, request, built, limit_exempt)
 
@@ -308,7 +320,9 @@ class ChatService:
         await db.execute(delete(MessageSource).where(MessageSource.message_id == target.id))
         # V4: the retried reply runs its tools again; the failed attempt's steps would be misleading.
         await db.execute(delete(ToolCallRecord).where(ToolCallRecord.message_id == target.id))
+        await db.execute(delete(MessageMemory).where(MessageMemory.message_id == target.id))
         sources = self._add_sources(db, target.id, evidence)
+        memories = await self._record_memories(db, target.id, used)
         self._record_rewrite(db, plan, user_id, conversation_id)
         conversation.updated_at = func.now()
         await self._commit_guarded(db)
@@ -324,6 +338,7 @@ class ChatService:
             summarize_through_seq=self._summary_target(built),
             **self._turn_retrieval(question.content, evidence, sources, plan, gathered),
             **self._turn_tools(model),
+            memories=memories,
         )
 
     # ------------------------------------------------------------------ retrieval helpers
@@ -456,6 +471,31 @@ class ChatService:
             "trace": retrieval_trace(plan, gathered, evidence, min_score=self.runtime.retrieval_min_score),
         }
 
+    async def _recall(
+        self, db: AsyncSession, user_id: uuid.UUID, conversation: Conversation, plan: rag.Plan, text: str
+    ) -> list[tuple[Memory, float | None]]:
+        """V5: the customer's memories relevant to this message, or none (memory off for the shop or the
+        customer, a temporary chat, no embedder). Never fails the turn."""
+        if not self.runtime.memory_enabled or conversation.temporary or self.embedder is None:
+            return []
+        if await db.scalar(select(User.memory_enabled).where(User.id == user_id)) is not True:
+            return []
+        try:
+            vec = plan.query_vec or await anyio.to_thread.run_sync(self.embedder.embed_query, text)
+            return await memory_service.retrieve(db, self.embedder, user_id, vec, self.runtime)
+        except Exception as exc:
+            log.warning("memory.recall_failed", error_type=type(exc).__name__)
+            return []
+
+    async def _record_memories(
+        self, db: AsyncSession, message_id: uuid.UUID, used: list[tuple[Memory, float | None]]
+    ) -> list[dict[str, str]]:
+        for memory, score in used:
+            db.add(MessageMemory(message_id=message_id, memory_id=memory.id, score=score))
+            memory.use_count += 1
+            memory.last_used_at = func.now()
+        return [{"id": str(m.id), "text": m.text} for m, _ in used]
+
     def _turn_tools(self, model: ModelInfo) -> dict[str, Any]:
         tools = tools_for_turn(self.runtime, model)
         specs = [t.spec() for t in tools.values()]
@@ -496,6 +536,8 @@ class ChatService:
                     "model": turn.request.model,
                 },
             }
+            if turn.memories:
+                yield {"event": "memories_used", "data": {"memories": turn.memories}}
             try:
                 # V4 (docs/v4-plan.md §C): model step -> tools -> model step ..., at most tool_max_steps tool
                 # steps; the last step is sent without tools, which forces a text answer (decision #73).
@@ -830,6 +872,7 @@ class ChatService:
         text: str,
         plan: rag.Plan | None = None,
         gathered: rag.Gathered | None = None,
+        recalled: list[tuple[Memory, float | None]] | None = None,
     ):
         """Context with the V2 budget (§10.2): required = system message + new message; then evidence
         (customer files first, down to the minimum); then the summary; then history. Dropped in reverse."""
@@ -867,6 +910,21 @@ class ChatService:
                 "This message is too long for the assistant to process. Please shorten it.",
                 status_code=413,
             )
+        # V5: the customer's memories, at most memory_budget_tokens, before the evidence. When the budget is
+        # tight they go first: documents beat memories for business questions (docs/v5-plan.md §D).
+        used: list[tuple[Memory, float | None]] = []
+        memory_msg = None
+        for memory, score in recalled or []:
+            candidate = prompt.memory_message([m.text for m, _ in used] + [memory.text])
+            if estimate_message_tokens(candidate) > self.runtime.memory_budget_tokens:
+                break
+            used.append((memory, score))
+        if used:
+            memory_msg = prompt.memory_message([m.text for m, _ in used])
+            if required + estimate_message_tokens(memory_msg) + self.runtime.evidence_min_tokens > budget:
+                used, memory_msg = [], None
+            else:
+                required += estimate_message_tokens(memory_msg)
         header_tokens = estimate_message_tokens(
             prompt.evidence_message([], searched=True, notes=gathered.notes)
         )
@@ -909,7 +967,7 @@ class ChatService:
             user_message=user_text,
             budget_tokens=budget,
             summary=summary,
-            extra_system=[evidence_msg],
+            extra_system=[m for m in (memory_msg, evidence_msg) if m],
         )
         built = dataclasses.replace(built, estimated_tokens=built.estimated_tokens + tool_tokens)
         # Free-tier guard: one request larger than the per-minute token limit can never succeed.
@@ -929,7 +987,7 @@ class ChatService:
             reasoning_effort=model.reasoning_effort if model.reasoning else None,
             tools=specs,
         )
-        return model, request, built, evidence
+        return model, request, built, evidence, used
 
     async def _check_daily_limit(
         self,
@@ -1131,6 +1189,8 @@ class ChatService:
                 },
                 "answer": {"cited": cited, "provided": [s["label"] for s in turn.sources]},
             }
+        if turn.memories:
+            event.setdefault("trace", {})["memory"] = {"used": len(turn.memories)}  # never the text
         if turn.tools:
             event.setdefault("trace", {})["tools"] = {
                 "offered": sorted(turn.tools),

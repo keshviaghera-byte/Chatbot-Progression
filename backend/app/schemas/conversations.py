@@ -89,11 +89,19 @@ class ToolStepOut(BaseModel):
     action: ActionOut | None = None
 
 
+class MemoryRef(BaseModel):
+    """V5: a memory a reply was given (the owner's own memory: its text is theirs to see)."""
+
+    id: uuid.UUID
+    text: str
+
+
 class MessageOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     citations: list[CitationOut] = []
     tools: list[ToolStepOut] = []
+    memories: list[MemoryRef] = []
 
     id: uuid.UUID
     seq: int

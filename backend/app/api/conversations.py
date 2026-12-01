@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from app.api.deps import CurrentUser, DbSession, Registry, Runtime
 from app.conversations import service
-from app.db.models import MessageSource, ToolCallRecord
+from app.db.models import Memory, MessageMemory, MessageSource, ToolCallRecord
 from app.schemas.conversations import (
     ActionDecisionOut,
     ActionOut,
@@ -18,6 +18,7 @@ from app.schemas.conversations import (
     ConversationCreate,
     ConversationOut,
     ConversationUpdate,
+    MemoryRef,
     MessageOut,
     ToolStepOut,
 )
@@ -89,12 +90,32 @@ async def list_messages(conversation_id: uuid.UUID, user: CurrentUser, db: DbSes
     replies = [m.id for m in messages if m.role == "assistant"]
     by_message = await _citations_for(db, replies)
     steps = await _tool_steps_for(db, replies)
+    recalled = await _memories_for(db, user.id, replies)
     out = []
     for m in messages:
         item = MessageOut.model_validate(m)
         item.citations = by_message.get(m.id, [])
         item.tools = steps.get(m.id, [])
+        item.memories = recalled.get(m.id, [])
         out.append(item)
+    return out
+
+
+async def _memories_for(
+    db, user_id: uuid.UUID, message_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, list[MemoryRef]]:
+    """V5: the memories each reply was given (still existing ones; a deleted memory disappears here too)."""
+    if not message_ids:
+        return {}
+    rows = await db.execute(
+        select(MessageMemory.message_id, Memory.id, Memory.text)
+        .join(Memory, Memory.id == MessageMemory.memory_id)
+        .where(MessageMemory.message_id.in_(message_ids), Memory.user_id == user_id)
+        .order_by(Memory.kind, Memory.created_at)
+    )
+    out: dict[uuid.UUID, list[MemoryRef]] = {}
+    for message_id, memory_id, text in rows:
+        out.setdefault(message_id, []).append(MemoryRef(id=memory_id, text=text))
     return out
 
 
