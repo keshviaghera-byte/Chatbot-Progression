@@ -139,6 +139,7 @@ async def create(
         title=data.title or DEFAULT_TITLE,
         system_prompt=system_prompt or None,
         settings=resolve_settings(registry, data.settings, runtime=runtime, is_admin=is_admin),
+        temporary=data.temporary,
     )
     db.add(conversation)
     await db.commit()

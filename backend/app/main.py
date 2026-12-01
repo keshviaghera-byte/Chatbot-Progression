@@ -14,7 +14,7 @@ from fastapi import FastAPI
 from app.admin.ids import DEFAULT_ORG_ID
 from app.admin.orgs import ensure_default_org, sync_env_admins
 from app.admin.runtime import RuntimeSettingsStore
-from app.api import admin, assistant, attachments, auth, chat, conversations, health, models
+from app.api import admin, assistant, attachments, auth, chat, conversations, health, memory, models
 from app.chat.service import drain_background_tasks, release_abandoned_streams
 from app.core.config import Settings, get_settings
 from app.core.csrf import OriginCheckMiddleware
@@ -158,6 +158,7 @@ def create_app(settings: Settings | None = None, provider: ProviderAdapter | Non
         conversations.router,
         chat.router,
         attachments.router,
+        memory.router,
         admin.router,
     ):
         app.include_router(router)

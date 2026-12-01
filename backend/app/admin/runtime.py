@@ -87,6 +87,15 @@ class RuntimeSettings(BaseModel):
     tool_confirmation_minutes: int = Field(default=30, ge=5, le=1440)
     # V4 step 6: tools switched off one by one in Admin -> Tools (by name); the model never sees them.
     disabled_tools: list[str] = Field(default_factory=list, max_length=50)
+    # V5 memory (docs/v5-plan.md): off until an admin switches it on; then each customer opts in.
+    memory_enabled: bool = False
+    memory_auto_extract: bool = True
+    memory_extract_every: int = Field(default=3, ge=1, le=20)  # customer messages between extractions
+    memory_top_k: int = Field(default=5, ge=1, le=10)
+    memory_min_score: float = Field(default=0.5, ge=0.0, le=1.0)
+    memory_budget_tokens: int = Field(default=300, ge=50, le=1000)
+    memory_context_days: int = Field(default=90, ge=7, le=365)
+    memory_max_per_user: int = Field(default=200, ge=10, le=1000)
     # Access and limits
     registration_open: bool = True
     daily_token_limit_per_user: int = Field(default=0, ge=0, le=100_000_000)
@@ -145,6 +154,7 @@ class RuntimeSettings(BaseModel):
             mmr_lambda=settings.selection_mmr_lambda,
             compression_sentences=settings.evidence_compression_sentences,
             tools_enabled=settings.tools_enabled,
+            memory_enabled=settings.memory_enabled,
             registration_open=settings.registration_open,
             daily_token_limit_per_user=settings.daily_token_limit_per_user,
             usage_day_timezone=settings.usage_day_timezone,

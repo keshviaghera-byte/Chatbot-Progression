@@ -26,6 +26,8 @@ class ConversationCreate(BaseModel):
     title: str | None = Field(default=None, max_length=200)
     system_prompt: str | None = Field(default=None, max_length=MAX_SYSTEM_PROMPT_CHARS)
     settings: ModelSettingsIn | None = None
+    # V5: a temporary chat never reads or writes memory. Only set when creating (PATCH ignores it).
+    temporary: bool = False
 
     @field_validator("title", "system_prompt")
     @classmethod
@@ -44,6 +46,7 @@ class ConversationOut(BaseModel):
     title: str
     system_prompt: str | None
     settings: ModelSettings
+    temporary: bool = False
     created_at: datetime
     updated_at: datetime
 

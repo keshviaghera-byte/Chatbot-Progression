@@ -41,7 +41,7 @@ MESSAGE_STATUSES = ("complete", "streaming", "partial", "failed", "cancelled")
 MEMBER_ROLES = ("admin", "customer")
 # Where a role came from: ADMIN_EMAILS (env), the CLI, an admin in the UI, or self sign-up.
 ROLE_SOURCES = ("env", "cli", "admin", "signup")
-LLM_CALL_KINDS = ("chat", "summary", "rewrite", "eval")
+LLM_CALL_KINDS = ("chat", "summary", "rewrite", "eval", "memory")
 # V3.5 evaluations run from the admin panel (app/evaluation/jobs.py).
 EVAL_KINDS = ("retrieval", "answers", "tools")
 EVAL_STATUSES = ("queued", "running", "cancelling", "succeeded", "failed", "cancelled")
@@ -62,6 +62,11 @@ TOOL_CALL_STATUSES = (
     "rejected",
 )
 TICKET_STATUSES = ("open", "closed")
+# V5 memory (docs/v5-plan.md §A): what a memory is about, where it came from, and its state. "superseded"
+# rows are kept 30 days so Undo can restore them, then deleted.
+MEMORY_KINDS = ("preference", "profile", "context")
+MEMORY_SOURCES = ("explicit", "extracted", "manual", "edited")
+MEMORY_STATUSES = ("active", "superseded")
 TICKET_TOPICS = ("order", "delivery", "return_refund", "payment", "product", "account", "other")
 # V4 demo orders: the statuses of the Kartivo order-tracking guide
 # (docs/eval/kartivo/kb/order-tracking-guide.txt).
@@ -109,6 +114,9 @@ class User(Base):
     created_at: Mapped[datetime] = _created_at()
     # V2: a disabled account can't sign in, and its sessions are deleted (docs/v2-architecture.md §4.1).
     disabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # V5: the customer's memory choice. None = not asked yet (the chat offers it once memory is enabled).
+    memory_enabled: Mapped[bool | None] = mapped_column(Boolean)
+    memory_decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     # Loaded with every user (one join), so the role is always current on each request.
     membership: Mapped[Membership | None] = relationship(lazy="joined", uselist=False)
@@ -214,6 +222,12 @@ class Conversation(Base):
     settings: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     summary: Mapped[str | None] = mapped_column(Text)
     summary_through_seq: Mapped[int | None] = mapped_column(Integer)
+    # V5: a temporary chat never reads or writes memory; memory extraction has read the customer's
+    # messages up to this seq.
+    temporary: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    memory_through_seq: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = _created_at()
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
@@ -712,3 +726,89 @@ class SupportTicket(Base):
     @property
     def reference(self) -> str:
         return f"TKT-{self.number:06d}"
+
+
+class Memory(Base):
+    """V5: one thing the assistant remembers about ONE customer (docs/v5-plan.md §A).
+
+    Only its owner ever sees or uses it: every query filters on `user_id`. Single-valued facts have a `key`
+    (city, reply_language, …): at most one ACTIVE memory per key and user, so a new value replaces the old
+    one (which becomes `superseded`, pointed to by `previous_id`, and is deleted after 30 days).
+    `source_quote` is the customer's own words it came from, masked. `embedding` may be NULL or from an
+    older embedding model: it is (re)computed when needed."""
+
+    __tablename__ = "memories"
+    __table_args__ = (
+        CheckConstraint(f"kind IN {MEMORY_KINDS}", name="ck_memories_kind"),
+        CheckConstraint(f"source IN {MEMORY_SOURCES}", name="ck_memories_source"),
+        CheckConstraint(f"status IN {MEMORY_STATUSES}", name="ck_memories_status"),
+        CheckConstraint("char_length(text) <= 200", name="ck_memories_text_len"),
+        Index("ix_memories_user_status", "user_id", "status"),
+        Index(
+            "uq_memories_user_key_active",
+            "user_id",
+            "key",
+            unique=True,
+            postgresql_where=text("status = 'active' AND key IS NOT NULL"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    key: Mapped[str | None] = mapped_column(String(32))
+    text: Mapped[str] = mapped_column(String(200), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="active")
+    previous_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("memories.id", ondelete="SET NULL"))
+    source: Mapped[str] = mapped_column(String(16), nullable=False)
+    source_conversation_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("conversations.id", ondelete="SET NULL")
+    )
+    source_message_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("messages.id", ondelete="SET NULL")
+    )
+    source_quote: Mapped[str | None] = mapped_column(String(200))
+    embedding: Mapped[Any | None] = mapped_column(Vector(EMBEDDING_DIM))
+    embedding_model: Mapped[str | None] = mapped_column(String(128))
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    superseded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    use_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
+class MessageMemory(Base):
+    """V5: which memories a reply was given (shown as "Used N memories"; deleted with either side)."""
+
+    __tablename__ = "message_memories"
+
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("messages.id", ondelete="CASCADE"), primary_key=True
+    )
+    memory_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("memories.id", ondelete="CASCADE"), primary_key=True
+    )
+    score: Mapped[float | None] = mapped_column(Float)
+
+
+class MemoryExtraction(Base):
+    """V5: one extraction run, for Admin -> Memory (numbers only: never the text or the quotes)."""
+
+    __tablename__ = "memory_extractions"
+    __table_args__ = (Index("ix_memory_extractions_created", "created_at"),)
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    trigger: Mapped[str] = mapped_column(String(16), nullable=False)  # explicit | automatic
+    status: Mapped[str] = mapped_column(String(16), nullable=False)  # ok | failed | skipped
+    proposed: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    stored: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    dropped: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)  # reason -> count
+    tokens: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = _created_at()
