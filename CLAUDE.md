@@ -1,7 +1,7 @@
 # AI Business Assistant
 
 One evolving AI business-assistant app (customer-support chatbot first). Full roadmap: `docs/ROADMAP.md`.
-Current milestone: **V4 (tool use) complete and merged into `main` (2026-12-01), pending owner sign-off**: tools in chat (product lookup, quotes, own order status, support tickets confirmed by a click), Admin → Tools and Tickets, tool-use evaluation (`docs/v4-acceptance.md`, `docs/v4-architecture.md`, `docs/v4-security.md`, `docs/eval/tools.md`). Built on branches `v4/step-0-*` … `v4/step-9-docs`. V3.5: `docs/v3.5-acceptance.md`; V3: `docs/v3-acceptance.md` (evaluation in `docs/eval/`); V2: `docs/v2-acceptance.md`; V1: `docs/v1-acceptance.md`. Decisions in `docs/decisions.md`; next is V5 (roadmap §31).
+Current milestone: **V4 (tool use) complete and merged into `main` (2026-12-01), pending owner sign-off**: tools in chat (product lookup, quotes, own order status, support tickets confirmed by a click), Admin → Tools and Tickets, tool-use evaluation (`docs/v4-acceptance.md`, `docs/v4-architecture.md`, `docs/v4-security.md`, `docs/eval/tools.md`). Built on branches `v4/step-0-*` … `v4/step-9-docs`. V3.5: `docs/v3.5-acceptance.md`; V3: `docs/v3-acceptance.md` (evaluation in `docs/eval/`); V2: `docs/v2-acceptance.md`; V1: `docs/v1-acceptance.md`. Decisions in `docs/decisions.md`; next is V5 (roadmap §31), planned in `docs/v5-plan.md` (accepted 2026-12-01).
 
 ## Stack
 - Backend: Python 3.12 (uv) · FastAPI · Pydantic v2 · SQLAlchemy 2.0 async + asyncpg · Alembic · HTTPX · structlog

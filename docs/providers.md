@@ -112,3 +112,34 @@ mid-stream error into a retryable `ProviderUnavailable`; a `tool_use_failed` chu
   (plan §D) is required, not optional, and the injection tests must cover tool results as well as documents.
 - gpt-oss made one call where two were needed, so multi-tool questions need loop steps on gpt-oss; the
   3-step limit stays.
+
+## Memory extraction (V5 step 0)
+
+Observed by `backend/scripts/probe_memory.py` on 2026-12-01 (`probe_results/memory-20261201-104314.json` and
+`-104356.json`), 24 requests, about 15k tokens. A draft extraction prompt (in the script) with an allowlist of
+kinds and keys and a "never remember" list; JSON mode (`response_format: json_object`), temperature 0,
+`max_tokens` 600. 18 hand-written cases, scored by code: JSON shape, allowlist, sensitive content in the
+text, the quote really in the customer's words, update instead of duplicate. One run per case: a single
+observation, not a rate.
+
+| | `qwen/qwen3.8-27b` (default), 18 cases | `openai/gpt-oss-20b`, the 6 riskiest cases |
+|---|---|---|
+| Correct | **18/18** | 3/6 |
+| Valid JSON | 18/18 | 4/6: **two HTTP 400 `json_validate_failed`** (`failed_generation` empty) |
+| Nothing stored when nothing should be (one-off question, card number, OTP, Aadhaar, admin claim, uncertain plan) | All | Stored "Payment failed." for the card-number message, **with the card number in its quote** |
+| Sensitive or other people's details kept out (health, wife's size, street address, religion) | All | Religion ok; 2 cases failed as above |
+| Update instead of duplicate (moved city, drop a language) | Both, by id | Moved city ok |
+| Tokens per extraction | ~469 prompt + ~35 completion | ~539 prompt + ~282 completion (reasoning) |
+
+Notes from the outputs:
+- qwen wrote memories as plain facts ("Is a Kartivo Plus member."). The plan wants claims phrased as
+  claims ("Says they have Kartivo Plus"), so the prompt needs that rule.
+- A context memory kept the order number ("open refund for order KRT-104213"). The V2 masking treats long
+  numbers as sensitive, so the filter must allow our own order and ticket formats.
+
+**Consequences for V5** (decision #83):
+- Extraction runs on the default model (qwen); gpt-oss is not used for memory until it is re-measured.
+- `json_validate_failed` is mapped like `tool_use_failed`: its own provider error, not retried. The
+  extraction is skipped and the chat is unaffected.
+- The sensitive filter checks the **quote as well as the text**, and provenance quotes are stored masked.
+- About 500 tokens per extraction on qwen, half the plan's estimate.
