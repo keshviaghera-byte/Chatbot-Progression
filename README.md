@@ -57,7 +57,7 @@ eval-worker (same image) ──► db: runs evaluations queued in Admin → Eval
 ```
 
 ## Development (everything in Docker)
-You only need Docker and git: Python, uv and Node run inside containers. Use `scripts/dev.ps1` on Windows PowerShell or `scripts/dev.sh` on macOS, Linux and Git Bash. The commands are the same.
+You only need Docker and git: Python, uv and Node run inside containers. On Windows run `scripts\dev <command>` (for example `scripts\dev up`) from Command Prompt or PowerShell: `scripts/dev.cmd` runs `scripts/dev.ps1` for you, which avoids `.ps1` files opening in Notepad. On macOS, Linux and Git Bash use `scripts/dev.sh`. The commands are the same.
 
 | Command | What it does |
 |---|---|

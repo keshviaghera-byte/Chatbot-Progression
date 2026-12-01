@@ -11,7 +11,7 @@ Current milestone: **V4 (tool use) complete and merged into `main` (2026-12-01),
 
 ## Commands (everything runs in Docker; the host only needs Docker and git)
 - First-time setup: `./scripts/setup.sh` (or `.\scripts\setup.ps1`); UI on :8080.
-- Everyday: `scripts/dev.ps1 <cmd>` (Windows) or `scripts/dev.sh <cmd>`:
+- Everyday: `scripts\dev <cmd>` (Windows cmd or PowerShell; `dev.cmd` runs `dev.ps1`) or `scripts/dev.sh <cmd>`:
   - `up`, `dev` (hot reload, UI :5173), `down`
   - `test [pytest args]`, `live` (real Groq, uses quota), `e2e` (separate throw-away stack), `check` (ruff, typecheck, lint, build)
   - `eval`, `answers`, `tools-eval` (evaluations; the last two use quota), `demo-data [--orders-for EMAIL]` (V4 demo products and orders)
