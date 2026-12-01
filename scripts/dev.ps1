@@ -17,7 +17,7 @@ The host only needs Docker and git. First-time setup is still scripts\setup.ps1.
   .\scripts\dev.ps1 logs [service]     follow logs (default: api)
   .\scripts\dev.ps1 doctor [--live]    self-check of configuration, database and provider
   .\scripts\dev.ps1 create-admin EMAIL create an admin account (prompts for a password)
-  .\scripts\dev.ps1 demo-data          load the V4 demo products (Kartivo) for the tools
+  .\scripts\dev.ps1 demo-data [--orders-for EMAIL]  V4 demo products (+ demo orders for an account)
 
 If script execution is blocked:  powershell -ExecutionPolicy Bypass -File .\scripts\dev.ps1 <command>
 #>
@@ -83,7 +83,7 @@ switch ($Command) {
         if ($Rest.Count -lt 1) { Write-Host 'usage: .\scripts\dev.ps1 create-admin <email>'; exit 2 }
         docker compose exec api python -m app.cli create-admin --email $Rest[0]
     }
-    "demo-data" { docker compose exec api python -m app.tools.demo_data }
+    "demo-data" { docker compose exec api python -m app.tools.demo_data @Rest }
     default   { Show-Help; if ($Command -ne "help") { exit 2 } }
 }
 exit $LASTEXITCODE

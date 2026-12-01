@@ -81,17 +81,31 @@ class Tool:
         return ToolSpec(name=self.name, description=self.description, parameters=compact_schema(self.Input))
 
 
+# Limits the backend enforces anyway (Input validation): not worth their tokens on every model step.
+_DROPPED_KEYS = {"title", "default", "maxLength", "minLength", "maxItems", "minItems", "maximum", "minimum"}
+
+
 def compact_schema(model: type[BaseModel]) -> dict[str, Any]:
-    """The input's JSON schema without `title` keys (tokens the model doesn't need)."""
+    """The input's JSON schema, trimmed for the model: `$defs` inlined, optional fields without their
+    `null` branch, no titles, defaults or size limits. Validation still uses the full `Input`."""
+    full = model.model_json_schema()
+    defs = full.pop("$defs", {})
 
     def strip(node: Any) -> Any:
-        if isinstance(node, dict):
-            return {k: strip(v) for k, v in node.items() if k != "title"}
         if isinstance(node, list):
             return [strip(v) for v in node]
-        return node
+        if not isinstance(node, dict):
+            return node
+        if "$ref" in node:
+            return strip(defs[node["$ref"].rsplit("/", 1)[-1]])
+        any_of = node.get("anyOf")
+        if isinstance(any_of, list):
+            rest = [v for v in any_of if v != {"type": "null"}]
+            if len(rest) == 1:  # Optional[X]: X (it is simply not required)
+                node = {**{k: v for k, v in node.items() if k != "anyOf"}, **rest[0]}
+        return {k: strip(v) for k, v in node.items() if k not in _DROPPED_KEYS}
 
-    schema = strip(model.model_json_schema())
+    schema = strip(full)
     schema.setdefault("properties", {})
     schema["additionalProperties"] = False
     return schema

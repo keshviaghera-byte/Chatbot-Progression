@@ -188,3 +188,14 @@ async def update_settings(admin_client: httpx.AsyncClient, **changes: object) ->
     )
     assert resp.status_code == 200, resp.text
     return resp.json()
+
+
+@pytest.fixture
+async def shop(app: FastAPI, admin: httpx.AsyncClient) -> httpx.AsyncClient:
+    """V4: tools on, demo products loaded. Returns the admin client."""
+    from app.tools.demo_data import load_products
+
+    async with app.state.db.sessionmaker() as db:
+        await load_products(db)
+    await update_settings(admin, tools_enabled=True)
+    return admin

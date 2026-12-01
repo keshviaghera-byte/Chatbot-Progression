@@ -26,15 +26,6 @@ from tests.integration.test_rag import ask, new_chat, parse_sse
 KB = Path("/docs/eval/kartivo/kb")
 
 
-@pytest.fixture
-async def shop(app: FastAPI, admin: httpx.AsyncClient) -> httpx.AsyncClient:
-    """Tools on, demo products loaded. Returns the admin client."""
-    async with app.state.db.sessionmaker() as db:
-        await load_products(db)
-    await update_settings(admin, tools_enabled=True)
-    return admin
-
-
 async def chat(client: httpx.AsyncClient, text: str) -> tuple[str, list[tuple[str, dict]]]:
     cid = await new_chat(client)
     resp = await ask(client, cid, text)
@@ -113,7 +104,12 @@ def test_no_tools_when_switched_off_or_the_model_cannot_call_them() -> None:
     model = registry.get(registry.default_model)
     assert tools_for_turn(base, model) == {}
     on = base.model_copy(update={"tools_enabled": True})
-    assert set(tools_for_turn(on, model)) == {"get_business_info", "lookup_product"}
+    assert set(tools_for_turn(on, model)) == {
+        "get_business_info",
+        "lookup_product",
+        "get_order_status",
+        "calculate_quote",
+    }
     assert tools_for_turn(on, model.model_copy(update={"tools": False})) == {}
 
 
@@ -141,7 +137,12 @@ async def test_a_tool_call_is_run_recorded_and_answered(
     assert next(d for e, d in events if e == "tool_finished")["status"] == "ok"
 
     first, second = app.state.provider.requests[-2:]
-    assert {t.name for t in first.tools} == {"get_business_info", "lookup_product"}
+    assert {t.name for t in first.tools} == {
+        "get_business_info",
+        "lookup_product",
+        "get_order_status",
+        "calculate_quote",
+    }
     assert TOOL_RULES in first.messages[0].content
     [result] = tool_results(app)
     assert result["status"] == "ok"

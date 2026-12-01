@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from pgvector.sqlalchemy import Vector
@@ -12,6 +12,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Computed,
+    Date,
     DateTime,
     Float,
     ForeignKey,
@@ -46,6 +47,27 @@ EVAL_STATUSES = ("queued", "running", "cancelling", "succeeded", "failed", "canc
 EVAL_SOURCES = ("admin", "cli", "import")
 # V4 tool calls (app/tools/): what happened to each call the model asked for.
 TOOL_CALL_STATUSES = ("ok", "invalid_args", "unknown_tool", "forbidden", "timeout", "error", "skipped")
+# V4 demo orders: the statuses of the Kartivo order-tracking guide
+# (docs/eval/kartivo/kb/order-tracking-guide.txt).
+ORDER_STATUSES = (
+    "placed",
+    "confirmed",
+    "packed",
+    "shipped",
+    "in_transit",
+    "reached_hub",
+    "out_for_delivery",
+    "delivered",
+    "delivery_attempted",
+    "rto_initiated",
+    "rto_completed",
+    "cancelled",
+    "return_requested",
+    "pickup_scheduled",
+    "picked_up",
+    "refund_initiated",
+    "refund_completed",
+)
 # llm_calls.status for a request refused locally by the daily token limit (no provider call made).
 STATUS_LIMIT_REJECTED = "rejected"
 
@@ -567,6 +589,36 @@ class Product(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
+
+
+class Order(Base):
+    """V4 demo order (docs/v4-plan.md §E), read by the `get_order_status` tool: only its owner ever sees it.
+
+    `items` is a snapshot at order time: [{sku, name, quantity, price_inr, fulfilment}]."""
+
+    __tablename__ = "orders"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "order_number", name="uq_orders_org_number"),
+        CheckConstraint(f"status IN {ORDER_STATUSES}", name="ck_orders_status"),
+        Index("ix_orders_user_placed", "user_id", "placed_at"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    order_number: Mapped[str] = mapped_column(String(16), nullable=False)
+    status: Mapped[str] = mapped_column(String(24), nullable=False)
+    placed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expected_delivery: Mapped[date | None] = mapped_column(Date)
+    delivered_on: Mapped[date | None] = mapped_column(Date)
+    items: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False)
+    total_inr: Mapped[int] = mapped_column(Integer, nullable=False)
+    payment_method: Mapped[str] = mapped_column(String(32), nullable=False)
+    awb: Mapped[str | None] = mapped_column(String(32))
+    source: Mapped[str] = mapped_column(String(32), nullable=False, default="demo")
+    created_at: Mapped[datetime] = _created_at()
 
 
 class ToolCallRecord(Base):
