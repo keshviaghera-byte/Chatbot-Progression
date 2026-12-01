@@ -1,4 +1,4 @@
-import { Check, FileText, LogOut, Shield, MessageSquarePlus, Pencil, Trash2, X } from "lucide-react";
+import { Brain, Check, FileText, LogOut, Shield, MessageSquarePlus, Pencil, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { NavLink, useNavigate, useParams } from "react-router";
 import { Button } from "../../components/ui/button";
@@ -50,6 +50,15 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           }
         >
           <FileText className="size-4" /> My files
+        </NavLink>
+        <NavLink
+          to="/memory"
+          onClick={onNavigate}
+          className={({ isActive }) =>
+            cn("flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent", isActive && "bg-accent font-medium")
+          }
+        >
+          <Brain className="size-4" /> Memory
         </NavLink>
         {session.data?.role === "admin" && (
           <NavLink

@@ -9,6 +9,8 @@ export type Conversation = {
   title: string;
   system_prompt: string | null;
   settings: ModelSettings;
+  /** V5: a temporary chat never reads or writes memory. */
+  temporary?: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -28,7 +30,32 @@ export type Message = {
   citations?: Citation[];
   /** V4: the tool steps of a reply (labels and outcomes only). */
   tools?: ToolStep[];
+  /** V5: the customer's memories this reply was given, and memories learned from the message it answers. */
+  memories?: MemoryRef[];
+  memory_changes?: MemoryChange[];
 };
+
+export type MemoryRef = { id: string; text: string };
+export type MemoryChange = { id: string; text: string; change: "added" | "updated" | "forgot"; previous_text?: string | null };
+
+export type MemoryKind = "preference" | "profile" | "context";
+export type MemoryItem = {
+  id: string;
+  kind: MemoryKind;
+  key: string | null;
+  text: string;
+  status: "active" | "superseded";
+  source: "explicit" | "extracted" | "manual" | "edited";
+  previous_id: string | null;
+  created_at: string;
+  updated_at: string;
+  last_used_at: string | null;
+  use_count: number;
+  expires_at: string | null;
+  superseded_at: string | null;
+  provenance: { conversation_id: string | null; conversation_title: string | null; conversation_deleted: boolean; quote: string | null } | null;
+};
+export type MemoryList = { available: boolean; enabled: boolean | null; items: MemoryItem[] };
 
 /** "running" only while streaming; otherwise the backend's tool-call status ("expired": not confirmed in time). */
 export type ToolStep = { step: number; name: string; label: string; status: string; id?: string; action?: ToolAction | null };
@@ -86,6 +113,8 @@ export type StreamEvent =
     }
   | { event: "tool_finished"; data: { step: number; id: string; name: string; status: string } }
   | { event: "confirmation_required"; data: { step: number; id: string; action: ToolAction } }
+  | { event: "memories_used"; data: { memories: MemoryRef[] } }
+  | { event: "memory_updated"; data: { changes: MemoryChange[] } }
   | { event: "error"; data: StreamErrorData };
 
 // --- V2: documents, citations, admin (backend/app/schemas/{documents,admin,conversations}.py) ---

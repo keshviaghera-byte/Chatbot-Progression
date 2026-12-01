@@ -58,7 +58,7 @@ export const api = {
 
   conversations: () => request<Conversation[]>("GET", "/api/conversations"),
   conversation: (id: string) => request<Conversation>("GET", `/api/conversations/${id}`),
-  createConversation: (body: { title?: string; system_prompt?: string | null } = {}) =>
+  createConversation: (body: { title?: string; system_prompt?: string | null; temporary?: boolean } = {}) =>
     request<Conversation>("POST", "/api/conversations", body),
   updateConversation: (
     id: string,

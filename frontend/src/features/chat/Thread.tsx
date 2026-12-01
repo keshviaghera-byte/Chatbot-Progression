@@ -9,13 +9,14 @@ import { AlertTriangle, ArrowUp, Clock, RotateCcw, Square, X } from "lucide-reac
 import { useCallback, useContext, useMemo, useState } from "react";
 import { Link } from "react-router";
 import remarkGfm from "remark-gfm";
-import type { Citation, ToolStep } from "../../api/types";
+import type { Citation, MemoryChange, MemoryRef, ToolStep } from "../../api/types";
 import { Button } from "../../components/ui/button";
 import { AttachButton, AttachmentBar } from "./AttachmentBar";
 import { useAssistantInfo } from "./attachmentsData";
 import { ChatActionsContext } from "./chatActions";
 import { NoImage, Paragraph, SafeLink, SourcePanel, SourcesList } from "./Citations";
 import { CitationsContext, remarkAssistant, sortCitations } from "./citationsData";
+import { MemoryNotes } from "../memory/MemoryNotes";
 import { ActionCards, ToolSteps } from "./ToolSteps";
 import type { Notice, UiError } from "./useConversationChat";
 
@@ -26,6 +27,8 @@ type Custom = {
   citations?: Citation[];
   tools?: ToolStep[];
   toolNote?: string;
+  memories?: MemoryRef[];
+  memoryChanges?: MemoryChange[];
 };
 
 export type ComposerExtras = {
@@ -195,6 +198,7 @@ function AssistantMessage() {
           )}
           {running && !hasText && <TypingDots />}
           <ActionCards steps={custom?.tools ?? []} replyRunning={running} />
+          <MemoryNotes used={custom?.memories ?? []} changes={custom?.memoryChanges ?? []} />
           {citations && citations.length > 0 && <SourcesList citations={citations} />}
           {custom?.note && (
             <p data-testid="message-note" className="mt-1.5 px-1 text-xs text-muted-foreground">

@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, api } from "../../api/client";
 import { StreamInterruptedError, postSSE } from "../../api/sse";
-import type { Citation, Message, MessageStatus, StreamEvent, ToolStep } from "../../api/types";
+import type { Citation, MemoryChange, MemoryRef, Message, MessageStatus, StreamEvent, ToolStep } from "../../api/types";
 import { newUuid } from "../../lib/utils";
 import { conversationKey, conversationsKey } from "../conversations/queries";
 
@@ -21,6 +21,9 @@ export type UiMessage = {
   /** V4: tool steps of this reply, and the model's progress note ("Let me check…") while it runs. */
   tools?: ToolStep[];
   toolNote?: string;
+  /** V5: memories this reply was given, and memories learned from the message it answers. */
+  memories?: MemoryRef[];
+  memoryChanges?: MemoryChange[];
 };
 
 const LENGTH_NOTE = "This reply reached the maximum length. Increase it in the conversation settings.";
@@ -62,6 +65,8 @@ function fromServer(m: Message): UiMessage {
     note: m.status === "complete" && m.error_code === "length_limit" ? LENGTH_NOTE : undefined,
     citations: m.role === "assistant" && m.status !== "streaming" ? (m.citations ?? []) : undefined,
     tools: m.tools ?? [],
+    memories: m.memories ?? [],
+    memoryChanges: m.memory_changes ?? [],
   };
 }
 
@@ -144,6 +149,8 @@ export function useConversationChat(conversationId: string | undefined) {
               error: undefined,
               tools: [],
               toolNote: undefined,
+              memories: [],
+              memoryChanges: [],
             }));
             break;
           }
@@ -163,6 +170,12 @@ export function useConversationChat(conversationId: string | undefined) {
               ...m,
               tools: (m.tools ?? []).map((t) => (t.id === ev.data.id ? { ...t, status: ev.data.status } : t)),
             }));
+            break;
+          case "memories_used":
+            patch(current, (m) => ({ ...m, memories: ev.data.memories }));
+            break;
+          case "memory_updated":
+            patch(current, (m) => ({ ...m, memoryChanges: ev.data.changes }));
             break;
           case "confirmation_required":
             patch(current, (m) => ({

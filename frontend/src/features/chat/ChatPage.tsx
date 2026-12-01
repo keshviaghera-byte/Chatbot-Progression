@@ -8,6 +8,7 @@ import type { Attachment } from "../../api/types";
 import { Button } from "../../components/ui/button";
 import { conversationsKey, useConversation } from "../conversations/queries";
 import { attachmentsKey, checkFile, unfinished, useAssistantInfo, useAttachments, waitingFor } from "./attachmentsData";
+import { MemoryOptIn } from "../memory/MemoryOptIn";
 import { SettingsPanel } from "./SettingsPanel";
 import { ChatActionsContext } from "./chatActions";
 import { Thread } from "./Thread";
@@ -39,6 +40,8 @@ function toThreadMessage(m: UiMessage): ThreadMessageLike {
         citations: m.citations,
         tools: m.tools,
         toolNote: m.toolNote,
+        memories: m.memories,
+        memoryChanges: m.memoryChanges,
       },
     },
   };
@@ -59,6 +62,8 @@ export function ChatPage({ conversationId }: { conversationId?: string }) {
   const [creating, setCreating] = useState(false);
   const [localNotice, setLocalNotice] = useState<Notice | null>(null);
   const [showSettings, setShowSettings] = useState(false);
+  // V5: a new chat can be temporary (no memory read or written); chosen before the first message.
+  const [temporary, setTemporary] = useState(false);
   const [held, setHeld] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   // New-chat screen: the chat an attached file is creating (with its uploads started), so a message sent
@@ -117,7 +122,7 @@ export function ChatPage({ conversationId }: { conversationId?: string }) {
     try {
       // A file attached a moment ago is already creating this chat: use it, don't create another.
       const fromAttach = attachFlow.current ? await attachFlow.current : null;
-      const id = fromAttach ?? (await api.createConversation()).id;
+      const id = fromAttach ?? (await api.createConversation({ temporary })).id;
       void qc.invalidateQueries({ queryKey: conversationsKey });
       handOver(id, text);
       navigate(`/c/${id}`);
@@ -207,7 +212,7 @@ export function ChatPage({ conversationId }: { conversationId?: string }) {
     const flow =
       attachFlow.current ??
       api
-        .createConversation({ title: ok[0].name.slice(0, 200) })
+        .createConversation({ title: ok[0].name.slice(0, 200), temporary })
         .then((conv) => {
           void qc.invalidateQueries({ queryKey: conversationsKey });
           return conv.id;
@@ -256,6 +261,17 @@ export function ChatPage({ conversationId }: { conversationId?: string }) {
             <h1 className="flex-1 truncate text-sm font-medium" data-testid="conversation-title">
               {conversationId ? (conversation.data?.title ?? "…") : "New conversation"}
             </h1>
+            {conversationId && conversation.data?.temporary && (
+              <span className="rounded bg-accent px-1.5 py-0.5 text-xs" data-testid="temporary-badge">
+                Temporary: not remembered
+              </span>
+            )}
+            {!conversationId && (
+              <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <input type="checkbox" className="size-4 accent-primary" checked={temporary} onChange={(e) => setTemporary(e.target.checked)} />
+                Temporary chat
+              </label>
+            )}
             {conversationId && conversation.data && (
               <span className="hidden text-xs text-muted-foreground sm:inline">{conversation.data.settings.model}</span>
             )}
@@ -271,6 +287,7 @@ export function ChatPage({ conversationId }: { conversationId?: string }) {
               </Button>
             )}
           </header>
+          {!temporary && !conversation.data?.temporary && <MemoryOptIn />}
           <div className="flex min-h-0 flex-1">
             <div className="min-w-0 flex-1">
               <Thread
