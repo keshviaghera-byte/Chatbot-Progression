@@ -35,3 +35,10 @@ frontend/blob-report/
 
 # Local Claude session transcript
 claude session.txt
+
+# V6 production secrets and settings (docs/deployment.md)
+secrets/*
+!secrets/README.md
+deploy/production.env
+backups/
+.deploy/

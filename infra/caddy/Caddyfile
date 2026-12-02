@@ -1,0 +1,10 @@
+# Optional HTTPS front (docker-compose.prod.yml, profile "https"; docs/domain-and-https.md).
+# Caddy gets and renews a Let's Encrypt certificate for $DOMAIN automatically (ports 80 and 443 must be
+# open to the internet and DOMAIN must point at this server), then forwards everything to the web container.
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy web:80 {
+		# Server-sent events (chat replies) must not be buffered.
+		flush_interval -1
+	}
+}

@@ -1,0 +1,108 @@
+# Production override (V6, docs/deployment.md). Used ON TOP of docker-compose.yml:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --wait
+#   (scripts/deploy.sh does this, with a backup first and a rollback if the new version is unhealthy)
+#
+# Differences from the everyday stack:
+# - secrets come from files in ./secrets/ (Docker secrets, mounted at /run/secrets), not from .env;
+# - PRODUCTION_CHECKS=true: the API refuses to start with development passwords, a missing API key, etc.;
+# - images are tagged with the deployed version (APP_VERSION = git commit), so a rollback is one command;
+# - the database port is not published at all; logs are rotated; the web port can be bound to localhost;
+# - optional HTTPS with Caddy: `--profile https` (needs a domain name: docs/domain-and-https.md).
+#
+# Works the same on this laptop and on any Linux VM/VPS with Docker (x86-64 or ARM64).
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-db-url: &db-url postgresql+asyncpg://${POSTGRES_USER:-assistant}@db:5432/assistant
+
+services:
+  db:
+    ports: !reset []   # never reachable from outside the Docker network
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_PASSWORD: ""
+    secrets:
+      - postgres_password
+    logging: *logging
+
+  api:
+    image: ai-assistant-api:${APP_VERSION:-latest}
+    # Production settings come from deploy/production.env (no secrets in it) and the secret files only;
+    # the developer's .env is never used here.
+    env_file: !override
+      - path: ${ENV_FILE:-./deploy/production.env}
+        required: false
+    environment:
+      ENV: prod
+      PRODUCTION_CHECKS: "true"
+      DATABASE_URL: *db-url              # the password comes from the database_password secret
+      PROVIDER: groq
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      # Behind HTTPS the API sees plain HTTP from nginx, so the browser's https origin is allowed explicitly.
+      ALLOWED_ORIGINS: ${PUBLIC_URL:-http://localhost}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}   # true once PUBLIC_URL is https
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      GIT_COMMIT: ${APP_VERSION:-unknown}
+    secrets:
+      - groq_api_key
+      - source: postgres_password
+        target: database_password
+    logging: *logging
+
+  eval-worker:
+    image: ai-assistant-api:${APP_VERSION:-latest}
+    env_file: !override
+      - path: ${ENV_FILE:-./deploy/production.env}
+        required: false
+    environment:
+      ENV: prod
+      PROVIDER: groq
+      DATABASE_URL: *db-url
+      EVAL_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-assistant}@db:5432/assistant_eval
+      GIT_COMMIT: ${APP_VERSION:-unknown}
+    secrets:
+      - groq_api_key
+      - source: postgres_password
+        target: database_password
+    logging: *logging
+
+  web:
+    image: ai-assistant-web:${APP_VERSION:-latest}
+    ports: !override
+      - "${WEB_BIND:-0.0.0.0}:${WEB_PORT:-8080}:80"
+    logging: *logging
+
+  # Optional HTTPS front (docs/domain-and-https.md). Gets and renews a Let's Encrypt certificate for DOMAIN.
+  # Start with `--profile https` and set WEB_BIND=127.0.0.1 so plain HTTP is only reachable through Caddy.
+  caddy:
+    profiles: ["https"]
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_started
+    logging: *logging
+
+secrets:
+  groq_api_key:
+    file: ${SECRETS_DIR:-./secrets}/groq_api_key
+  postgres_password:
+    file: ${SECRETS_DIR:-./secrets}/postgres_password
+
+volumes:
+  caddy_data:
+  caddy_config:
