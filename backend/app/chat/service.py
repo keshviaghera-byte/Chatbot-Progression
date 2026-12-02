@@ -17,7 +17,7 @@ import asyncio
 import dataclasses
 import time
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import aclosing, asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -82,6 +82,8 @@ from app.tools.registry import tools_for_turn
 log = get_logger(__name__)
 
 RETRYABLE_STATUSES = ("failed", "partial", "cancelled")
+# V6: when saving a finished reply fails (database briefly down), retry after these pauses (~1 minute).
+FINALISE_RETRY_DELAYS_S = (2.0, 4.0, 8.0, 16.0, 30.0)
 TITLE_MAX_CHARS = 60
 
 # User-facing messages. Provider details stay in logs.
@@ -1216,6 +1218,28 @@ class ChatService:
                 retryable=True,
             ) from None
 
+    @staticmethod
+    def _retry_finalise(turn: Turn, write: Callable[[], Awaitable[None]]) -> None:
+        message_id = str(turn.assistant_message_id)
+
+        async def retry() -> None:
+            for delay in FINALISE_RETRY_DELAYS_S:
+                await asyncio.sleep(delay)
+                try:
+                    await write()
+                except Exception as exc:
+                    log.warning(
+                        "chat.finalise_retry_failed", message_id=message_id, error_type=type(exc).__name__
+                    )
+                    continue
+                log.info("chat.finalise_recovered", message_id=message_id)
+                return
+            log.error("chat.finalise_gave_up", message_id=message_id)  # the stale-stream release takes over
+
+        task = asyncio.create_task(retry(), name=f"finalise-retry-{message_id}")
+        BACKGROUND_TASKS.add(task)
+        task.add_done_callback(BACKGROUND_TASKS.discard)
+
     async def _finalise(
         self,
         turn: Turn,
@@ -1235,7 +1259,8 @@ class ChatService:
     ) -> None:
         cited = cited or []
         tool_outcomes = tool_outcomes or []
-        try:
+
+        async def write() -> None:
             async with self.sessionmaker() as db:
                 if turn.sources:
                     await db.execute(
@@ -1305,9 +1330,15 @@ class ChatService:
                     .values(updated_at=func.now())
                 )
                 await db.commit()
+
+        try:
+            await write()
         except Exception:
-            # The stale-stream release recovers the row later; never mask the original outcome.
+            # Never mask the original outcome. V6 (fault tests, docs/eval/performance.md): if the database was
+            # briefly down, keep trying in the background, so the reply doesn't stay "streaming" (which blocks
+            # the chat) until the stale-stream release minutes later.
             log.exception("chat.finalise_failed", message_id=str(turn.assistant_message_id))
+            self._retry_finalise(turn, write)
             return
         if turn.sources or turn.retrieval_ms is not None:
             log.info("citations.checked", cited=len(cited), provided=len(turn.sources))

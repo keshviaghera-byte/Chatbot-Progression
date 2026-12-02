@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import random
 import secrets
 import statistics
 import sys
@@ -84,6 +85,19 @@ async def read_reply(resp: httpx.Response, start: float) -> tuple[str, float | N
     return outcome, ttft
 
 
+async def abort_reply(resp: httpx.Response, start: float) -> tuple[str, float | None]:
+    """Close the connection after the first streamed text, like a user closing the tab mid-reply."""
+    event = ""
+    async for line in resp.aiter_lines():
+        if line.startswith("event: "):
+            event = line[7:].strip()
+        elif line.startswith("data: ") and event == "delta":
+            return "aborted", (time.perf_counter() - start) * 1000
+        elif line.startswith("data: ") and event in ("done", "error"):
+            return "finished_before_abort", None
+    return "no_done_event", None
+
+
 async def virtual_user(
     i: int, args: argparse.Namespace, run_id: str, result: Result, t0: float, password: str
 ) -> None:
@@ -107,9 +121,11 @@ async def virtual_user(
             result.setup_errors[type(exc).__name__] += 1
             return
 
+        rng = random.Random(i)
         for n in range(args.turns):
             start = time.perf_counter()
             body = {"client_message_id": str(uuid.uuid4()), "content": f"{args.message} (turn {n + 1})"}
+            abort = args.abort_rate and rng.random() < args.abort_rate
             try:
                 async with client.stream(
                     "POST", f"/api/conversations/{conversation_id}/messages", json=body
@@ -117,6 +133,8 @@ async def virtual_user(
                     if resp.status_code != 200:
                         await resp.aread()
                         outcome, ttft = f"http_{resp.status_code}", None
+                    elif abort:
+                        outcome, ttft = await abort_reply(resp, start)
                     else:
                         outcome, ttft = await read_reply(resp, start)
             except httpx.HTTPError as exc:
@@ -171,23 +189,77 @@ async def seed_knowledge_base(args: argparse.Namespace) -> dict:
             await asyncio.sleep(2)
 
 
+def big_document(mb: float) -> bytes:
+    """A generated policy-like text of about `mb` megabytes (distinct sections, so chunks differ)."""
+    words = "delivery return refund warranty invoice member order seller coupon exchange account".split()
+    rng = random.Random(42)
+    parts, size, n = [], 0, 0
+    while size < mb * 1_000_000:
+        n += 1
+        body = " ".join(rng.choice(words) for _ in range(180))
+        section = f"## Section {n}: rule {n}\n\nRule {n} applies to item group {n % 97}. {body}.\n\n"
+        parts.append(section)
+        size += len(section)
+    return ("# Large handbook (generated for a load test)\n\n" + "".join(parts)).encode()
+
+
+async def ingest_large(args: argparse.Namespace) -> dict:
+    """Upload a large generated document as the admin and time it until indexed (runs alongside the users)."""
+    import os
+
+    password = os.environ.get(args.admin_password_env, "")
+    async with httpx.AsyncClient(base_url=args.base_url, timeout=120) as client:
+        r = await client.post("/api/auth/login", json={"email": args.admin_email, "password": password})
+        r.raise_for_status()
+        data = big_document(args.ingest_mb)
+        start = time.perf_counter()
+        name = f"large-{secrets.token_hex(3)}.md"
+        r = await client.post("/api/admin/documents", files={"file": (name, data)})
+        if r.status_code != 202:
+            return {"status": f"http_{r.status_code}", "detail": r.text[:200]}
+        doc_id = r.json()["id"]
+        while time.perf_counter() - start < 1800:
+            await asyncio.sleep(2)
+            d = (await client.get(f"/api/admin/documents/{doc_id}")).json()
+            if d["status"] in ("indexed", "failed"):
+                return {
+                    "status": d["status"],
+                    "mb": round(len(data) / 1e6, 2),
+                    "chunks": d.get("chunk_count"),
+                    "seconds": round(time.perf_counter() - start, 1),
+                }
+        return {"status": "timeout", "mb": round(len(data) / 1e6, 2)}
+
+
 async def run(args: argparse.Namespace) -> dict:
     run_id = args.run_id or datetime.now(UTC).strftime("%H%M%S") + secrets.token_hex(2)
     password = secrets.token_urlsafe(16)
     result = Result()
     seeded = await seed_knowledge_base(args) if args.kb_dir else None
     t0 = time.perf_counter()
+    ingest_task = asyncio.create_task(ingest_large(args)) if args.ingest_mb else None
     await asyncio.gather(*(virtual_user(i, args, run_id, result, t0, password) for i in range(args.users)))
     wall = time.perf_counter() - t0
+    ingestion = await ingest_task if ingest_task else None
     ok = [t for t in result.turns if t.ok]
     return {
         "at": datetime.now(UTC).isoformat(timespec="seconds"),
         "label": args.label,
         "config": {
             k: getattr(args, k)
-            for k in ("users", "turns", "ramp_s", "think_s", "message", "base_url", "list_every")
+            for k in (
+                "users",
+                "turns",
+                "ramp_s",
+                "think_s",
+                "message",
+                "base_url",
+                "list_every",
+                "abort_rate",
+            )
         },
         "knowledge_base": seeded,
+        "ingestion": ingestion,
         "wall_s": round(wall, 2),
         "turns": len(result.turns),
         "ok": len(ok),
@@ -217,12 +289,28 @@ def main() -> int:
     p.add_argument("--per-turn", action="store_true", help="include every turn in the output")
     p.add_argument("--out", default="", help="also write the JSON report here")
     p.add_argument("--kb-dir", default="", help="upload these files as the knowledge base first")
+    p.add_argument(
+        "--abort-rate", type=float, default=0.0, help="share of turns where the client disconnects mid-reply"
+    )
+    p.add_argument(
+        "--ingest-mb", type=float, default=0.0, help="upload a generated document this large meanwhile"
+    )
+    p.add_argument("--summary", action="store_true", help="print one line instead of the JSON report")
     p.add_argument("--admin-email", default="admin@example.com")
     p.add_argument("--admin-password-env", default="LOAD_ADMIN_PASSWORD")
     args = p.parse_args()
     report = asyncio.run(run(args))
     text = json.dumps(report, indent=2)
-    print(text)
+    if args.summary:
+        t, lat, ls = report["ttft_ms"], report["latency_ms"], report["list_conversations_ms"]
+        print(
+            f"{report['label']}: ok {report['ok']}/{report['turns']} {report['outcomes']} "
+            f"setup_errors {report['setup_errors']} thr {report['throughput_turns_per_s']}/s "
+            f"ttft p50/p95 {t['p50']}/{t['p95']} total p50/p95/p99 {lat['p50']}/{lat['p95']}/{lat['p99']} "
+            f"list p95 {ls['p95']} ingestion {report['ingestion']}"
+        )
+    else:
+        print(text)
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(text + "\n", encoding="utf-8")

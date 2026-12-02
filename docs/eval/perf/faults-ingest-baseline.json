@@ -1,0 +1,50 @@
+{
+  "at": "2026-12-02T07:41:24+00:00",
+  "label": "faults-ingest-baseline",
+  "config": {
+    "users": 5,
+    "turns": 4,
+    "ramp_s": 0.0,
+    "think_s": 0.0,
+    "message": "What is your return policy for electronics?",
+    "base_url": "http://api:8000",
+    "list_every": 1,
+    "abort_rate": 0.0
+  },
+  "knowledge_base": null,
+  "ingestion": null,
+  "wall_s": 16.87,
+  "turns": 20,
+  "ok": 20,
+  "error_rate": 0.0,
+  "outcomes": {
+    "done": 20
+  },
+  "setup_errors": {},
+  "throughput_turns_per_s": 1.19,
+  "ttft_ms": {
+    "n": 20,
+    "p50": 3582.3,
+    "p95": 3815.1,
+    "p99": 4353.5,
+    "max": 4488.1,
+    "mean": 3429.8
+  },
+  "latency_ms": {
+    "n": 20,
+    "p50": 3799.2,
+    "p95": 4067.2,
+    "p99": 4580.8,
+    "max": 4709.2,
+    "mean": 3660.0
+  },
+  "list_conversations_ms": {
+    "n": 20,
+    "p50": 31.2,
+    "p95": 51.0,
+    "p99": 70.8,
+    "max": 75.7,
+    "mean": 33.2
+  },
+  "per_turn": null
+}

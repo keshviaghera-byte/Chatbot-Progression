@@ -24,6 +24,7 @@ from app.core.generations import GenerationRegistry
 from app.core.logging import configure_logging, get_logger
 from app.core.metrics import MetricsRecorder
 from app.core.middleware import RequestContextMiddleware
+from app.core.prodcheck import enforce as enforce_production_checks
 from app.core.ratelimit import RateLimiter
 from app.db.session import Database
 from app.documents.storage import Storage
@@ -90,6 +91,7 @@ def create_app(settings: Settings | None = None, provider: ProviderAdapter | Non
     """Build the app. Tests may inject `settings` and a ready-made `provider`."""
     settings = settings or get_settings()
     configure_logging(settings.log_level)
+    enforce_production_checks(settings)  # V6: only with PRODUCTION_CHECKS=true (docker-compose.prod.yml)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:

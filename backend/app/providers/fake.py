@@ -45,6 +45,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import random
 import re
 from collections.abc import AsyncIterator
 from itertools import count
@@ -94,11 +95,21 @@ _FAILURES: dict[str, ProviderError] = {
 class FakeProvider:
     name = "fake"
 
-    def __init__(self, chunk_delay_s: float = 0.02, slow_delay_s: float = 0.5, ttft_s: float = 0.0) -> None:
+    def __init__(
+        self,
+        chunk_delay_s: float = 0.02,
+        slow_delay_s: float = 0.5,
+        ttft_s: float = 0.0,
+        failure_rate: float = 0.0,
+        seed: int = 6,
+    ) -> None:
         self.chunk_delay_s = chunk_delay_s
         self.slow_delay_s = slow_delay_s
         # V6 load tests: wait this long before the first output, like a real model's time to first token.
         self.ttft_s = ttft_s
+        # V6 fault tests: this share of calls fails with a 503 before any output (a flaky or down provider).
+        self.failure_rate = failure_rate
+        self._rng = random.Random(seed)
         self.requests: list[ChatRequest] = []  # recorded for test assertions
         # Errors raised (once each, in order) by the next stream() calls, before any output.
         self.fail_next: list[ProviderError] = []
@@ -234,6 +245,8 @@ class FakeProvider:
         self.requests.append(request)
         if self.fail_next:
             raise self.fail_next.pop(0)
+        if self.failure_rate and self._rng.random() < self.failure_rate:
+            raise ProviderUnavailable("Fake random outage.", status_code=503)
         if request.messages and request.messages[0].content.startswith(MEMORY_SYSTEM_PREFIX):
             text = self._memory_reply(request)
             yield TextDelta(text)

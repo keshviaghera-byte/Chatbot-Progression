@@ -43,6 +43,7 @@ services:
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       FAKE_TTFT_MS: ${FAKE_TTFT_MS:-450}          # Groq qwen TTFT ~0.3-0.6 s (docs/providers.md)
       FAKE_WORD_DELAY_MS: ${FAKE_WORD_DELAY_MS:-15}
+      FAKE_FAILURE_RATE: ${FAKE_FAILURE_RATE:-0}       # fault tests: share of LLM calls failing with 503
       DATABASE_URL: postgresql+asyncpg://assistant:load_only_pw@db:5432/assistant
       COOKIE_SECURE: "false"
       LOG_LEVEL: WARNING

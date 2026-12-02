@@ -6,10 +6,13 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+# V6 (docs/deployment.md): Docker secrets are files in /run/secrets named after the setting, e.g.
+# /run/secrets/groq_api_key or /run/secrets/database_password. Environment variables still win.
+SECRETS_DIR = Path("/run/secrets")
 
 
 class Settings(BaseSettings):
@@ -17,6 +20,7 @@ class Settings(BaseSettings):
         env_file=REPO_ROOT / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        secrets_dir=SECRETS_DIR if SECRETS_DIR.is_dir() else None,
     )
 
     env: Literal["dev", "test", "prod"] = "dev"
@@ -48,6 +52,8 @@ class Settings(BaseSettings):
     metrics_retention_days: int = Field(default=14, ge=1, le=365)
     fake_ttft_ms: int = Field(default=0, ge=0, le=60_000)
     fake_word_delay_ms: int = Field(default=0, ge=0, le=5_000)
+    # V6 fault tests: share of fake calls that fail with a 503 before any output (1.0 = provider down).
+    fake_failure_rate: float = Field(default=0.0, ge=0.0, le=1.0)
 
     # Applied to new conversations that don't specify their own system prompt.
     default_system_prompt: str = (
@@ -73,6 +79,8 @@ class Settings(BaseSettings):
 
     # --- Database --------------------------------------------------------
     database_url: str = "postgresql+asyncpg://assistant:assistant_dev_pw@127.0.0.1:5433/assistant"
+    # V6: the database password kept apart from the URL (a Docker secret file); replaces the URL's password.
+    database_password: SecretStr | None = None
     test_database_url: str = "postgresql+asyncpg://assistant:assistant_dev_pw@127.0.0.1:5433/assistant_test"
     db_connect_timeout_s: float = Field(default=5.0, gt=0)
 
@@ -206,6 +214,21 @@ class Settings(BaseSettings):
 
     # None = secure cookies only when ENV=prod. Set false to allow plain-HTTP access (e.g. a LAN demo).
     cookie_secure: bool | None = None
+
+    # V6 production checks (app/core/prodcheck.py): the address users open, e.g. https://chat.example.com
+    # (empty = not public yet), and whether to refuse to start with unsafe settings (docker-compose.prod.yml).
+    public_url: str = ""
+    production_checks: bool = False
+
+    @model_validator(mode="after")
+    def _apply_database_password(self) -> Settings:
+        if self.database_password is not None:
+            from sqlalchemy.engine import make_url
+
+            password = self.database_password.get_secret_value().strip()
+            url = make_url(self.database_url).set(password=password)
+            self.database_url = url.render_as_string(hide_password=False)
+        return self
 
     @property
     def secure_cookies(self) -> bool:

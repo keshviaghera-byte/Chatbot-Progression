@@ -1,0 +1,50 @@
+{
+  "at": "2026-12-02T07:35:26+00:00",
+  "label": "faults-burst",
+  "config": {
+    "users": 40,
+    "turns": 1,
+    "ramp_s": 0.0,
+    "think_s": 0.0,
+    "message": "What is your return policy for electronics?",
+    "base_url": "http://api:8000",
+    "list_every": 1,
+    "abort_rate": 0.0
+  },
+  "knowledge_base": null,
+  "ingestion": null,
+  "wall_s": 36.14,
+  "turns": 40,
+  "ok": 40,
+  "error_rate": 0.0,
+  "outcomes": {
+    "done": 40
+  },
+  "setup_errors": {},
+  "throughput_turns_per_s": 1.11,
+  "ttft_ms": {
+    "n": 40,
+    "p50": 16204.7,
+    "p95": 28132.2,
+    "p99": 29305.4,
+    "max": 29593.9,
+    "mean": 15945.3
+  },
+  "latency_ms": {
+    "n": 40,
+    "p50": 16424.0,
+    "p95": 28345.7,
+    "p99": 29517.2,
+    "max": 29796.8,
+    "mean": 16176.2
+  },
+  "list_conversations_ms": {
+    "n": 40,
+    "p50": 26.3,
+    "p95": 55.8,
+    "p99": 63.0,
+    "max": 66.9,
+    "mean": 29.9
+  },
+  "per_turn": null
+}

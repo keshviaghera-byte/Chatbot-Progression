@@ -126,3 +126,38 @@ Evidence and prompts are identical, so no LLM evaluation was spent on this step.
 ~1.2 turns/s and makes waits grow linearly with simultaneous users (40 users at once: ~31 s each). That is
 ~70 turns per minute, about 20× what the Groq free tier allows (~3–4 per model per minute), so it is not the
 limit in practice. On a server with more cores, raise `RERANK_CONCURRENCY` only together with the memory limit.
+
+## Step 4: load and fault tests (2026-12-02)
+
+`scripts/fault-tests.sh` (Git Bash) runs eight scenarios against the load stack with pass/fail checks;
+reports in `perf/faults-*.json`. Final run: **all checks pass** after the fixes below.
+
+| # | Scenario | Result |
+|---|---|---|
+| 1 | **Burst:** 40 users start at the same moment | 40/40 replies; TTFT P50 16 s / P95 28 s (queued behind the reranker, §3c); list chats P95 56 ms |
+| 2 | **Per-user limit:** one user sends 26 messages in ~40 s (limit 10/min for the test) | 13 answered, **13 refused with 429**, no 5xx |
+| 3 | **Flaky provider:** 30% of LLM calls fail with 503 before output | 28/30 replies; **8 answered by the fallback model**; 2 failed when both models failed (≈ 0.3², as expected), shown as an SSE error, never HTTP 5xx |
+| 4 | **Provider outage**, then recovery | 0/10 succeed (none pretends to): 3 × `provider_unavailable`, then the models are paused and 7 × `service_busy` without calling them; `/health/ready` stays 200; after recovery 10/10 |
+| 5 | **Postgres stopped for 15 s** during 10 users × 6 turns | during the outage clean **503**s (23) and `/health/ready` 503; the API does not restart; afterwards ready is 200 again, 10/10 new chats work, **no reply left "streaming"** |
+| 6 | **Half the clients disconnect** mid-reply (10 users × 3, 60 ms per word) | 16 aborted turns all stored as `cancelled`, none left streaming; the others complete |
+| 7 | **API restart** (`docker restart`) while 8 users are mid-reply | streams in progress end (client sees a dropped connection, 7 of 16 turns); none left streaming; 10/10 chats work right after. One API process means a restart is a short outage (no zero-downtime restart) |
+| 8 | **Large upload during chat:** a 1.8 MB document (1,253 chunks) while 5 users chat | indexed in 288 s; chat keeps working, reply P95 4.1 → 6.1 s during ingestion (the embedder shares the CPU); a 3 MB text over `MAX_EXTRACTED_CHARS_KB` is refused in 2 s |
+
+Long-running tool calls are covered by the existing tests (`test_tools.py::test_tool_timeout_and_crash_are_reported_not_fatal`,
+`test_tools_security.py` timeouts): a tool over its `timeout_s` is reported as `timeout` and the reply goes on.
+
+### Bugs found and fixed (decision #95)
+
+1. **HTTP 500 during a database outage.** With the database container stopped, its host name no longer
+   resolves (`socket.gaierror`). Errors raised while Postgres shuts down or starts (asyncpg
+   `AdminShutdownError`, `CannotConnectNowError`, wrapped or raw) and a pool timeout also weren't treated as
+   "database unavailable". They are now: `app/core/errors.py::is_connection_problem` walks the exception's
+   cause chain, so they become **503 `db_unavailable`**, which is retryable. Tests: `unit/test_db_errors.py`,
+   `test_resilience.py::test_an_unresolvable_database_host_is_503_not_500`.
+2. **A reply finishing during the outage stayed "streaming"**, which blocks that chat with "a reply is
+   already in progress" until the 5-minute stale release. The final save is now retried in the background
+   (2, 4, 8, 16, 30 s). Test: `test_resilience.py::test_a_finished_reply_is_saved_after_the_database_comes_back`.
+3. **A bug in the test itself:** `docker compose run loader` recreated the API with *default* settings
+   before every run, so the provider-failure scenarios silently tested a healthy provider and "passed".
+   The loader now runs with `--no-deps`, and each scenario checks its effect (fallback answers present,
+   errors present).

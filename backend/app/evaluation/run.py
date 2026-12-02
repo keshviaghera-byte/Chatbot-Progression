@@ -78,6 +78,14 @@ def eval_database_url(settings: Settings) -> str:
     )
     if not url.endswith("/assistant_eval"):
         raise SystemExit(f"Refusing to use a database not named assistant_eval: {url}")
+    if settings.database_password is not None:  # V6: the password may come from a secret file
+        from sqlalchemy.engine import make_url
+
+        parsed = make_url(url)
+        if not parsed.password:
+            url = parsed.set(password=settings.database_password.get_secret_value().strip()).render_as_string(
+                hide_password=False
+            )
     return url
 
 

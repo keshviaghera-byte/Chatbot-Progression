@@ -98,9 +98,11 @@ class ModelRegistry:
 def build_provider(settings: Settings) -> ProviderAdapter | None:
     """Return the configured provider, or None if it is not configured (reported by /health/ready)."""
     if settings.provider == "fake":
-        if settings.fake_ttft_ms or settings.fake_word_delay_ms:
+        if settings.fake_ttft_ms or settings.fake_word_delay_ms or settings.fake_failure_rate:
             return FakeProvider(
-                chunk_delay_s=settings.fake_word_delay_ms / 1000, ttft_s=settings.fake_ttft_ms / 1000
+                chunk_delay_s=settings.fake_word_delay_ms / 1000,
+                ttft_s=settings.fake_ttft_ms / 1000,
+                failure_rate=settings.fake_failure_rate,
             )
         return FakeProvider()
     key = settings.groq_api_key.get_secret_value().strip() if settings.groq_api_key else ""

@@ -1,0 +1,55 @@
+{
+  "at": "2026-12-02T07:46:21+00:00",
+  "label": "faults-ingest-too-big",
+  "config": {
+    "users": 1,
+    "turns": 1,
+    "ramp_s": 0.0,
+    "think_s": 0.0,
+    "message": "What is your return policy for electronics?",
+    "base_url": "http://api:8000",
+    "list_every": 1,
+    "abort_rate": 0.0
+  },
+  "knowledge_base": null,
+  "ingestion": {
+    "status": "failed",
+    "mb": 3.0,
+    "chunks": null,
+    "seconds": 2.1
+  },
+  "wall_s": 3.1,
+  "turns": 1,
+  "ok": 1,
+  "error_rate": 0.0,
+  "outcomes": {
+    "done": 1
+  },
+  "setup_errors": {},
+  "throughput_turns_per_s": 0.32,
+  "ttft_ms": {
+    "n": 1,
+    "p50": 2253.2,
+    "p95": 2253.2,
+    "p99": 2253.2,
+    "max": 2253.2,
+    "mean": 2253.2
+  },
+  "latency_ms": {
+    "n": 1,
+    "p50": 2477.5,
+    "p95": 2477.5,
+    "p99": 2477.5,
+    "max": 2477.5,
+    "mean": 2477.5
+  },
+  "list_conversations_ms": {
+    "n": 1,
+    "p50": 17.7,
+    "p95": 17.7,
+    "p99": 17.7,
+    "max": 17.7,
+    "mean": 17.7
+  },
+  "per_turn": null
+}
