@@ -31,6 +31,8 @@ class Rewrite:
     query: str
     usage: Usage | None
     ms: int
+    model: str | None = None  # V6: the model that answered and whether it was a fallback
+    route: str = "primary"
 
 
 def _clean(text: str) -> str | None:
@@ -72,6 +74,7 @@ async def rewrite_query(
                 max_tokens=max_tokens,
                 temperature=0,
                 reasoning_effort=model.reasoning_effort if model.reasoning else None,
+                task="rewrite",
             )
         )
     except Exception:
@@ -79,4 +82,5 @@ async def rewrite_query(
     query = _clean(result.text)
     if query is None:
         return None
-    return Rewrite(query, result.usage, round((time.perf_counter() - started) * 1000))
+    ms = round((time.perf_counter() - started) * 1000)
+    return Rewrite(query, result.usage, ms, model=result.model, route=result.route)

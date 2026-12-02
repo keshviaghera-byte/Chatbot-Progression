@@ -1,0 +1,289 @@
+{
+ "run": {
+  "label": "v6-oss-b3",
+  "started_at": "2026-12-02T05:57:15+00:00",
+  "git_commit": "26dea3a",
+  "git_dirty": "unknown",
+  "dataset": "Kartivo",
+  "dataset_sha": "8bb042adff96",
+  "kb_sha": "5f4ac5acd795",
+  "complete": true,
+  "stopped": null
+ },
+ "config": {
+  "retrieval_mode": "hybrid",
+  "hybrid_candidates": 20,
+  "rrf_k": 60,
+  "rerank_enabled": true,
+  "rerank_candidates": 10,
+  "query_rewrite_enabled": false,
+  "query_rewrite_history_turns": 4,
+  "retrieval_top_k": 8,
+  "retrieval_min_score": 0.55,
+  "keyword_rescue_top_n": 0,
+  "mmr_lambda": 1.0,
+  "compression_sentences": 0,
+  "evidence_budget_tokens": 1200,
+  "answer_model": "openai/gpt-oss-20b",
+  "judge_model": "qwen/qwen3.8-27b",
+  "provider": "groq",
+  "rerank_model": "jinaai/jina-reranker-v1-tiny-en",
+  "subset": "sellers-sf-fashion-plus-window,care-adld-buy-window,tracking-rto-meaning,tradein-condition-mismatch,warranty-cracked-screen"
+ },
+ "index": {
+  "documents": 20,
+  "chunks": 130,
+  "index_s": 38.0,
+  "index_versions": []
+ },
+ "summary": {
+  "cases_judged": 5,
+  "judge_parse_failures": 0,
+  "faithfulness": 1.0,
+  "relevancy": 1.0,
+  "correctness": 1.0,
+  "abstention": null,
+  "has_citation": 0.2,
+  "citation_correct": 1.0,
+  "tokens_total": 16099,
+  "answer_latency_ms_avg": 1857.2
+ },
+ "cases": [
+  {
+   "id": "sellers-sf-fashion-plus-window",
+   "answerable": true,
+   "tags": [
+    "one_chunk",
+    "similar_rules"
+   ],
+   "answer": "The 45‑day return window for Plus members only applies to **Kartivo‑Fulfilled** fashion items.  \nSeller‑Fulfilled items follow the seller’s own return policy and are protected by the Kartivo Promise, but the extended 45‑day window does not apply to them.  \n\n[S1] [S2]",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Kartivo fulfilled vs seller fulfilled",
+     "cited": true,
+     "text": "Plus member who buys the Urbanloom denim jeans (Seller Fulfilled) pays the delivery charge Urbanloom Store shows at checkout, and the 45-day Plus fashion return window does not apply to those jeans. Returns for Kartivo Fulfilled items\nKartivo Fulfilled items follow Kartivo's return rules for each category, as set out in the Returns policy. For example, mobiles and laptops have a 7-day replacement window, electronics accessories have a 10-day refund or replacement window, and fashion has a 30-day window (45 days for Plus members). Kartivo arranges a free pickup for returns of Kartivo Fulfilled items.\nReturns for Seller Fulfilled items\nSeller Fulfilled items follow the seller's own return policy, which is shown on the product page under \"Return policy\". Sellers may offer longer or shorter windows than Kartivo's category rules, and some sellers do not accept returns for a change of mind. For example, the Restwell orthopaedic mattress sold by Restwell Direct is non-returnable once unsealed.\nHowever, every Seller Fulfilled item is covered by the Kartivo Promise, so you are always protected if an item arrives damaged, defective or wrong.\nThe Kartivo Promise for Seller Fulfilled items\nThe Kartivo Promise applies to every Seller Fulfilled item on Kartivo. It protects you if a Seller Fulfilled item arrives damaged, defective, wrong, or with missing parts."
+    },
+    {
+     "label": "S2",
+     "title": "Fashion catalogue and size charts",
+     "cited": true,
+     "text": "Kartivo Fashion Catalogue and Size Charts\nLast updated 1 November 2026\nThis catalogue lists the fashion products currently sold on Kartivo (www.kartivo.example), together with the size charts, fit advice and care guidance. Most products are from Kartivo Threads, Kartivo's own fashion brand. Some products are sold by third-party sellers.\nHow to read this catalogue Fulfilment\nEach product is either Kartivo Fulfilled (KF) or Seller Fulfilled (SF). Kartivo Fulfilled fashion is stored, packed and shipped by Kartivo and follows Kartivo's fashion return rules: 30 days from delivery for a refund or exchange, extended to 45 days for Kartivo Plus members. Seller Fulfilled fashion is sold and shipped by a third-party seller and follows that seller's return policy, protected by the Kartivo Promise. The Kartivo Plus extended 45-day fashion return window does not apply to Seller Fulfilled items. Return flags\nSome products are marked as non-returnable in this catalogue. Innerwear, lingerie, swimwear, socks, earrings and nose pins cannot be returned unless they arrive damaged, defective or wrong. Items marked \"Final Sale\" in the Clearance Corner cannot be returned either. Everything else must be returned unused, unwashed and with the original tags. See \"Returns policy\" for details. Prices\nAll prices are in Indian rupees. Kartivo Threads clothing does not carry a warranty."
+    },
+    {
+     "label": "S3",
+     "title": "Kartivo plus membership",
+     "cited": false,
+     "text": "by\" followed by a seller's name, the item is Seller Fulfilled. Kartivo Plus benefits do not apply. The seller's delivery charge is shown at checkout, and the seller's return policy is shown on the product page.\nExample: a Kartivo Plus member orders a Kartivo Fulfilled Zyro Note 12 phone and a pair of Urbanloom denim jeans sold and shipped by Urbanloom Store. The phone ships free with Plus delivery benefits. The jeans are Seller Fulfilled, so the seller's delivery charge applies and the 45-day Plus fashion return window does not apply to them.\nIf your cart contains both kinds of items, checkout shows them as separate shipments, and Plus benefits are applied only to the Kartivo Fulfilled shipment.\nKartivo Plus plans and prices\nKartivo Plus is offered in three plans. All three give the same shopping benefits; they differ in price,\nlength, eligibility and sharing.\nPlan | Price | Free trial\nMonthly | Rs. 179 per month | 30 days (first-time members only)\nAnnual | Rs. 1,499 per year | 30 days (first-time members only)\nStudent | Rs. 749 per year | 90 days\nThe Kartivo Plus Annual plan costs Rs. 1,499 per year, which works out to less than paying for twelve months of the Monthly plan at Rs. 179 per month. Customers who shop regularly usually save more with Annual.\nFree trials"
+    }
+   ],
+   "tokens": 1575,
+   "latency_ms": 1969,
+   "tokens_answer": 1575,
+   "cited_titles": [
+    "Kartivo fulfilled vs seller fulfilled",
+    "Fashion catalogue and size charts"
+   ],
+   "has_citation": true,
+   "citation_correct": true,
+   "question": "Do I get the 45 days return as a Plus member on clothes sold by another seller?",
+   "tokens_judge": 1570,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly states that the 45-day window does not apply to Seller Fulfilled items and that they follow the seller's policy, fully supported by the evidence."
+   }
+  },
+  {
+   "id": "care-adld-buy-window",
+   "answerable": true,
+   "tags": [
+    "duplicate_in_faq",
+    "one_chunk",
+    "similar_rules"
+   ],
+   "answer": "I’m sorry, but the Accidental & Liquid Damage (ADLD) plan can only be added within **7 days** of purchasing the device. Since you bought the phone 10 days ago, the window has passed and you can no longer add ADLD to that device.  \n\nIf you’d like to explore other protection options, you could look into an Extended Warranty (EW) plan, which must be purchased within 30 days of buying the device.  \n\nIf you need further assistance, our support team is ready to help.",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Kartivo care protection plans",
+     "cited": false,
+     "text": "purchase. Accidental & Liquid Damage (ADLD) An Accidental & Liquid Damage plan covers accidental damage, such as a cracked screen after a drop, and liquid damage, such as a phone that falls into water. ADLD lasts 1 year from purchase.\nADLD allows one claim per plan year. After one ADLD claim has been approved, the plan gives no further accidental or liquid damage cover until the plan year ends.\nADLD is available for phones and laptops. ADLD is not available for TVs.\nWhen you can buy a Kartivo Care plan\nThe buying window is different for the two plan types:\n• Extended Warranty: buy within 30 days of buying the device. • Accidental & Liquid Damage: buy within 7 days of buying the device.\nYou can add a plan at checkout when you buy the device, or later from Account, then Your Orders, then Add Kartivo Care, as long as you are still inside the buying window. Once the window has passed, the plan can no longer be added to that device.\nKartivo Care prices\nPrices depend on the device type and the device price.\nDevice price | ADLD (1 yr) | EW +1 yr | EW +2 yrs\nPhones Rs. 10,000–Rs. 20,000 | Rs. 899 | Rs. 599 | Rs. 999\nPhones Rs. 20,001–Rs. 40,000 | Rs. 1,699 | Rs. 999 | Rs. 1,699\nPhones Rs. 40,001–Rs. 80,000 | Rs. 2,999 | Rs. 1,699 | Rs. 2,799"
+    },
+    {
+     "label": "S2",
+     "title": "Faq",
+     "cited": false,
+     "text": "warranty is claimed at the brand's service centre with your Kartivo invoice. Own-brand products (Kartivo Basics, KartiHome) are claimed through Kartivo support. See the Warranty policy for details.\nHow long is the warranty on Kartivo Basics and KartiHome products? Kartivo Basics electronics accessories and earbuds have a 1-year warranty, KartiHome small kitchen appliances have 2 years, and KartiHome furniture has 1 year against manufacturing defects. Kartivo Threads clothing has no warranty. See the Warranty policy for details.\nDoes warranty cover a cracked screen? No. Warranty never covers physical damage, liquid damage or unauthorised repair. For accidental damage, buy a Kartivo Care ADLD plan. See the Warranty policy for details.\nKartivo Care\nWhat is the difference between Extended Warranty and ADLD? Extended Warranty (EW) adds 1 or 2 years of fault cover after the brand warranty ends and must be bought within 30 days of the device. Accidental & Liquid Damage (ADLD) covers drops and liquid damage for 1 year, with one claim per plan year, and must be bought within 7 days. See the Kartivo Care protection plans document for details.\nIs there a fee when I claim ADLD? Yes. The deductible per ADLD claim is ₹999 for phones and ₹1,499 for laptops. See the Kartivo Care protection plans document for details."
+    },
+    {
+     "label": "S3",
+     "title": "Warranty policy",
+     "cited": false,
+     "text": "Damage (ADLD) plan from Kartivo Care. If you want cover for faults after the brand warranty ends, buy an Extended Warranty (EW) plan from Kartivo Care. Warranty versus return versus Kartivo Care\n• Return window: a short period after delivery (for example 7 days for mobiles) during which a defective item is replaced through Kartivo. See the Returns policy. • Brand or own-brand warranty: covers manufacturing faults for the warranty period after the return window ends. • Kartivo Care Extended Warranty: adds 1 or 2 years of the same cover after the brand warranty ends. • Kartivo Care ADLD: covers accidental drops and liquid damage for 1 year, which warranty never covers.\nFrequently asked warranty questions\nWhere do I find the warranty period for my product? The warranty period is shown on the product page and in the Kartivo catalogues, and the invoice in Your Orders is your proof of purchase.\nCan Kartivo repair my Zyro phone? No. Zyro is a brand product, so take it to a Zyro authorised service centre with the Kartivo invoice. Kartivo support handles repairs only for Kartivo Basics, KartiHome and other own-brand products.\nKartivo Retail Private Limited · Warranty policy Page 2"
+    }
+   ],
+   "tokens": 1618,
+   "latency_ms": 1626,
+   "tokens_answer": 1618,
+   "cited_titles": [],
+   "has_citation": false,
+   "citation_correct": null,
+   "question": "I bought a phone 10 days ago, can I still add accidental damage cover?",
+   "tokens_judge": 1643,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly states the 7-day limit for ADLD and that the window has passed, supported by evidence S1."
+   }
+  },
+  {
+   "id": "tracking-rto-meaning",
+   "answerable": true,
+   "tags": [
+    "abbreviation",
+    "one_chunk"
+   ],
+   "answer": "**RTO initiated** means the parcel has been sent back to the warehouse or seller because all delivery attempts failed or the order was refused at the door. Once the parcel reaches the warehouse, a refund will be processed. The refund will start immediately after the parcel is back, and the amount will be returned to the original payment method according to the Refunds policy.  \n\nIf you need more details about the refund timeline or next steps, let me know!",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Order tracking guide",
+     "cited": false,
+     "text": "Packed: the order has been packed and is ready to be handed to the courier. At these stages the order has not left the warehouse yet, so it can be cancelled free of charge. See the Cancellation policy for details. Order statuses during delivery\nShipped: the order has been handed to the courier, and the tracking ID (AWB number) is now available.\nIn transit: the parcel is moving between courier hubs on its way to your city.\nReached nearest hub: the parcel is at the delivery hub that serves your PIN code.\nOut for delivery: the parcel is with the delivery agent and should reach you today. For orders above ₹5,000, keep the delivery OTP ready; it is sent to your registered mobile number.\nDelivered: the order has been received at the delivery address.\nDelivery attempted and RTO\nDelivery attempted: the delivery agent could not deliver the parcel, for example because no one was available or the address could not be found. The delivery will be retried. Kartivo makes a maximum of 3 delivery attempts.\nRTO initiated: RTO means Return to Origin. The order is going back to the warehouse or the seller, either because all 3 delivery attempts failed or because the order was refused at the door.\nRTO completed: the parcel is back at the warehouse or with the seller. If you paid in advance, the amount is refunded at this point. Refund timelines depend on how you paid and are explained in the Refunds policy.\nCancelled status"
+    },
+    {
+     "label": "S2",
+     "title": "Faq",
+     "cited": false,
+     "text": "Andaman & Nicobar and Lakshadweep. See the Delivery policy for details. Do you deliver outside India? No. Kartivo delivers only within India, and does not deliver to PO boxes. See the Delivery policy for details.\nWhat is open-box delivery? For mobiles and laptops priced above ₹15,000, the delivery agent opens the box in front of you so you can check the model and condition before accepting. See the Delivery policy for details.\nOrder tracking\nWhat does RTO mean on my order? RTO means Return to Origin. The order is going back to the warehouse or seller after failed delivery or refusal. Once it arrives, any prepaid amount is refunded. See the Order tracking guide for details.\nWhat is an AWB number? An AWB (Air Waybill) number is the courier's tracking ID. It appears once your order is shipped. See the Order tracking guide for details.\nMy order says delivered but I didn't get it. What should I do? Report an order that shows Delivered but was not received within 48 hours. See the Order tracking guide for details.\nHow can I see where my order is? Check Account, then Your Orders, or contact support with your order number. See the Order tracking guide for details.\nCancellations\nCan I cancel my order? Every order can be cancelled for free before it is shipped. After shipping, you can cancel from Your Orders or refuse it at the door, and a prepaid amount is refunded when the parcel returns to the warehouse. Seller Fulfilled items can be cancelled only before the seller ships. See the Cancellation policy for details.\nReturns"
+    },
+    {
+     "label": "S3",
+     "title": "Refunds policy",
+     "cited": false,
+     "text": "Refunds Policy\nLast updated 1 November 2026\nThis Refunds Policy explains when Kartivo starts a refund, where the money goes, and how long it takes to reach you. It applies to refunds for returned items, cancelled orders and orders returned after a failed delivery on the Kartivo app and on www.kartivo.example.\nWhen a refund starts\nA refund is \"initiated\" at a different moment depending on why you are getting your money back:\n• Fashion returns: the refund starts at pickup, after the quality check at your doorstep. • Electronics and appliance returns: the refund starts after the quality check at the warehouse, which takes up to 2 business days after pickup. • Cancelled prepaid orders: the refund starts immediately after the cancellation. • RTO orders (Return to Origin, after failed delivery or refusal at the door): the refund starts when the parcel reaches the warehouse.\nOnce the refund is initiated, the status in Your Orders changes to \"Refund initiated\", and the timelines below apply.\nRefund timelines by payment method\nHow long a refund takes after it is initiated depends on how you paid:\nOriginal payment method | Where the refund goes | Time to reach you\nUPI | The same UPI account | 1–2 business days\nCredit or debit card | The same card | 5–7 business days\nNet banking | The same bank account | 3–5 business days\nKartivo Pay wallet | Kartivo Pay wallet | Within 2 hours\nGift card | Gift card balance | Within 24 hours"
+    }
+   ],
+   "tokens": 1636,
+   "latency_ms": 1608,
+   "tokens_answer": 1636,
+   "cited_titles": [],
+   "has_citation": false,
+   "citation_correct": null,
+   "question": "My order says RTO initiated. What does that mean?",
+   "tokens_judge": 1642,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly explains RTO as Return to Origin due to failed attempts or refusal, supported by the evidence."
+   }
+  },
+  {
+   "id": "tradein-condition-mismatch",
+   "answerable": true,
+   "tags": [
+    "duplicate_in_faq",
+    "one_chunk",
+    "paraphrase"
+   ],
+   "answer": "If the delivery agent finds that your old phone’s condition is worse than what you declared, you have two options:\n\n1. **Pay the difference** – You can pay the difference between the quoted trade‑in value and the revised value, and the trade‑in will still be completed.  \n2. **Cancel the trade‑in** – You can cancel the trade‑in and keep the old phone. In this case you will pay the full price of the new device.  \n\nThese options are outlined in the trade‑in policy【S3】.",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Faq",
+     "cited": false,
+     "text": "business days. Interest already charged by the bank is not refunded by Kartivo. For No-Cost EMI, the upfront discount is deducted from the refund. See the Refunds policy for details. Exchanges and trade-in\nCan I exchange a shirt for a different size? Yes. Fashion items can be exchanged once per item for another size or colour within the return window (30 days, or 45 days for Plus), subject to stock, with no price difference. If the new size is out of stock, you get a refund. See the Exchange and trade-in policy for details.\nCan I exchange my old phone when buying a new one? Yes, with the trade-in Exchange Offer for old phones, laptops and TVs. The trade-in value is deducted at checkout, up to ₹15,000 for phones, ₹25,000 for laptops and ₹12,000 for TVs. It is available only on Kartivo Fulfilled items and not with cash on delivery. See the Exchange and trade-in policy for details.\nWhat if my old phone fails the trade-in check? The old device is checked at the doorstep when the new one arrives. If its condition doesn't match what you declared, you pay the difference or cancel the trade-in and keep the old device. See the Exchange and trade-in policy for details.\nSellers"
+    },
+    {
+     "label": "S2",
+     "title": "Exchange and trade in",
+     "cited": false,
+     "text": "with the same model, and only within the electronics return window, as described in the Returns policy. If you want a different phone model, return the item if it qualifies and place a new order. How to request a size or colour exchange\n1. Go to Account, then Your Orders, and choose the fashion item. 2. Select Exchange and choose the new size or colour. 3. A delivery agent brings the new item and collects the old one. The old item gets the same quality check at pickup as a fashion return: unused, unwashed, with original tags.\nThe trade-in Exchange Offer\nThe trade-in, called the Exchange Offer on product pages, lets you give an old phone, laptop or TV when you buy a new phone, laptop or TV on Kartivo. The trade-in value of your old device is quoted on the product page of the new device after you answer a few questions about the old device's brand, model and condition. The quoted trade-in value is deducted from the price of the new device at checkout, so you pay less straight away.\nThe trade-in Exchange Offer is available only on Kartivo Fulfilled (KF) items. It is not available on Seller Fulfilled (SF) items. The trade-in Exchange Offer cannot be used with Cash on Delivery (COD); choose UPI, a card, net banking or the Kartivo Pay wallet to use a trade-in.\nTrade-in maximum values\nThe trade-in value depends on the old device's model and condition, and it is capped as follows:"
+    },
+    {
+     "label": "S3",
+     "title": "Exchange and trade in",
+     "cited": false,
+     "text": "UPI, a card, net banking or the Kartivo Pay wallet to use a trade-in. Trade-in maximum values The trade-in value depends on the old device's model and condition, and it is capped as follows:\n- Old phones: maximum trade-in value ₹15,000 - Old laptops: maximum trade-in value ₹25,000 - Old TVs: maximum trade-in value ₹12,000\nThe quote shown on the product page is the most you will receive for your old device, and it is deducted from the price of the new device at checkout.\nThe doorstep check for trade-in devices\nWhen your new device is delivered, the delivery agent checks the old trade-in device at your doorstep before taking it. The agent checks that the old device matches the brand, model and condition you declared when you ordered.\nIf the old device's condition does not match what you declared, you have two choices: - Pay the difference between the quoted trade-in value and the revised value, and complete the trade-in. - Cancel the trade-in and keep the old device. In this case you pay the full price of the new device.\nPlease remove your SIM card, memory cards and personal data, sign out of your accounts and reset the old device before the delivery day. Kartivo is not responsible for data left on a traded-in device.\nSize exchange versus trade-in: quick comparison"
+    }
+   ],
+   "tokens": 1570,
+   "latency_ms": 2353,
+   "tokens_answer": 1570,
+   "cited_titles": [],
+   "has_citation": false,
+   "citation_correct": null,
+   "question": "The delivery guy says my old phone is in worse shape than I said. What are my options?",
+   "tokens_judge": 1555,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly identifies both options supported by the evidence."
+   }
+  },
+  {
+   "id": "warranty-cracked-screen",
+   "answerable": true,
+   "tags": [
+    "duplicate_in_faq",
+    "one_chunk",
+    "paraphrase"
+   ],
+   "answer": "No. The standard warranty does not cover physical damage such as a cracked screen. If you want coverage for accidental drops, you would need to purchase an Accidental & Liquid Damage (ADLD) plan from Kartivo Care.  \n\n[From our documents: Warranty never covers physical damage, liquid damage or unauthorised repair – see S2 and S3.]",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Kartivo care protection plans",
+     "cited": false,
+     "text": "purchase. Accidental & Liquid Damage (ADLD) An Accidental & Liquid Damage plan covers accidental damage, such as a cracked screen after a drop, and liquid damage, such as a phone that falls into water. ADLD lasts 1 year from purchase.\nADLD allows one claim per plan year. After one ADLD claim has been approved, the plan gives no further accidental or liquid damage cover until the plan year ends.\nADLD is available for phones and laptops. ADLD is not available for TVs.\nWhen you can buy a Kartivo Care plan\nThe buying window is different for the two plan types:\n• Extended Warranty: buy within 30 days of buying the device. • Accidental & Liquid Damage: buy within 7 days of buying the device.\nYou can add a plan at checkout when you buy the device, or later from Account, then Your Orders, then Add Kartivo Care, as long as you are still inside the buying window. Once the window has passed, the plan can no longer be added to that device.\nKartivo Care prices\nPrices depend on the device type and the device price.\nDevice price | ADLD (1 yr) | EW +1 yr | EW +2 yrs\nPhones Rs. 10,000–Rs. 20,000 | Rs. 899 | Rs. 599 | Rs. 999\nPhones Rs. 20,001–Rs. 40,000 | Rs. 1,699 | Rs. 999 | Rs. 1,699\nPhones Rs. 40,001–Rs. 80,000 | Rs. 2,999 | Rs. 1,699 | Rs. 2,799"
+    },
+    {
+     "label": "S2",
+     "title": "Warranty policy",
+     "cited": false,
+     "text": "(HK-AP-7001) has a 2-year Kartivo warranty, and the Kartivo Basics 65W GaN charger (EL-AC-0105) has a 1-year Kartivo warranty. Warranty on Seller Fulfilled items\nFor a Seller Fulfilled item, the warranty is given by the brand or by the seller, as stated on the product page. The invoice for a Seller Fulfilled item is issued by the seller. Use the seller's invoice when claiming the warranty at the brand's service centre or with the seller.\nExample: the Sonora Wave headphones (EL-AU-2201), sold and shipped by SoundHub Traders, carry a 1-year brand warranty. The Restwell orthopaedic mattress (HK-MT-9010), sold and shipped by Restwell Direct, carries a 5-year brand warranty.\nWhat warranty does not cover\nA warranty, whether from a brand or from Kartivo, never covers:\n• physical damage, such as a cracked screen or a dented body from a drop, • liquid damage, such as a phone dropped in water, • unauthorised repair, meaning the product was opened or repaired by anyone other than an authorised service centre or Kartivo.\nIf you want cover for accidental drops and liquid damage, buy an Accidental & Liquid Damage (ADLD) plan from Kartivo Care. If you want cover for faults after the brand warranty ends, buy an Extended Warranty (EW) plan from Kartivo Care.\nWarranty versus return versus Kartivo Care"
+    },
+    {
+     "label": "S3",
+     "title": "Faq",
+     "cited": false,
+     "text": "warranty is claimed at the brand's service centre with your Kartivo invoice. Own-brand products (Kartivo Basics, KartiHome) are claimed through Kartivo support. See the Warranty policy for details.\nHow long is the warranty on Kartivo Basics and KartiHome products? Kartivo Basics electronics accessories and earbuds have a 1-year warranty, KartiHome small kitchen appliances have 2 years, and KartiHome furniture has 1 year against manufacturing defects. Kartivo Threads clothing has no warranty. See the Warranty policy for details.\nDoes warranty cover a cracked screen? No. Warranty never covers physical damage, liquid damage or unauthorised repair. For accidental damage, buy a Kartivo Care ADLD plan. See the Warranty policy for details.\nKartivo Care\nWhat is the difference between Extended Warranty and ADLD? Extended Warranty (EW) adds 1 or 2 years of fault cover after the brand warranty ends and must be bought within 30 days of the device. Accidental & Liquid Damage (ADLD) covers drops and liquid damage for 1 year, with one claim per plan year, and must be bought within 7 days. See the Kartivo Care protection plans document for details.\nIs there a fee when I claim ADLD? Yes. The deductible per ADLD claim is ₹999 for phones and ₹1,499 for laptops. See the Kartivo Care protection plans document for details."
+    }
+   ],
+   "tokens": 1629,
+   "latency_ms": 1730,
+   "tokens_answer": 1629,
+   "cited_titles": [],
+   "has_citation": false,
+   "citation_correct": null,
+   "question": "Will the warranty pay for my phone screen that cracked when I dropped it?",
+   "tokens_judge": 1661,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly states that warranty does not cover physical damage and suggests the ADLD plan, fully supported by the evidence."
+   }
+  }
+ ]
+}

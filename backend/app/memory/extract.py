@@ -29,6 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.admin import usage
 from app.admin.runtime import RuntimeSettings
 from app.core.logging import get_logger
+from app.core.versions import prompt_version
 from app.db.models import Conversation, LlmCall, Memory, MemoryExtraction, Message
 from app.memory import rules, service
 from app.providers.base import ChatMessage, ChatRequest, ProviderAdapter, ProviderError
@@ -184,6 +185,7 @@ async def extract(
                 max_tokens=MAX_TOKENS,
                 temperature=0,
                 json_mode=True,
+                task="memory_extract",
             )
         )
     except ProviderError as exc:
@@ -221,7 +223,11 @@ async def extract(
                 user_id=user_id,
                 conversation_id=conversation_id,
                 provider=provider.name,
-                model=model,
+                model=result.model or model,
+                requested_model=model,
+                task="memory_extract",
+                route=result.route,
+                prompt_version=prompt_version("memory_extract", SYSTEM),
                 input_tokens=result.usage.input_tokens if result.usage else None,
                 output_tokens=result.usage.output_tokens if result.usage else None,
                 total_tokens=out.tokens,

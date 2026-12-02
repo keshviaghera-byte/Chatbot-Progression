@@ -51,3 +51,15 @@ vision = false
 reasoning = true
 reasoning_effort = "low"
 tokens_per_minute = 8000
+
+# V6 routing (docs/v6-plan.md §A, decision #92): for each task, the models that may answer it, in order.
+# The requested model (admin default or the chat's own) always goes first; the others are fallbacks, tried
+# only for a rate limit, outage or timeout before any output, and only if they have the capabilities the
+# request needs. Each Groq model has its own quota (docs/providers.md, re-probe 2026-12-02).
+# A task that is not listed, or lists only one model, never falls back.
+[routes]
+chat = ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
+summary = ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
+rewrite = ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
+memory_extract = ["qwen/qwen3.8-27b"]   # gpt-oss followed the extraction rules 3/6 (decision #83)
+judge = []                              # an evaluation must never silently change its model

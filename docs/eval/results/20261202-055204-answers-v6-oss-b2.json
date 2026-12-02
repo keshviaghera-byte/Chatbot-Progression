@@ -1,0 +1,286 @@
+{
+ "run": {
+  "label": "v6-oss-b2",
+  "started_at": "2026-12-02T05:52:04+00:00",
+  "git_commit": "26dea3a",
+  "git_dirty": "unknown",
+  "dataset": "Kartivo",
+  "dataset_sha": "8bb042adff96",
+  "kb_sha": "5f4ac5acd795",
+  "complete": true,
+  "stopped": null
+ },
+ "config": {
+  "retrieval_mode": "hybrid",
+  "hybrid_candidates": 20,
+  "rrf_k": 60,
+  "rerank_enabled": true,
+  "rerank_candidates": 10,
+  "query_rewrite_enabled": false,
+  "query_rewrite_history_turns": 4,
+  "retrieval_top_k": 8,
+  "retrieval_min_score": 0.55,
+  "keyword_rescue_top_n": 0,
+  "mmr_lambda": 1.0,
+  "compression_sentences": 0,
+  "evidence_budget_tokens": 1200,
+  "answer_model": "openai/gpt-oss-20b",
+  "judge_model": "qwen/qwen3.8-27b",
+  "provider": "groq",
+  "rerank_model": "jinaai/jina-reranker-v1-tiny-en",
+  "subset": "returns-earphones-opened,returns-phone-change-of-mind,returns-mattress-trial,delivery-same-day-non-member,refund-cod-options"
+ },
+ "index": {
+  "documents": 20,
+  "chunks": 130,
+  "index_s": 37.8,
+  "index_versions": []
+ },
+ "summary": {
+  "cases_judged": 5,
+  "judge_parse_failures": 0,
+  "faithfulness": 1.0,
+  "relevancy": 1.0,
+  "correctness": 1.0,
+  "abstention": null,
+  "has_citation": 0.0,
+  "citation_correct": null,
+  "tokens_total": 16697,
+  "answer_latency_ms_avg": 1748.6
+ },
+ "cases": [
+  {
+   "id": "returns-earphones-opened",
+   "answerable": true,
+   "tags": [
+    "one_chunk",
+    "paraphrase",
+    "similar_rules"
+   ],
+   "answer": "Earphones, earbuds and in‑ear headphones are non‑returnable once the seal is opened unless they arrive damaged, defective or wrong. Since you opened them just to try the sound and they’re not defective, they can’t be returned.  \n\nIf you believe the product is defective or wrong, you can still request a return. Otherwise, you’ll need to keep the earbuds.  \n\nIf you need further help, our support team is ready to assist.",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Returns policy",
+     "cited": false,
+     "text": "earphones, earbuds and in-ear headphones are non-returnable once the seal is opened, unless they arrive damaged, defective or wrong. If you open the box and simply do not like the sound or fit, they cannot be returned.\nThere is one exception for Kartivo's own brand. Kartivo Basics earbuds, such as Kartivo Basics Buds Lite and Kartivo Basics Buds Pro ANC, can be returned within 7 days even after opening, but only if they are defective. Kartivo Basics earbuds that work correctly cannot be returned after opening.\nFashion: clothing, footwear and bags\nKartivo Fulfilled fashion items can be returned within 30 days of delivery for a refund or an exchange. Kartivo Plus members get a longer fashion return window of 45 days.\nTo be accepted, a fashion item must be unused and unwashed, with its original tags attached. A quality check is done at your doorstep when the item is picked up.\nThe extended 45-day window for Kartivo Plus members applies only to Kartivo Fulfilled fashion items. It does not apply to Seller Fulfilled fashion items, which follow the seller's policy.\nFor size or colour exchanges, see our Exchange and trade-in policy.\nHome & kitchen\nKartivo Fulfilled home & kitchen items, such as cookware, mixer grinders, air fryers and pressure cookers, can be returned within 10 days of delivery for a refund or a replacement."
+    },
+    {
+     "label": "S2",
+     "title": "Returns policy",
+     "cited": false,
+     "text": "Kartivo invoice, which you can download from Your Orders. Tip: mobiles and laptops priced above Rs. 15,000 come with open-box delivery, so you can check the model and condition at your door before accepting the package.\nTVs, headphones, speakers and other electronics\nOther Kartivo Fulfilled electronics, including TVs, headphones, earphones, speakers and smartwatches, can be returned within 7 days of delivery for a replacement only. As with mobiles, they are replaced if they arrive defective, damaged or wrong.\nFor TVs, the replacement is approved after a technician inspection. After you raise the return request, a technician visits to inspect the TV, and the replacement is arranged once the inspection confirms the problem.\nElectronics accessories\nElectronics accessories are treated differently from other electronics. Kartivo Fulfilled chargers, cables, cases and power banks can be returned within 10 days of delivery, and you can choose either a refund or a replacement.\nFor example, a Kartivo Basics 20W USB-C charger or a Kartivo Basics USB-C cable can be returned within 10 days for a refund, while a mobile phone bought in the same order can only be replaced within 7 days.\nEarphones and earbuds once opened\nFor hygiene reasons, earphones, earbuds and in-ear headphones are non-returnable once the seal is opened, unless they arrive damaged, defective or wrong. If you open the box and simply do not like the sound or fit, they cannot be returned."
+    },
+    {
+     "label": "S3",
+     "title": "Faq",
+     "cited": false,
+     "text": "you can cancel from Your Orders or refuse it at the door, and a prepaid amount is refunded when the parcel returns to the warehouse. Seller Fulfilled items can be cancelled only before the seller ships. See the Cancellation policy for details. Returns\nHow many days do I have to return a phone? Mobiles and laptops have a 7-day window from delivery, and the outcome is replacement only for defective, damaged or wrong items. A refund is given only if a replacement isn't available. See the Returns policy for details.\nHow many days do I have to return clothes? Fashion items can be returned within 30 days of delivery, or 45 days for Kartivo Plus members, for a refund or exchange. Items must be unused, unwashed and have their original tags. See the Returns policy for details.\nCan I return a charger or cable? Yes. Electronics accessories such as chargers, cables, cases and power banks have a 10-day window for a refund or replacement. See the Returns policy for details.\nCan I return earphones after opening them? Earphones, earbuds and in-ear headphones cannot be returned once the seal is opened, unless they arrive damaged, defective or wrong. The exception is Kartivo Basics earbuds, which can be returned within 7 days after opening if defective. See the Returns policy for details.\nCan I return a mattress? Mattresses cannot be returned once unsealed, except KartiHome mattresses, which have a 30-night trial with a full refund even if used. See the Returns policy for details."
+    }
+   ],
+   "tokens": 1624,
+   "latency_ms": 2022,
+   "tokens_answer": 1624,
+   "cited_titles": [],
+   "has_citation": false,
+   "citation_correct": null,
+   "question": "I opened my new earbuds and don't like the sound, can I send them back?",
+   "tokens_judge": 1631,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly states the non-returnable policy for opened earbuds unless defective/damaged/wrong, matching the evidence and expected facts."
+   }
+  },
+  {
+   "id": "returns-phone-change-of-mind",
+   "answerable": true,
+   "tags": [
+    "one_chunk",
+    "paraphrase",
+    "similar_rules"
+   ],
+   "answer": "I’m sorry to hear you’re not happy with the phone.  \nAccording to our Returns policy, mobiles and laptops can be returned within **7 days** of delivery, but the outcome is **replacement only** for defective, damaged, or wrong items. A refund is given only if a replacement isn’t available (e.g., the same model is out of stock).  \n\nSince you’re changing your mind, a refund isn’t possible under the current policy. If the phone is defective or damaged, you can request a replacement. If you need further assistance, please let me know.",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Faq",
+     "cited": false,
+     "text": "business days. Interest already charged by the bank is not refunded by Kartivo. For No-Cost EMI, the upfront discount is deducted from the refund. See the Refunds policy for details. Exchanges and trade-in\nCan I exchange a shirt for a different size? Yes. Fashion items can be exchanged once per item for another size or colour within the return window (30 days, or 45 days for Plus), subject to stock, with no price difference. If the new size is out of stock, you get a refund. See the Exchange and trade-in policy for details.\nCan I exchange my old phone when buying a new one? Yes, with the trade-in Exchange Offer for old phones, laptops and TVs. The trade-in value is deducted at checkout, up to ₹15,000 for phones, ₹25,000 for laptops and ₹12,000 for TVs. It is available only on Kartivo Fulfilled items and not with cash on delivery. See the Exchange and trade-in policy for details.\nWhat if my old phone fails the trade-in check? The old device is checked at the doorstep when the new one arrives. If its condition doesn't match what you declared, you pay the difference or cancel the trade-in and keep the old device. See the Exchange and trade-in policy for details.\nSellers"
+    },
+    {
+     "label": "S2",
+     "title": "Returns policy",
+     "cited": false,
+     "text": "| Return window | What you get Mobiles and laptops | 7 days | Replacement only (defective, damaged or wrong item) Other electronics (TVs, headphones, earphones, speakers, smartwatches) | 7 days | Replacement only\nElectronics accessories (chargers, cables, cases, power banks) | 10 days | Refund or replacement\nFashion (clothing, footwear, bags) | 30 days, or 45 days for Kartivo Plus members | Refund or exchange\nHome & kitchen | 10 days | Refund or replacement\nFurniture | 10 days | Replacement only, if damaged or defective\nLarge appliances (refrigerators, washing machines) | 10 days | Replacement only, after a technician inspection\nMobiles and laptops\nKartivo Fulfilled mobiles and laptops can be returned within 7 days of delivery, and only for a replacement. A replacement is given if the mobile or laptop arrives defective, damaged, or is the wrong item (for example, the wrong model, colour or storage variant).\nA refund for a mobile or laptop is given only if a replacement is not available, for example because the same model is out of stock. Mobiles and laptops are not returnable because you changed your mind or found a lower price elsewhere.\nAfter the 7-day return window ends, problems with a mobile or laptop are handled under the brand warranty. You can claim the brand warranty at the brand's service centre using your Kartivo invoice, which you can download from Your Orders.\nTip: mobiles and laptops priced above Rs. 15,000 come with open-box delivery, so you can check the model and condition at your door before accepting the package."
+    },
+    {
+     "label": "S3",
+     "title": "Faq",
+     "cited": false,
+     "text": "you can cancel from Your Orders or refuse it at the door, and a prepaid amount is refunded when the parcel returns to the warehouse. Seller Fulfilled items can be cancelled only before the seller ships. See the Cancellation policy for details. Returns\nHow many days do I have to return a phone? Mobiles and laptops have a 7-day window from delivery, and the outcome is replacement only for defective, damaged or wrong items. A refund is given only if a replacement isn't available. See the Returns policy for details.\nHow many days do I have to return clothes? Fashion items can be returned within 30 days of delivery, or 45 days for Kartivo Plus members, for a refund or exchange. Items must be unused, unwashed and have their original tags. See the Returns policy for details.\nCan I return a charger or cable? Yes. Electronics accessories such as chargers, cables, cases and power banks have a 10-day window for a refund or replacement. See the Returns policy for details.\nCan I return earphones after opening them? Earphones, earbuds and in-ear headphones cannot be returned once the seal is opened, unless they arrive damaged, defective or wrong. The exception is Kartivo Basics earbuds, which can be returned within 7 days after opening if defective. See the Returns policy for details.\nCan I return a mattress? Mattresses cannot be returned once unsealed, except KartiHome mattresses, which have a 30-night trial with a full refund even if used. See the Returns policy for details."
+    }
+   ],
+   "tokens": 1671,
+   "latency_ms": 1867,
+   "tokens_answer": 1671,
+   "cited_titles": [],
+   "has_citation": false,
+   "citation_correct": null,
+   "question": "I bought a phone 4 days ago and want my money back because I don't like it. Possible?",
+   "tokens_judge": 1673,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly identifies that change-of-mind returns are not allowed for mobiles and accurately cites the 7-day replacement policy and refund exception from the evidence."
+   }
+  },
+  {
+   "id": "returns-mattress-trial",
+   "answerable": true,
+   "tags": [
+    "one_chunk",
+    "similar_rules"
+   ],
+   "answer": "Yes, you can return it.  \nThe KartiHome Sleep mattress comes with a 30‑night trial, so you may return it for a full refund within 30 nights of delivery even if it has been used. This is covered in our policy for KartiHome mattresses【S1】【S2】.",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Home and kitchen catalogue",
+     "cited": false,
+     "text": "drawer and an open shelf. It is a large item, delivered on a scheduled date, and is not eligible for one- day or same-day delivery. Furniture can be returned within 10 days for a replacement only if it arrives damaged or defective.\nMattresses\nKartiHome Sleep mattress, queen, SKU HK-MT-9001\nThe KartiHome Sleep mattress (queen size), SKU HK-MT-9001, costs Rs. 12,999. It is Kartivo Fulfilled and eligible for No-Cost EMI. It does not carry a warranty.\nThe KartiHome Sleep mattress comes with a 30-night trial. You can sleep on the mattress at home, and if you don't like it, you can return it for a full refund within 30 nights of delivery, even if it has been used and unsealed. This trial is special to KartiHome mattresses; other mattresses cannot be returned once unsealed.\nThe KartiHome Sleep mattress is a medium-firm memory-foam mattress with a breathable knitted cover. It arrives roll-packed in a box and expands fully within 24 hours. Restwell orthopaedic mattress, queen, SKU HK-MT-9010\nThe Restwell orthopaedic mattress (queen size), SKU HK-MT-9010, costs Rs. 14,499. It is Seller Fulfilled, sold and shipped by Restwell Direct. It carries a 5 year brand warranty from Restwell."
+    },
+    {
+     "label": "S2",
+     "title": "Returns policy",
+     "cited": false,
+     "text": "trade-in policy. Home & kitchen Kartivo Fulfilled home & kitchen items, such as cookware, mixer grinders, air fryers and pressure cookers, can be returned within 10 days of delivery for a refund or a replacement.\nSome home & kitchen items are non-returnable: used cookware, food items and plants. For example, a KartiHome non-stick frying pan that has been used for cooking cannot be returned unless it arrived damaged or defective.\nFurniture and large appliances\nFurniture can be returned within 10 days of delivery, for a replacement only, and only if it is damaged or defective. Furniture is not returnable because you changed your mind.\nLarge appliances, such as refrigerators and washing machines, can be returned within 10 days of delivery for a replacement only. The replacement is approved after a technician inspection at your home.\nMattresses and the KartiHome 30-night trial\nMattresses are non-returnable once they are unsealed, because of hygiene. This includes Seller Fulfilled mattresses such as the Restwell orthopaedic mattress.\nThe exception is KartiHome mattresses. KartiHome mattresses, such as the KartiHome Sleep mattress, come with a 30-night trial: you can return a KartiHome mattress for a full refund within 30 nights of delivery, even if it has been used.\nItems that cannot be returned\nThe following items are non-returnable, unless they arrive damaged, defective or wrong:"
+    },
+    {
+     "label": "S3",
+     "title": "Returns policy",
+     "cited": false,
+     "text": "you can return a KartiHome mattress for a full refund within 30 nights of delivery, even if it has been used. Items that cannot be returned The following items are non-returnable, unless they arrive damaged, defective or wrong:\n• Earphones, earbuds and in-ear headphones once the seal is opened (except defective Kartivo Basics earbuds within 7 days). • Software, gaming codes, gift cards, printer ink once opened, and SIM cards. • Innerwear, lingerie, swimwear and socks. • Earrings and nose pins. • Personalised or custom-made items. • Items marked \"Final Sale\" in the Clearance Corner. • Used cookware, food items and plants. • Mattresses once unsealed (except KartiHome mattresses during the 30-night trial).\nClearance Corner and Final Sale items\nItems in the Clearance Corner that are marked \"Final Sale\" cannot be returned or exchanged, even if they are unused and have their tags. For example, a winter jacket bought from the Clearance Corner as a Final Sale item is non-returnable. If a Final Sale item arrives damaged, defective or wrong, contact support.\nHow to return an item\n1. Go to Account → Your Orders and select the item. 2. Choose Return, pick a reason, and choose refund, replacement or exchange where available. 3. Pack the item with all accessories, manuals, free gifts and original packaging. 4. Hand the item to the courier on the pickup date. Pickup is free for Kartivo Fulfilled items.\nQuality checks and when the refund starts"
+    }
+   ],
+   "tokens": 1611,
+   "latency_ms": 1378,
+   "tokens_answer": 1611,
+   "cited_titles": [],
+   "has_citation": false,
+   "citation_correct": null,
+   "question": "I slept on my KartiHome mattress for two weeks and it's too firm. Can I still return it?",
+   "tokens_judge": 1609,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly identifies the 30-night trial and full refund policy for used KartiHome mattresses based on the provided evidence."
+   }
+  },
+  {
+   "id": "delivery-same-day-non-member",
+   "answerable": true,
+   "tags": [
+    "one_chunk",
+    "similar_rules"
+   ],
+   "answer": "I couldn’t find this in our documents.  \nNot from our documents: For same‑day delivery in Pune, the service is a Kartivo Plus benefit and is not available to non‑members. If you place your order by 12 noon, a Kartivo Plus member would receive it the same day (free on orders Rs. 499 and above, Rs. 59 otherwise). As a non‑member, the fastest option would be one‑day delivery (free for members, Rs. 99 for non‑members) if you place the order by 6 pm.  \n\nIf you’d like to upgrade to Kartivo Plus or need further assistance, please contact our support team.",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Delivery policy",
+     "cited": false,
+     "text": "get one-day delivery, place your order by 6 pm. One-day delivery is open to every customer: • Non-members pay Rs. 99 for one-day delivery. • Kartivo Plus members get one-day delivery free.\nOne-day delivery is available only for Kartivo Fulfilled items that are in stock in a warehouse serving your city.\nSame-day delivery\nSame-day delivery is available in 8 cities: Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, Pune, Kolkata and Ahmedabad. Same-day delivery is a Kartivo Plus benefit and is not available to non-members.\nFor Kartivo Plus members, same-day delivery works like this:\n• Place your order by 12 noon to receive it the same day. • Same-day delivery is free on orders of Rs. 499 and above. • Same-day delivery costs Rs. 59 on orders below Rs. 499.\nIf you are not a Kartivo Plus member, the fastest option in these cities is one-day delivery for Rs. 99.\nDelivery charges summary\nThis table summarises delivery charges for Kartivo Fulfilled items:\nDelivery speed | Non-member | Kartivo Plus member\nStandard | Free on orders Rs. 499 and above; Rs. 40 below Rs. 499 | Free, no minimum\nOne-day (25 cities, order by 6 pm) | Rs. 99 | Free\nSame-day (8 cities, order by 12 noon) | Not available | Free on orders Rs. 499 and above; Rs. 59 below Rs. 499\nLarge items and scheduled delivery"
+    },
+    {
+     "label": "S2",
+     "title": "Delivery policy",
+     "cited": false,
+     "text": "7–12 business days Business days are Monday to Saturday, excluding public holidays. During the Big Kartivo Sale and festive periods, deliveries can take a little longer, and the expected date shown at checkout already takes this into account. Standard delivery charges\nFor Kartivo Fulfilled items, the standard delivery charge depends on whether you are a Kartivo Plus member.\n• Non-members: standard delivery is free on orders of Rs. 499 and above. Orders below Rs. 499 have a standard delivery charge of Rs. 40. • Kartivo Plus members: standard delivery is free on every Kartivo Fulfilled order, with no minimum order value.\nExample: a non-member ordering a Rs. 299 USB-C cable pays Rs. 40 for standard delivery, while a Kartivo Plus member ordering the same cable pays nothing for delivery.\nOne-day delivery\nOne-day delivery is available in 25 cities. These are the 8 same-day cities (Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, Pune, Kolkata and Ahmedabad) plus Jaipur, Lucknow, Chandigarh, Kochi, Indore, Surat, Nagpur, Coimbatore, Bhopal, Visakhapatnam, Vadodara, Noida, Gurugram, Thane, Mysuru, Bhubaneswar and Guwahati.\nTo get one-day delivery, place your order by 6 pm. One-day delivery is open to every customer:\n• Non-members pay Rs. 99 for one-day delivery. • Kartivo Plus members get one-day delivery free."
+    },
+    {
+     "label": "S3",
+     "title": "Order tracking guide",
+     "cited": false,
+     "text": "Packed: the order has been packed and is ready to be handed to the courier. At these stages the order has not left the warehouse yet, so it can be cancelled free of charge. See the Cancellation policy for details. Order statuses during delivery\nShipped: the order has been handed to the courier, and the tracking ID (AWB number) is now available.\nIn transit: the parcel is moving between courier hubs on its way to your city.\nReached nearest hub: the parcel is at the delivery hub that serves your PIN code.\nOut for delivery: the parcel is with the delivery agent and should reach you today. For orders above ₹5,000, keep the delivery OTP ready; it is sent to your registered mobile number.\nDelivered: the order has been received at the delivery address.\nDelivery attempted and RTO\nDelivery attempted: the delivery agent could not deliver the parcel, for example because no one was available or the address could not be found. The delivery will be retried. Kartivo makes a maximum of 3 delivery attempts.\nRTO initiated: RTO means Return to Origin. The order is going back to the warehouse or the seller, either because all 3 delivery attempts failed or because the order was refused at the door.\nRTO completed: the parcel is back at the warehouse or with the seller. If you paid in advance, the amount is refunded at this point. Refund timelines depend on how you paid and are explained in the Refunds policy.\nCancelled status"
+    }
+   ],
+   "tokens": 1694,
+   "latency_ms": 1760,
+   "tokens_answer": 1694,
+   "cited_titles": [],
+   "has_citation": false,
+   "citation_correct": null,
+   "question": "I'm not a member. Can I get my order delivered today in Pune?",
+   "tokens_judge": 1752,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly states that same-day delivery is exclusive to Plus members and that non-members can use one-day delivery for Rs. 99, fully supported by the evidence."
+   }
+  },
+  {
+   "id": "refund-cod-options",
+   "answerable": true,
+   "tags": [
+    "multi_chunk",
+    "paraphrase",
+    "similar_rules"
+   ],
+   "answer": "Since you paid for the order in cash (Cash on Delivery), the refund will not be sent back to a cash account. You can choose one of the following options for receiving your refund:\n\n* **Kartivo Pay wallet** – The refund is credited within 2 hours and can be used on your next Kartivo order.  \n* **Bank account by NEFT** – Provide your bank account number and IFSC code; the refund will reach your account within 3–5 business days.  \n\nYou can select the method you prefer when you initiate the return. If you need help choosing or entering your bank details, let us know!",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Refunds policy",
+     "cited": false,
+     "text": "debit card | The same card | 5–7 business days Net banking | The same bank account | 3–5 business days Kartivo Pay wallet | Kartivo Pay wallet | Within 2 hours Gift card | Gift card balance | Within 24 hours\nCash on Delivery (COD) | Your choice: Kartivo Pay wallet or bank account by NEFT | Wallet within 2 hours; NEFT 3–5 business days\nEMI | The same card | Bank closes the EMI plan within 7–10 business days\nBusiness days are Monday to Saturday, excluding public holidays.\nRefunds for UPI payments\nIf you paid by UPI, the refund goes back to the same UPI account you paid from. It reaches you within 1– 2 business days after the refund is initiated. UPI is the fastest way to get a refund back into a bank account.\nRefunds for card and net banking payments\nIf you paid by credit card or debit card, the refund goes back to the same card within 5–7 business days after it is initiated. On a credit card, the refund appears as a credit on your card statement.\nIf you paid by net banking, the refund goes back to the same bank account within 3–5 business days.\nRefunds for cash on delivery orders\nKartivo Retail Private Limited · Refunds policy Page 1\nCash on delivery (COD) orders were paid in cash, so the money cannot go back the same way. When you return a COD order, you choose how to receive your refund:"
+    },
+    {
+     "label": "S2",
+     "title": "Refunds policy",
+     "cited": false,
+     "text": "Kartivo Retail Private Limited · Refunds policy Page 1 Cash on delivery (COD) orders were paid in cash, so the money cannot go back the same way. When you return a COD order, you choose how to receive your refund:\n• Kartivo Pay wallet: the refund is credited within 2 hours, and you can use it on your next Kartivo order. • Bank account by NEFT: enter your bank account number and IFSC code, and the refund reaches your account within 3–5 business days.\nRefunds for Kartivo Pay wallet and gift card payments\nIf you paid with your Kartivo Pay wallet, the refund goes back to the wallet within 2 hours.\nIf you paid with a gift card, the refund goes back to the gift card balance within 24 hours.\nRefunds for EMI orders\nIf you paid by credit card EMI or debit card EMI, the refund goes back to the same card. Your bank then closes the EMI plan within 7–10 business days.\nInterest already charged by the bank on an EMI order is not refunded by Kartivo. Please contact your bank about any interest or processing fee already charged.\nRefunds for No-Cost EMI orders\nOn a No-Cost EMI order, the interest is given to you as an upfront discount at checkout. If you return a No-Cost EMI order, this upfront discount is deducted from the refund amount. Your bank then closes the EMI plan in the usual way, within 7–10 business days.\nInstant refund at pickup for Kartivo Plus members"
+    },
+    {
+     "label": "S3",
+     "title": "Payment methods",
+     "cited": false,
+     "text": "RuPay credit and debit cards. You can save a card for faster checkout. Card payments may require a one-time password from your bank to complete the payment; enter it only on your bank's secure page during checkout. Net banking\nYou can pay through net banking with major Indian banks. Choose Net Banking at checkout, select your bank, and log in on your bank's page to approve the payment.\nKartivo Pay wallet\nKartivo Pay is Kartivo's own wallet. Your Kartivo Pay wallet balance can come from refunds, gift cards or top-ups. The maximum Kartivo Pay wallet balance is Rs. 10,000.\nRefunds to the Kartivo Pay wallet are the fastest way to get your money back: a refund to the wallet arrives within 2 hours of the refund being initiated. Customers who paid by cash on delivery can choose to receive their refund in the Kartivo Pay wallet.\nYou can use your wallet balance for any order, including Kartivo Plus membership. Checking your Kartivo Pay balance\nOpen Account → Kartivo Pay to see your wallet balance and every credit and debit, including refunds and gift card amounts added to the wallet. Because the maximum Kartivo Pay wallet balance is Rs. 10,000, a top-up that would take your balance above Rs. 10,000 is not accepted.\nCash on Delivery (COD)\nCash on Delivery (COD) lets you pay when your order is delivered. COD order limits\nCOD is available on orders from Rs. 200 to Rs. 50,000. Orders below Rs. 200 or above Rs. 50,000 must be paid online. COD fee"
+    }
+   ],
+   "tokens": 1711,
+   "latency_ms": 1716,
+   "tokens_answer": 1711,
+   "cited_titles": [],
+   "has_citation": false,
+   "citation_correct": null,
+   "question": "I paid cash for an order I returned. How will I get my money back?",
+   "tokens_judge": 1721,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly identifies the two refund options for COD orders and their respective timeframes as per the evidence."
+   }
+  }
+ ]
+}

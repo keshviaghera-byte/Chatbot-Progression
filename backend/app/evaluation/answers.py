@@ -119,8 +119,11 @@ def _score(value: Any) -> float | None:
         return None
 
 
-async def ask(app: Any, client: httpx.AsyncClient, case: Case, user_id: uuid.UUID) -> dict[str, Any]:
-    cid = (await client.post("/api/conversations", json={})).json()["id"]
+async def ask(
+    app: Any, client: httpx.AsyncClient, case: Case, user_id: uuid.UUID, answer_model: str | None = None
+) -> dict[str, Any]:
+    body = {"settings": {"model": answer_model}} if answer_model else {}
+    cid = (await client.post("/api/conversations", json=body)).json()["id"]
     if case.history:  # inserted directly: the earlier turns cost no LLM call
         async with app.state.db.sessionmaker() as db:
             for seq, turn in enumerate(case.history, start=1):
@@ -199,6 +202,8 @@ async def judge(app: Any, case: Case, answered: dict[str, Any]) -> tuple[dict[st
                 max_tokens=400,
                 temperature=0,
                 reasoning_effort=model.reasoning_effort if model.reasoning else None,
+                task="judge",
+                allow_fallback=False,
             )
         )
     except Exception as exc:
@@ -277,6 +282,7 @@ async def evaluate_answers(
     progress: Any = no_progress,
     dataset: dict[str, Any] | None = None,
     subset_name: str = "judge-subset.yaml",
+    answer_model: str | None = None,
 ) -> dict[str, Any]:
     """Ask each case through the real chat API with these technique settings, judge every answer, and
     return the result document. Uses the configured provider (PROVIDER; Groq in production)."""
@@ -301,6 +307,7 @@ async def evaluate_answers(
         daily_token_limit_per_user=0,
         knowledge_gap_log_enabled=False,
         context_summarization=False,
+        model_fallback_enabled=False,  # V6: an evaluation measures one model, never a silent fallback
     )
     rows: list[dict[str, Any]] = []
     stopped = None
@@ -328,7 +335,7 @@ async def evaluate_answers(
                 }
                 try:
                     await pacer.wait_for(ANSWER_TOKENS_ESTIMATE)
-                    answered = await ask(app, client, case, uuid.uuid4())
+                    answered = await ask(app, client, case, uuid.uuid4(), answer_model)
                     pacer.spent(answered["tokens"] or ANSWER_TOKENS_ESTIMATE)
                     row.update(answered, tokens_answer=answered["tokens"], **citation_check(case, answered))
                     row["question"] = case.question
@@ -377,7 +384,7 @@ async def evaluate_answers(
         },
         "config": {
             **technique_config(runtime),
-            "answer_model": model,
+            "answer_model": answer_model or model,  # V6: another model can answer, judged by the default
             "judge_model": model,
             "provider": provider_name,
             "rerank_model": getattr(app.state.reranker, "name", None) if runtime.rerank_enabled else None,
@@ -403,6 +410,7 @@ async def main(args: argparse.Namespace) -> int:
             kartivo_files,
             label=args.label,
             subset_name="judge-subset.yaml" if not args.only else args.only,
+            answer_model=args.answer_model,
         )
     except ProviderMissing as exc:
         print(exc)
@@ -520,6 +528,9 @@ def cli() -> None:
     parser.add_argument("--label", default="answers")
     parser.add_argument("--only", help="comma-separated case ids instead of the judge subset")
     parser.add_argument("--compare", help="'latest' or an earlier answers results file")
+    parser.add_argument(
+        "--answer-model", help="V6: answer with this model (e.g. a fallback); the default model still judges"
+    )
     parser.add_argument(
         "--merge", help="comma-separated batch results files (from --only runs) to combine; no LLM calls"
     )

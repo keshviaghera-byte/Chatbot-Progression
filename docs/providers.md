@@ -40,6 +40,10 @@ requests/day and 8000 TPM. **Each model has its own counters** (both showed 999 
 own token reset), so falling back from qwen to gpt-oss-20b adds real capacity. TTFT this time: qwen 79–130 ms,
 gpt-oss-20b ~410–430 ms (queue time 0.37 s).
 
+**V6 fallback check, 2026-12-02** (decision #92): `openai/gpt-oss-20b` answering the 25-case judge subset (qwen
+judging): faithfulness 0.938, relevancy 0.94, correctness 0.846, abstention 1.0, but it adds `[S#]` citations
+in only 27% of answerable cases (qwen 86%). Good enough as the chat fallback while qwen is rate limited.
+
 ## Protocol details the adapter must handle
 
 - **Endpoint:** `POST https://api.groq.com/openai/v1/chat/completions` with Bearer auth.

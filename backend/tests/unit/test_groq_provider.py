@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from collections.abc import AsyncIterator
 
@@ -239,6 +240,19 @@ async def test_429_with_long_retry_after_fails_fast(provider: GroqProvider, slee
         await collect(provider)
     assert route.call_count == 1 and sleeps.calls == []
     assert exc.value.retry_after == 30.0
+
+
+@respx.mock
+async def test_429_is_not_retried_when_the_router_has_another_model(
+    provider: GroqProvider, sleeps: Sleeps
+) -> None:
+    """V6: with a fallback available, a short Retry-After is not waited for on the same model."""
+    route = respx.post(URL).mock(
+        return_value=httpx.Response(429, headers={"retry-after": "2"}, json={"error": {"message": "TPM"}})
+    )
+    with pytest.raises(ProviderRateLimited):
+        await collect(provider, dataclasses.replace(REQ, retry_rate_limits=False))
+    assert route.call_count == 1 and sleeps.calls == []
 
 
 @respx.mock

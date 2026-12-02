@@ -101,6 +101,8 @@ class GroqProvider:
                 delay = self.policy.next_delay(
                     err, attempt, emitted_content=state.emitted, remaining_s=deadline - self._clock()
                 )
+                if isinstance(err, ProviderRateLimited) and not request.retry_rate_limits:
+                    delay = None  # V6: the router tries another model instead of waiting
                 self._log_failure(err, attempt, delay, streaming=True)
                 if delay is None:
                     raise
@@ -118,6 +120,8 @@ class GroqProvider:
                 delay = self.policy.next_delay(
                     err, attempt, emitted_content=False, remaining_s=deadline - self._clock()
                 )
+                if isinstance(err, ProviderRateLimited) and not request.retry_rate_limits:
+                    delay = None
                 self._log_failure(err, attempt, delay, streaming=False)
                 if delay is None:
                     raise

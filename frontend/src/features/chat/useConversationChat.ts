@@ -34,6 +34,7 @@ export const messagesKey = (id: string) => ["messages", id] as const;
 // (backend app/chat/service.py _PUBLIC_ERRORS) so the text does not change after re-syncing.
 const STORED_ERROR_TEXT: Record<string, string> = {
   provider_rate_limited: "The AI service is busy right now (rate limit). Please try again shortly.",
+  service_busy: "All AI models are busy right now. Please try again in a minute.",
   provider_unavailable: "The AI service is temporarily unavailable. Please try again.",
   provider_timeout: "The AI service took too long to respond. Please try again.",
   provider_stream_interrupted: "The response was interrupted. You can retry it.",

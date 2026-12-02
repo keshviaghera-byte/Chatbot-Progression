@@ -30,6 +30,7 @@ from app.ingestion.model_switch import ModelSwitcher
 from app.ingestion.runner import IngestionRunner
 from app.providers.base import ProviderAdapter
 from app.providers.registry import ModelRegistry, build_provider
+from app.providers.routing import QuotaTracker, RoutedProvider
 
 log = get_logger(__name__)
 
@@ -90,7 +91,18 @@ def create_app(settings: Settings | None = None, provider: ProviderAdapter | Non
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.db = Database(settings)
         await _startup_db(app, settings)
-        app.state.provider = provider if provider is not None else build_provider(settings)
+        inner = provider if provider is not None else build_provider(settings)
+        # V6: routing, fallback and quota tracking around the provider (decision #92).
+        app.state.provider = (
+            RoutedProvider(
+                inner,
+                app.state.registry,
+                quota=app.state.quota,
+                fallback_enabled=settings.model_fallback_enabled,
+            )
+            if inner is not None
+            else None
+        )
         if app.state.provider is None:
             log.warning("provider.not_configured", provider=settings.provider)
         # The active model is stored with the settings once a switch has happened (§8.4).
@@ -134,6 +146,7 @@ def create_app(settings: Settings | None = None, provider: ProviderAdapter | Non
     app.state.registry = ModelRegistry.load(default_override=settings.default_model)
     app.state.runtime = RuntimeSettingsStore(settings, app.state.registry, DEFAULT_ORG_ID)
     app.state.generations = GenerationRegistry()
+    app.state.quota = QuotaTracker()
     app.state.provider = None
     app.state.embedder = None
     app.state.model_switch = None

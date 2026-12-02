@@ -45,17 +45,25 @@ class UnknownModelError(ValueError):
 
 
 class ModelRegistry:
-    def __init__(self, models: dict[str, ModelInfo], default_model: str) -> None:
+    def __init__(
+        self, models: dict[str, ModelInfo], default_model: str, routes: dict[str, list[str]] | None = None
+    ) -> None:
         if default_model not in models:
             raise UnknownModelError(f"Default model {default_model!r} is not in the registry.")
+        for task, ids in (routes or {}).items():
+            unknown = [m for m in ids if m not in models]
+            if unknown:
+                raise UnknownModelError(f"Route {task!r} names unknown models: {unknown}")
         self._models = models
         self.default_model = default_model
+        # V6: task -> models allowed to answer it, in order of preference (models.toml [routes]).
+        self.routes: dict[str, list[str]] = {t: list(ids) for t, ids in (routes or {}).items()}
 
     @classmethod
     def load(cls, path: Path = MODELS_FILE, default_override: str = "") -> ModelRegistry:
         data = tomllib.loads(path.read_text(encoding="utf-8"))
         models = {mid: ModelInfo(id=mid, **cfg) for mid, cfg in (data.get("models") or {}).items()}
-        return cls(models, default_override or data["default_model"])
+        return cls(models, default_override or data["default_model"], data.get("routes") or {})
 
     def get(self, model_id: str) -> ModelInfo:
         try:
@@ -65,6 +73,10 @@ class ModelRegistry:
 
     def all(self) -> list[ModelInfo]:
         return list(self._models.values())
+
+    def fallbacks(self, task: str, requested: str) -> list[str]:
+        """V6: the other models that may answer `task`, in route order (never the requested one)."""
+        return [m for m in self.routes.get(task, []) if m != requested]
 
 
 def build_provider(settings: Settings) -> ProviderAdapter | None:

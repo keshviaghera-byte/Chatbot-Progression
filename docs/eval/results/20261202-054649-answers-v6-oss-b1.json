@@ -1,0 +1,289 @@
+{
+ "run": {
+  "label": "v6-oss-b1",
+  "started_at": "2026-12-02T05:46:49+00:00",
+  "git_commit": "26dea3a",
+  "git_dirty": "unknown",
+  "dataset": "Kartivo",
+  "dataset_sha": "8bb042adff96",
+  "kb_sha": "5f4ac5acd795",
+  "complete": true,
+  "stopped": null
+ },
+ "config": {
+  "retrieval_mode": "hybrid",
+  "hybrid_candidates": 20,
+  "rrf_k": 60,
+  "rerank_enabled": true,
+  "rerank_candidates": 10,
+  "query_rewrite_enabled": false,
+  "query_rewrite_history_turns": 4,
+  "retrieval_top_k": 8,
+  "retrieval_min_score": 0.55,
+  "keyword_rescue_top_n": 0,
+  "mmr_lambda": 1.0,
+  "compression_sentences": 0,
+  "evidence_budget_tokens": 1200,
+  "answer_model": "openai/gpt-oss-20b",
+  "judge_model": "qwen/qwen3.8-27b",
+  "provider": "groq",
+  "rerank_model": "jinaai/jina-reranker-v1-tiny-en",
+  "subset": "plus-household-sharing-monthly,plus-annual-refund,cod-fee,nce-tenure,coupon-stacking"
+ },
+ "index": {
+  "documents": 20,
+  "chunks": 130,
+  "index_s": 37.6,
+  "index_versions": []
+ },
+ "summary": {
+  "cases_judged": 5,
+  "judge_parse_failures": 0,
+  "faithfulness": 1.0,
+  "relevancy": 1.0,
+  "correctness": 1.0,
+  "abstention": null,
+  "has_citation": 0.4,
+  "citation_correct": 1.0,
+  "tokens_total": 16464,
+  "answer_latency_ms_avg": 1744.0
+ },
+ "cases": [
+  {
+   "id": "plus-household-sharing-monthly",
+   "answerable": true,
+   "tags": [
+    "one_chunk",
+    "paraphrase",
+    "similar_rules"
+   ],
+   "answer": "I’m sorry, but the Kartivo Plus Monthly plan does not support household sharing. Only Annual members can share delivery benefits with one adult at the same delivery address.  \n\n[ S1 ] [ S2 ]",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Kartivo plus membership",
+     "cited": false,
+     "text": "(COD) fee. Non-members pay a Rs. 15 COD fee per order. Household sharing Household sharing is available only to Annual members. A Kartivo Plus Annual member can share delivery benefits with one adult who lives at the same delivery address.\n• Household sharing is not available on the Kartivo Plus Monthly plan. • Household sharing is not available on the Kartivo Plus Student plan. • Only delivery benefits are shared. Kartivo Coins and early access to the Big Kartivo Sale are not shared; they stay with the main member. • You can share with one adult only.\nTo invite a household member, go to Account → Kartivo Plus → Household and enter the other adult's mobile number. They must use the same delivery address.\nAuto-renewal\nAuto-renewal is on by default for all Kartivo Plus plans. Your plan renews automatically at the end of each paid month (Monthly) or plan year (Annual and Student), and the plan price is charged to your saved payment method.\nKartivo sends a reminder email 3 days before renewal.\nTo stop renewal, turn off auto-renewal in Account → Kartivo Plus. Your benefits continue until the end of the period you have already paid for.\nPaying for Kartivo Plus\nYou can pay for Kartivo Plus by card, UPI or Kartivo Pay wallet.\nKartivo Plus cannot be paid by cash on delivery (COD) and cannot be paid with a gift card. Coupons also cannot be used on Kartivo Plus.\nCancelling Kartivo Plus"
+    },
+    {
+     "label": "S2",
+     "title": "Faq",
+     "cited": false,
+     "text": "pickup for fashion orders under ₹5,000, a 24-hour priority phone line, and no cash-on-delivery fee. All Plus benefits apply to Kartivo Fulfilled items only. See the Kartivo Plus membership document for details.\nWho can get the Student plan? The Kartivo Plus Student plan is for students aged 18 to 24 with a valid college ID or college email. It lasts up to 4 years or until age 25, whichever comes first, and then converts to the regular Annual plan at the regular price. See the Kartivo Plus membership document for details.\nCan I share Kartivo Plus with my family? Only Annual members can share Kartivo Plus delivery benefits, with one adult at the same delivery address. Monthly and Student members cannot share. Kartivo Coins and early sale access are not shared. See the Kartivo Plus membership document for details.\nCan I get my money back if I cancel Kartivo Plus? Monthly members can cancel anytime but get no refund; benefits continue until the end of the paid month. Annual and Student members get a full refund only if they cancel within 14 days of payment and have not used any Plus benefit. See the Kartivo Plus membership document for details.\nCan I pay for Kartivo Plus with cash on delivery? No. Kartivo Plus can be paid by card, UPI or the Kartivo Pay wallet, not by cash on delivery or gift card. See the Kartivo Plus membership document for details.\nPayments"
+    },
+    {
+     "label": "S3",
+     "title": "Kartivo plus membership",
+     "cited": false,
+     "text": "UPI or Kartivo Pay wallet. Kartivo Plus cannot be paid by cash on delivery (COD) and cannot be paid with a gift card. Coupons also cannot be used on Kartivo Plus. Cancelling Kartivo Plus\nYou can cancel Kartivo Plus from Account → Kartivo Plus → Cancel membership. The refund rules depend on your plan. Cancelling the Monthly plan\nKartivo Plus Monthly members can cancel anytime. There is no refund for the Monthly plan. Your benefits continue until the end of the paid month. Cancelling the Annual plan\nKartivo Plus Annual members get a full refund if they cancel within 14 days of payment and have not used any Plus benefit. If you cancel after 14 days, or if you have used any Plus benefit (for example free delivery or early sale access), there is no refund, and your benefits continue until the end of the plan year. Cancelling the Student plan\nKartivo Plus Student follows the same cancellation rule as the Annual plan: a full refund within 14 days of payment if no Plus benefit was used, otherwise no refund and benefits continue until the end of the plan year.\nKartivo Plus at a glance\n| Monthly | Annual | Student\nPrice | Rs. 179 per month | Rs. 1,499 per year | Rs. 749 per year\nFree trial | 30 days, first-time only | 30 days, first-time only | 90 days\nHousehold sharing | No | Yes, with one adult | No\nRefund on cancellation | No refund | Full refund within 14 days if no benefit used | Full refund within 14 days if no benefit used"
+    }
+   ],
+   "tokens": 1599,
+   "latency_ms": 2054,
+   "tokens_answer": 1599,
+   "cited_titles": [],
+   "has_citation": false,
+   "citation_correct": null,
+   "question": "Can I share my Kartivo Plus monthly plan with my wife?",
+   "tokens_judge": 1597,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly states that the Monthly plan cannot be shared and that only Annual members can share, fully supported by the evidence."
+   }
+  },
+  {
+   "id": "plus-annual-refund",
+   "answerable": true,
+   "tags": [
+    "one_chunk",
+    "similar_rules"
+   ],
+   "answer": "Yes. According to our policy, Annual members who cancel within 14 days of payment and have not used any Kartivo Plus benefit are eligible for a full refund. Since you paid 10 days ago and haven’t used any benefit, you qualify for a refund.  \n\nTo cancel, go to **Account → Kartivo Plus → Cancel membership** and follow the prompts. Once the cancellation is processed, the refund will be issued to the original payment method (UPI, card, or Kartivo Pay wallet) within the timeframes outlined in our refunds policy.  \n\nIf you need help initiating the cancellation, let me know!",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Faq",
+     "cited": false,
+     "text": "pickup for fashion orders under ₹5,000, a 24-hour priority phone line, and no cash-on-delivery fee. All Plus benefits apply to Kartivo Fulfilled items only. See the Kartivo Plus membership document for details.\nWho can get the Student plan? The Kartivo Plus Student plan is for students aged 18 to 24 with a valid college ID or college email. It lasts up to 4 years or until age 25, whichever comes first, and then converts to the regular Annual plan at the regular price. See the Kartivo Plus membership document for details.\nCan I share Kartivo Plus with my family? Only Annual members can share Kartivo Plus delivery benefits, with one adult at the same delivery address. Monthly and Student members cannot share. Kartivo Coins and early sale access are not shared. See the Kartivo Plus membership document for details.\nCan I get my money back if I cancel Kartivo Plus? Monthly members can cancel anytime but get no refund; benefits continue until the end of the paid month. Annual and Student members get a full refund only if they cancel within 14 days of payment and have not used any Plus benefit. See the Kartivo Plus membership document for details.\nCan I pay for Kartivo Plus with cash on delivery? No. Kartivo Plus can be paid by card, UPI or the Kartivo Pay wallet, not by cash on delivery or gift card. See the Kartivo Plus membership document for details.\nPayments"
+    },
+    {
+     "label": "S2",
+     "title": "Kartivo plus membership",
+     "cited": false,
+     "text": "UPI or Kartivo Pay wallet. Kartivo Plus cannot be paid by cash on delivery (COD) and cannot be paid with a gift card. Coupons also cannot be used on Kartivo Plus. Cancelling Kartivo Plus\nYou can cancel Kartivo Plus from Account → Kartivo Plus → Cancel membership. The refund rules depend on your plan. Cancelling the Monthly plan\nKartivo Plus Monthly members can cancel anytime. There is no refund for the Monthly plan. Your benefits continue until the end of the paid month. Cancelling the Annual plan\nKartivo Plus Annual members get a full refund if they cancel within 14 days of payment and have not used any Plus benefit. If you cancel after 14 days, or if you have used any Plus benefit (for example free delivery or early sale access), there is no refund, and your benefits continue until the end of the plan year. Cancelling the Student plan\nKartivo Plus Student follows the same cancellation rule as the Annual plan: a full refund within 14 days of payment if no Plus benefit was used, otherwise no refund and benefits continue until the end of the plan year.\nKartivo Plus at a glance\n| Monthly | Annual | Student\nPrice | Rs. 179 per month | Rs. 1,499 per year | Rs. 749 per year\nFree trial | 30 days, first-time only | 30 days, first-time only | 90 days\nHousehold sharing | No | Yes, with one adult | No\nRefund on cancellation | No refund | Full refund within 14 days if no benefit used | Full refund within 14 days if no benefit used"
+    },
+    {
+     "label": "S3",
+     "title": "Refunds policy",
+     "cited": false,
+     "text": "debit card | The same card | 5–7 business days Net banking | The same bank account | 3–5 business days Kartivo Pay wallet | Kartivo Pay wallet | Within 2 hours Gift card | Gift card balance | Within 24 hours\nCash on Delivery (COD) | Your choice: Kartivo Pay wallet or bank account by NEFT | Wallet within 2 hours; NEFT 3–5 business days\nEMI | The same card | Bank closes the EMI plan within 7–10 business days\nBusiness days are Monday to Saturday, excluding public holidays.\nRefunds for UPI payments\nIf you paid by UPI, the refund goes back to the same UPI account you paid from. It reaches you within 1– 2 business days after the refund is initiated. UPI is the fastest way to get a refund back into a bank account.\nRefunds for card and net banking payments\nIf you paid by credit card or debit card, the refund goes back to the same card within 5–7 business days after it is initiated. On a credit card, the refund appears as a credit on your card statement.\nIf you paid by net banking, the refund goes back to the same bank account within 3–5 business days.\nRefunds for cash on delivery orders\nKartivo Retail Private Limited · Refunds policy Page 1\nCash on delivery (COD) orders were paid in cash, so the money cannot go back the same way. When you return a COD order, you choose how to receive your refund:"
+    }
+   ],
+   "tokens": 1702,
+   "latency_ms": 1466,
+   "tokens_answer": 1702,
+   "cited_titles": [],
+   "has_citation": false,
+   "citation_correct": null,
+   "question": "I paid for Plus Annual 10 days ago and haven't used it. Can I get my money back?",
+   "tokens_judge": 1706,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly applies the 14-day refund rule for Annual members who have not used benefits, supported by the provided evidence."
+   }
+  },
+  {
+   "id": "cod-fee",
+   "answerable": true,
+   "tags": [
+    "one_chunk",
+    "similar_rules"
+   ],
+   "answer": "Yes.  \n- Non‑members pay a ₹15 cash‑on‑delivery (COD) fee.  \n- Kartivo Plus members do **not** pay a COD fee.  \n\n[Source: S2]",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Ordering and checkout",
+     "cited": false,
+     "text": "its own delivery date and delivery charge. Prices in your cart are updated to the current price when you check out. Kartivo does not refund the difference if a price drops after you have bought an item. Step-by-step checkout\n1. Open your cart and tap Proceed to Checkout. 2. Choose or add a delivery address. Make sure the PIN code and phone number are correct, because the delivery agent will use them. 3. Choose a delivery speed for each shipment where options are shown: standard, one-day (in the 25 one-day cities) or same-day (in the 8 same-day cities, for Kartivo Plus members only). 4. Apply a coupon if you have one. Only one coupon can be used per order. 5. Choose a payment method: UPI, credit or debit card, net banking, Kartivo Pay wallet, cash on delivery, EMI or a gift card balance. 6. Review the order summary, including delivery charges and any cash-on-delivery fee, and tap Place Order.\nYou will see an order confirmation screen and receive a confirmation by SMS and email.\nDelivery charges shown at checkout\nFor Kartivo Fulfilled items, standard delivery is free on orders of ₹499 and above for non-members, and costs ₹40 below ₹499. Kartivo Plus members get free standard delivery with no minimum. One-day delivery costs ₹99 for non-members and is free for Plus members. For Seller Fulfilled items, the seller's delivery charge is shown at checkout."
+    },
+    {
+     "label": "S2",
+     "title": "Faq",
+     "cited": false,
+     "text": "Kartivo Plus with cash on delivery? No. Kartivo Plus can be paid by card, UPI or the Kartivo Pay wallet, not by cash on delivery or gift card. See the Kartivo Plus membership document for details. Payments\nWhich payment methods does Kartivo accept? Kartivo accepts UPI, Visa, Mastercard and RuPay credit and debit cards, net banking, the Kartivo Pay wallet, gift cards, cash on delivery, and EMI. See the Payment methods document for details.\nIs there a limit for cash on delivery? Cash on Delivery (COD) is available on orders from ₹200 to ₹50,000. Non-members pay a ₹15 COD fee; Kartivo Plus members pay no COD fee. COD is not available for gift cards, Kartivo Plus, or orders containing gold or silver coins. See the Payment methods document for details.\nWhy is cash on delivery not showing for my account? COD is disabled for 6 months if an account refuses 3 COD deliveries within 6 months. See the Payment methods document for details.\nWhat is the minimum order for EMI? Credit card EMI needs an order of ₹3,000 or more, debit card EMI needs ₹8,000 or more, and No-Cost EMI is available on selected products of ₹5,000 or more for 3 or 6 months only. See the Payment methods document for details.\nHow long is a Kartivo gift card valid? Kartivo gift cards are valid for 12 months from purchase, in values from ₹100 to ₹10,000. See the Payment methods document for details.\nDelivery"
+    },
+    {
+     "label": "S3",
+     "title": "Cancellation policy",
+     "cited": false,
+     "text": "RTO, which stands for Return to Origin. If you paid in advance, the amount is refunded when the parcel reaches the warehouse. If you chose cash on delivery (COD), simply refuse the parcel and nothing is charged. Cancelling large appliances\nLarge appliances, such as refrigerators and washing machines, are delivered on a scheduled date. A large appliance order can be cancelled until its status changes to Out for delivery. After that, the order cannot be cancelled, but you can refuse it at the door.\nCancelling Seller Fulfilled items\nSeller Fulfilled items are sold and shipped by a third-party seller, not by Kartivo. A Seller Fulfilled item can be cancelled only before the seller ships it. Once the seller has shipped the item, the Cancel option is no longer shown. If you no longer want the item, check the seller's return policy on the product page.\nItems that cannot be cancelled\nThese items cannot be cancelled once the order is placed:\n- Gift cards - Digital codes, such as software and gaming codes - Personalised or custom-made items, once production has started\nRepeated COD refusals\nRefusing cash on delivery orders at the door costs sellers and couriers money. If an account refuses 3 COD deliveries within 6 months, cash on delivery is disabled on that account for 6 months. During that time you can still pay by UPI, card, net banking or the Kartivo Pay wallet.\nCancelling Kartivo Plus"
+    }
+   ],
+   "tokens": 1579,
+   "latency_ms": 1646,
+   "tokens_answer": 1579,
+   "cited_titles": [],
+   "has_citation": false,
+   "citation_correct": null,
+   "question": "Is there any extra charge for paying cash on delivery?",
+   "tokens_judge": 1585,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly states the COD fee for non-members and that it is free for Plus members, fully supported by evidence S2."
+   }
+  },
+  {
+   "id": "nce-tenure",
+   "answerable": true,
+   "tags": [
+    "abbreviation",
+    "one_chunk",
+    "similar_rules"
+   ],
+   "answer": "No-Cost EMI is only available for 3 or 6‑month tenures on selected products of ₹5,000 or more. Longer tenures such as 9, 12, 18 or 24 months are regular credit‑card EMI with bank interest. [S2]",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Payment methods",
+     "cited": false,
+     "text": "that account for 6 months. During that time, orders must be paid online. Please only place COD orders you intend to accept. Credit card EMI Credit card EMI lets you split the cost of an order into monthly instalments on your credit card.\n• Credit card EMI is available on orders of Rs. 3,000 or more. • Tenures: 3, 6, 9, 12, 18 or 24 months. • Your bank charges interest on credit card EMI at its own rates. The interest is shown before you confirm.\nHow to choose credit card EMI at checkout\n1. At the payment step, choose EMI. 2. Select Credit Card EMI and your bank. 3. Pick a tenure: 3, 6, 9, 12, 18 or 24 months. The monthly instalment and the bank's interest are shown for each tenure. 4. Enter your card details and complete the payment.\nThe full order amount is blocked on your credit card limit and converted into EMI by your bank. The conversion and the instalments appear on your card statement.\nCredit card EMI example\nA Novabook 14 laptop costs Rs. 54,990. With credit card EMI over 12 months, your bank divides Rs. 54,990 plus its interest into 12 monthly instalments. If the laptop is marked No-Cost EMI, you could instead choose No-Cost EMI for 3 or 6 months and pay no extra interest.\nDebit card EMI\nDebit card EMI is available on orders of Rs. 8,000 or more, for eligible bank customers. Your bank decides whether you are eligible; eligible customers see the Debit Card EMI option at checkout. Bank interest applies.\nNo-Cost EMI"
+    },
+    {
+     "label": "S2",
+     "title": "Payment methods",
+     "cited": true,
+     "text": "Debit card EMI is available on orders of Rs. 8,000 or more, for eligible bank customers. Your bank decides whether you are eligible; eligible customers see the Debit Card EMI option at checkout. Bank interest applies. No-Cost EMI\nNo-Cost EMI lets you pay in instalments without paying extra interest.\n• No-Cost EMI is available only on selected products of Rs. 5,000 or more. Eligible products are marked \"No-Cost EMI\" on the product page. • No-Cost EMI is available for 3 or 6 months only. Longer tenures such as 9, 12, 18 or 24 months are regular credit card EMI with bank interest. • How it works: the bank still charges interest, but Kartivo gives you the interest amount as an upfront discount on the product price, so the total you pay equals the product price. • Partner banks for No-Cost EMI are listed on the product page.\nNo-Cost EMI and refunds\nIf you return a product bought on No-Cost EMI, the upfront discount is deducted from the refund amount. For any EMI refund, the money goes back to the same card and your bank closes the EMI plan within 7– 10 business days. Interest already charged by the bank is not refunded by Kartivo. Example\nA Zyro Note 12 marked No-Cost EMI costs Rs. 14,999. You choose No-Cost EMI for 6 months with a partner bank. The bank's interest for 6 months is given to you as an upfront discount, so your six instalments add up to Rs. 14,999.\nGift cards"
+    },
+    {
+     "label": "S3",
+     "title": "Electronics catalogue",
+     "cited": false,
+     "text": "follow the seller's own return policy, protected by the Kartivo Promise, and do not get Kartivo Plus delivery benefits. See the document \"Kartivo fulfilled vs seller fulfilled\" for the full comparison. Labels used in this catalogue\n• KF means Kartivo Fulfilled. SF means Seller Fulfilled. • NCE means the product is eligible for No-Cost EMI. No-Cost EMI is offered on selected products of Rs. 5,000 or more, for 3 or 6 months only. The partner banks are listed on each product page. See \"Payment methods\" for EMI rules. • Open-box delivery means the delivery agent opens the box in front of you so you can check that the item is the right model and undamaged before you accept it. Open-box delivery applies to mobiles and laptops priced above Rs. 15,000. • Free installation means a technician installs the product within 48 hours of delivery.\nPrices\nAll prices are in Indian rupees. Prices on the product page at the time of ordering are final. Kartivo does not refund the difference if a price drops after you buy.\nMobile phones\nKartivo sells smartphones from Zyro and Qelvo. Mobiles can be returned within 7 days of delivery for a replacement only, if they arrive defective, damaged or wrong. After 7 days, the brand warranty applies. See \"Returns policy\" for details. Kartivo Care protection plans (Extended Warranty and Accidental & Liquid Damage) are available for Kartivo Fulfilled phones; see \"Kartivo care protection plans\". Zyro Note 12, SKU EL-PH-2201"
+    }
+   ],
+   "tokens": 1707,
+   "latency_ms": 1872,
+   "tokens_answer": 1707,
+   "cited_titles": [
+    "Payment methods"
+   ],
+   "has_citation": true,
+   "citation_correct": true,
+   "question": "Can I get No-Cost EMI for 12 months on a laptop?",
+   "tokens_judge": 1787,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly states that No-Cost EMI is limited to 3 or 6 months and that 12 months falls under regular credit card EMI with interest, fully supported by the evidence."
+   }
+  },
+  {
+   "id": "coupon-stacking",
+   "answerable": true,
+   "tags": [
+    "one_chunk",
+    "similar_rules"
+   ],
+   "answer": "Only one coupon can be applied to an order. You can combine that single coupon with a bank‑offer discount, but you cannot use two coupons together. So you can use one coupon + the bank card discount, but not two coupons + the bank discount. [S2]",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Offers coupons and coins",
+     "cited": false,
+     "text": "have a ₹100 welcome coupon and a 10% bank offer on your card. You can use both on one order. If you also have a second coupon, you must choose only one of the two coupons. Welcome coupon NEW100\nNew customers can use the welcome coupon NEW100 to get ₹100 off their first order of ₹499 or more. NEW100 works only on your first Kartivo order, and the order value must be at least ₹499. Like other coupons, NEW100 cannot be combined with another coupon but can be combined with a bank offer.\nBank offers\nBank offers give an instant discount when you pay with a card from a partner bank.\n- Bank offer discount: 10% instant discount on partner-bank cards. - Minimum order value for the bank offer: ₹5,000. - Maximum bank offer discount: ₹1,500 per order. - The partner banks for each offer are shown on the offer page.\nExample: an order of ₹20,000 paid with a partner-bank card gets 10%, which would be ₹2,000, but the bank offer discount is capped at ₹1,500. An order of ₹4,000 does not qualify, because it is below the ₹5,000 minimum.\nKartivo Coins\nKartivo Coins are Kartivo's reward points. 1 Kartivo Coin is worth ₹1.\nHow you earn Kartivo Coins\nYou earn Kartivo Coins on Kartivo Fulfilled items only."
+    },
+    {
+     "label": "S2",
+     "title": "Offers coupons and coins",
+     "cited": true,
+     "text": "Offers, Coupons and Kartivo Coins\nLast updated: 1 November 2026\nThis page explains how sales, coupons, bank offers and Kartivo Coins work on Kartivo. Offers can change, and the exact terms of each offer are shown on its offer page and at checkout.\nThe Big Kartivo Sale\nThe Big Kartivo Sale is Kartivo's biggest sale event. It runs twice a year, in January and October, with discounts across electronics, fashion and home and kitchen.\nKartivo Plus members get early access to the Big Kartivo Sale: they can shop the sale 24 hours before everyone else. Early access is a member benefit of the main Kartivo Plus account and is not shared through household sharing.\nExact future sale dates are not published in advance. Watch the Kartivo app home page and your notifications for announcements.\nCoupons\nA coupon gives a discount on an eligible order when you apply the coupon code at checkout.\n- Only one coupon can be used per order. Two coupons cannot be combined on the same order. - A coupon can be combined with a bank offer on the same order. - Coupons cannot be used on gift cards. - Coupons cannot be used on Kartivo Plus membership. - Each coupon has its own minimum order value and validity, shown with the coupon.\nExample: you have a ₹100 welcome coupon and a 10% bank offer on your card. You can use both on one order. If you also have a second coupon, you must choose only one of the two coupons.\nWelcome coupon NEW100"
+    },
+    {
+     "label": "S3",
+     "title": "Offers coupons and coins",
+     "cited": false,
+     "text": "Kartivo Coins. Coins on returns and cancellations If you return or cancel an order on which you used Kartivo Coins, the Coins you used are returned to you as Coins, not as money. Putting it all together: an example order\nA Kartivo Plus member buys a Kartivo Fulfilled Lumora 43\" 4K Smart TV for ₹27,990 during a sale and pays with a partner-bank credit card.\n- Coupon: the member applies one coupon. A second coupon cannot be added. - Bank offer: the order is above ₹5,000, so the 10% bank offer applies, but the discount is capped at ₹1,500. - Kartivo Coins: the member can use up to ₹500 of Coins on this order. - Coins earned: as a Plus member buying a Kartivo Fulfilled item, the member earns Coins at 5%, credited 7 days after delivery.\nThe same order from a non-member gets the same coupon and bank offer rules but earns Coins at only 1%.\nPrice drops\nPrices on Kartivo change from time to time. If the price of an item drops after you have bought it, Kartivo does not refund the difference.\nOffer questions\nIf a coupon or bank offer did not apply as expected, contact Kartivo customer support by chat in the app, by phone on 1800 555 0199, or by email at support@kartivo.example. Keep your order number ready."
+    }
+   ],
+   "tokens": 1575,
+   "latency_ms": 1682,
+   "tokens_answer": 1575,
+   "cited_titles": [
+    "Offers coupons and coins"
+   ],
+   "has_citation": true,
+   "citation_correct": true,
+   "question": "Can I use two coupons and a bank card discount on the same order?",
+   "tokens_judge": 1627,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly states that only one coupon can be used per order and that it can be combined with a bank offer, fully supported by the evidence."
+   }
+  }
+ ]
+}

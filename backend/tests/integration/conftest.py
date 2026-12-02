@@ -73,6 +73,8 @@ def test_settings(**overrides: object) -> Settings:
         # The fake embedder scores differently from bge (G31): its own threshold.
         "retrieval_min_score": 0.15,
         "rerank_model": "",  # V3: tests use a fake reranker where they need one
+        # V6: off so an injected outage stays an outage; the routing tests switch it on.
+        "model_fallback_enabled": False,
     }
     return Settings(**{**base, **overrides})
 

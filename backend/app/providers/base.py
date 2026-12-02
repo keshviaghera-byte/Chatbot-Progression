@@ -58,6 +58,12 @@ class ChatRequest:
     tools: tuple[ToolSpec, ...] = ()
     # V5: ask for a JSON object (Groq JSON mode, probed: docs/providers.md -> Memory extraction).
     json_mode: bool = False
+    # V6 routing (app/providers/routing.py, docs/v6-plan.md §A): what the call is for, which picks the
+    # fallback models; and whether another model may answer if this one is rate limited or down.
+    task: str = "chat"
+    allow_fallback: bool = True
+    # V6: retry a 429 on this same model (False when the router has another model to try instead).
+    retry_rate_limits: bool = True
 
 
 # --- Responses / stream events ---------------------------------------------------
@@ -87,6 +93,9 @@ class Finish:
     attempts: int
     # Parsed x-ratelimit-* headers of the successful attempt, if the provider sends them.
     rate_limit: dict[str, str] = field(default_factory=dict)
+    # V6: the model that actually answered and whether it was the requested one ("primary") or a fallback.
+    model: str | None = None
+    route: str = "primary"
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,6 +115,8 @@ class ChatResult:
     finish_reason: str | None
     attempts: int
     tool_calls: tuple[ToolCall, ...] = ()
+    model: str | None = None  # V6: see Finish
+    route: str = "primary"
 
 
 # --- Errors -----------------------------------------------------------------------
@@ -133,6 +144,8 @@ class ProviderError(Exception):
         self.retry_after = retry_after
         self.attempts = attempts
         self.detail = detail
+        self.model: str | None = None  # V6: the last model tried (set by the router)
+        self.models_tried: tuple[str, ...] = ()
 
 
 class ProviderNotConfigured(ProviderError):
@@ -180,6 +193,14 @@ class ProviderRateLimited(ProviderError):
     code = "provider_rate_limited"
     retryable = True
     http_status = 429
+
+
+class ProviderNoCapacity(ProviderError):
+    """V6: every model that could do this task is rate limited or failing right now (no request was sent).
+    `retry_after` is when the first one is expected back."""
+
+    code = "service_busy"
+    http_status = 503
 
 
 class ProviderUnavailable(ProviderError):

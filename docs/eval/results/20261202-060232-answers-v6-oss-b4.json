@@ -1,0 +1,322 @@
+{
+ "run": {
+  "label": "v6-oss-b4",
+  "started_at": "2026-12-02T06:02:32+00:00",
+  "git_commit": "26dea3a",
+  "git_dirty": "unknown",
+  "dataset": "Kartivo",
+  "dataset_sha": "8bb042adff96",
+  "kb_sha": "5f4ac5acd795",
+  "complete": true,
+  "stopped": null
+ },
+ "config": {
+  "retrieval_mode": "hybrid",
+  "hybrid_candidates": 20,
+  "rrf_k": 60,
+  "rerank_enabled": true,
+  "rerank_candidates": 10,
+  "query_rewrite_enabled": false,
+  "query_rewrite_history_turns": 4,
+  "retrieval_top_k": 8,
+  "retrieval_min_score": 0.55,
+  "keyword_rescue_top_n": 0,
+  "mmr_lambda": 1.0,
+  "compression_sentences": 0,
+  "evidence_budget_tokens": 1200,
+  "answer_model": "openai/gpt-oss-20b",
+  "judge_model": "qwen/qwen3.8-27b",
+  "provider": "groq",
+  "rerank_model": "jinaai/jina-reranker-v1-tiny-en",
+  "subset": "cat-ph-2210-price,fa-slim-fit-sizing,multi-cracked-screen-cover,multi-plus-sf-headphones,multi-two-mattresses"
+ },
+ "index": {
+  "documents": 20,
+  "chunks": 130,
+  "index_s": 37.1,
+  "index_versions": []
+ },
+ "summary": {
+  "cases_judged": 5,
+  "judge_parse_failures": 0,
+  "faithfulness": 0.69,
+  "relevancy": 0.8,
+  "correctness": 0.32,
+  "abstention": null,
+  "has_citation": 0.4,
+  "citation_correct": 1.0,
+  "tokens_total": 18329,
+  "answer_latency_ms_avg": 1761.6
+ },
+ "cases": [
+  {
+   "id": "cat-ph-2210-price",
+   "answerable": true,
+   "tags": [
+    "confusable",
+    "exact_lookup",
+    "one_chunk"
+   ],
+   "answer": "I couldn't find this in our documents.  \nNot from our documents: I’m not aware of a product with that SKU. If you have more details or need help locating it, please let me know or contact our support team.",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Electronics catalogue",
+     "cited": false,
+     "text": "has 12 GB RAM, a 200 MP main camera, a curved AMOLED display and the fastest charging in the range. It comes in Midnight Black and Sunset Gold. Qelvo A5 5G, SKU EL-PH-3101\nThe Qelvo A5 5G (8 GB RAM / 128 GB storage), SKU EL-PH-3101, costs Rs. 32,999. It is Kartivo Fulfilled and carries a 1 year brand warranty plus 6 months battery warranty from Qelvo. The Qelvo A5 5G is eligible for No-Cost EMI and is delivered with open-box delivery.\nThe Qelvo A5 5G has a 6.4-inch display, 5G support, an IP67 water-resistance rating, a triple camera and a slim metal frame. It comes in Graphite and Mint. Qelvo A5s 5G, SKU EL-PH-3110\nThe Qelvo A5s 5G (12 GB RAM / 256 GB storage), SKU EL-PH-3110, costs Rs. 44,999. The Qelvo A5s 5G is Seller Fulfilled: it is sold and shipped by MobiKart Traders, not by Kartivo. It carries a 1 year brand warranty from Qelvo, and the invoice is issued by the seller. It is delivered with open-box delivery. The Qelvo A5s 5G is not marked for No-Cost EMI."
+    },
+    {
+     "label": "S2",
+     "title": "Kartivo care protection plans",
+     "cited": false,
+     "text": "| Rs. 1,699 | Rs. 999 | Rs. 1,699 Phones Rs. 40,001–Rs. 80,000 | Rs. 2,999 | Rs. 1,699 | Rs. 2,799\nKartivo Retail Private Limited · Kartivo care protection plans Page 1\nLaptops Rs. 30,000–Rs. 60,000 | Rs. 2,499 | Rs. 1,999 | Rs. 3,299\nLaptops Rs. 60,001–Rs. 1,00,000 | Rs. 3,999 | Rs. 2,999 | Rs. 4,999\nTVs (all sizes) | Not available | Rs. 1,499 | Rs. 2,499\nExamples: for the Zyro Note 12 (EL-PH-2201, Rs. 14,999), ADLD costs Rs. 899. For the Novabook 14 Pro (EL-LP-4410, Rs. 68,990), a 1-year Extended Warranty costs Rs. 2,999. For a Lumora 55\" 4K Smart TV, only Extended Warranty is available: Rs. 1,499 for 1 extra year or Rs. 2,499 for 2 extra years.\nDeductible for ADLD claims\nA deductible is the amount you pay towards each approved ADLD claim. Kartivo Care pays the rest of the repair or replacement cost.\n• Phones: Rs. 999 deductible per ADLD claim. • Laptops: Rs. 1,499 deductible per ADLD claim.\nWhat Kartivo Care does not cover"
+    },
+    {
+     "label": "S3",
+     "title": "Electronics catalogue",
+     "cited": false,
+     "text": "EL-TV-5501, costs Rs. 42,990. It is Kartivo Fulfilled and carries a 1 year brand warranty, with 2 years on the panel. It is eligible for No-Cost EMI and comes with free installation.\nThe Lumora 55\" 4K Smart TV has a 4K Ultra HD LED screen, surround-sound audio, built-in streaming apps and a slim bezel design. Do not confuse it with the Lumora 55\" QLED Smart TV (EL-TV-5510), which costs more and has a longer warranty.\nLumora 55\" QLED Smart TV, SKU EL-TV-5510\nThe Lumora 55-inch QLED Smart TV, SKU EL-TV-5510, costs Rs. 54,990. It is Kartivo Fulfilled and carries a 2 years brand warranty. It is eligible for No-Cost EMI and comes with free installation.\nThe Lumora 55\" QLED uses quantum-dot technology for brighter and more accurate colours than the standard 4K model, and adds a 120 Hz refresh rate and a gaming mode.\nKartivo Basics accessories\nKartivo Basics is Kartivo's own brand of electronics accessories. All Kartivo Basics accessories are Kartivo Fulfilled and carry a 1 year Kartivo warranty, claimed through Kartivo support (not at a brand service centre). Electronics accessories such as chargers, cables, cases and power banks can be returned within 10 days of delivery for a refund or replacement. Kartivo Basics 20W USB-C charger, SKU EL-AC-0101"
+    },
+    {
+     "label": "S4",
+     "title": "Electronics catalogue",
+     "cited": false,
+     "text": "EL-LP-4401, costs Rs. 54,990. It is Kartivo Fulfilled and carries a 1 year brand warranty from Novabook. The Novabook 14 is eligible for No-Cost EMI and is delivered with open-box delivery.\nThe Novabook 14 weighs about 1.4 kg, has a 14-inch full-HD display, a backlit keyboard and a battery rated for a full working day. It is a good everyday laptop for students and office work. Novabook 14 Pro, SKU EL-LP-4410\nThe Novabook 14 Pro (Core i7, 16 GB RAM, 1 TB SSD), SKU EL-LP-4410, costs Rs. 68,990. It is Kartivo Fulfilled and carries a 2 years brand warranty from Novabook. The Novabook 14 Pro is eligible for No- Cost EMI and is delivered with open-box delivery.\nThe Novabook 14 Pro adds a faster Core i7 processor, double the storage of the Novabook 14, a 2.8K display and an aluminium body. Note the warranty difference: the Novabook 14 has 1 year brand warranty, while the Novabook 14 Pro has 2 years. Novabook 15 Gamer, SKU EL-LP-4502\nThe Novabook 15 Gamer (Core i7, 32 GB RAM, 1 TB SSD), SKU EL-LP-4502, costs Rs. 84,990. It is\nKartivo Fulfilled and carries a 2 years brand warranty from Novabook. The Novabook 15 Gamer is eligible for No-Cost EMI and is delivered with open-box delivery."
+    }
+   ],
+   "tokens": 2046,
+   "latency_ms": 1864,
+   "tokens_answer": 2046,
+   "cited_titles": [],
+   "has_citation": false,
+   "citation_correct": null,
+   "question": "How much is EL-PH-2210?",
+   "tokens_judge": 2174,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 0.0,
+    "correctness": 0.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [
+     "₹19,999"
+    ],
+    "notes": "The chatbot failed to retrieve the price for SKU EL-PH-2210 despite the case being answerable, resulting in a hallucination of non-existence."
+   }
+  },
+  {
+   "id": "fa-slim-fit-sizing",
+   "answerable": true,
+   "tags": [
+    "one_chunk",
+    "paraphrase"
+   ],
+   "answer": "If you normally wear a size L in a regular‑fit shirt, the slim‑fit version will fit best in the **size M**. Slim fit runs one size smaller than the regular‑fit chart, so a slim‑fit L is equivalent to a regular‑fit M. [S1]",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Fashion catalogue and size charts",
+     "cited": true,
+     "text": "SKU FA-MN-1002 The Kartivo Threads Oxford shirt in slim fit, SKU FA-MN-1002, costs Rs. 1,099. It is Kartivo Fulfilled and available in sizes S to XXL.\nThe slim-fit Oxford shirt is tapered through the chest and waist for a closer fit. It uses the same 100% cotton Oxford weave and button-down collar as the regular fit, but has no chest pocket. Slim fit runs one size smaller than the size chart, so if you are between sizes or prefer some room, order one size up. Do not confuse the slim fit (FA-MN-1002, Rs. 1,099) with the regular fit, which costs Rs. 999. Urbanloom denim jeans, SKU FA-MN-1105\nThe Urbanloom denim jeans, SKU FA-MN-1105, cost Rs. 1,799. They are Seller Fulfilled, sold and shipped by Urbanloom Store. Waist sizes 28 to 40.\nThe Urbanloom jeans are a straight-leg cut in stretch denim with a mid-rise waist, available in indigo, black and stone wash. Because these jeans are Seller Fulfilled, returns follow Urbanloom Store's return policy together with the Kartivo Promise, Kartivo Plus delivery benefits do not apply, and the Kartivo Plus 45-day fashion return extension does not apply."
+    },
+    {
+     "label": "S2",
+     "title": "Fashion catalogue and size charts",
+     "cited": false,
+     "text": "cannot be returned either. Everything else must be returned unused, unwashed and with the original tags. See \"Returns policy\" for details. Prices All prices are in Indian rupees. Kartivo Threads clothing does not carry a warranty.\nMen's clothing\nKartivo Threads Oxford shirt, regular fit, SKU FA-MN-1001\nThe Kartivo Threads Oxford shirt in regular fit, SKU FA-MN-1001, costs Rs. 999. It is Kartivo Fulfilled and available in sizes S to XXL.\nThe regular-fit Oxford shirt is cut with room through the chest and waist for a relaxed, classic look. It is made from 100% cotton Oxford weave with a button-down collar and a single chest pocket. Colours: white, light blue, pale pink and olive. The regular-fit shirt follows the men's shirt size chart exactly; choose your usual chest size. Kartivo Threads Oxford shirt, slim fit, SKU FA-MN-1002\nThe Kartivo Threads Oxford shirt in slim fit, SKU FA-MN-1002, costs Rs. 1,099. It is Kartivo Fulfilled and available in sizes S to XXL."
+    },
+    {
+     "label": "S3",
+     "title": "Fashion catalogue and size charts",
+     "cited": false,
+     "text": "Corner offers end-of-season items at reduced prices. Items in the Clearance Corner are marked \"Final Sale\" and cannot be returned or exchanged, unless they arrive damaged, defective or wrong. Winter jacket, SKU FA-CL-9001\nThe winter jacket, SKU FA-CL-9001, costs Rs. 1,499. It is Kartivo Fulfilled and is sold in the Clearance Corner as a Final Sale item, so it is non-returnable. The winter jacket is a padded, water-resistant jacket with a detachable hood and two zip pockets. Because exchanges are not possible on Final Sale items, check the size chart carefully before ordering.\nSize charts\nMen's shirt size chart\nMen's shirt sizes are measured at the chest, in inches:\nSize | Chest (inches)\nS | 38\nM | 40\nL | 42\nXL | 44\nXXL | 46\nThis chart applies to regular-fit shirts. Slim fit runs one size smaller: a slim-fit size L fits like a regular-fit size M. To measure your chest, wrap a measuring tape around the fullest part of your chest, under your arms, keeping the tape level. Women's kurta size chart\nWomen's kurta sizes are measured at the bust, in inches:\nSize | Bust (inches)\nXS | 32\nS | 34\nM | 36\nL | 38\nXL | 40\nXXL | 42\nThe same chart applies to the cotton kurta and the cotton kurta set. To measure your bust, wrap the tape around the fullest part of your bust, keeping the tape level. Footwear size chart\nKartivo Threads footwear uses UK sizes. EU equivalents:\nUK size | EU size"
+    },
+    {
+     "label": "S4",
+     "title": "Fashion catalogue and size charts",
+     "cited": false,
+     "text": "dry away from direct sunlight. • Silver-plated jewellery: wipe with a soft dry cloth and store in a sealed pouch. Washed or worn items cannot be returned, so try clothes on gently with the tags attached before washing. Size or colour exchange\nIf a Kartivo Fulfilled fashion item doesn't fit, you can exchange it for another size or colour of the same product within the return window, once per item, subject to stock. There is no extra charge for a different size or colour of the same product. If the size you want is out of stock, you receive a refund instead. See \"Exchange and trade in\" for the full rules."
+    }
+   ],
+   "tokens": 1738,
+   "latency_ms": 1721,
+   "tokens_answer": 1738,
+   "cited_titles": [
+    "Fashion catalogue and size charts"
+   ],
+   "has_citation": true,
+   "citation_correct": true,
+   "question": "I wear size L in regular fit shirts. Which size should I order in the slim fit Oxford shirt?",
+   "tokens_judge": 1765,
+   "judge": {
+    "faithfulness": 0.5,
+    "relevancy": 1.0,
+    "correctness": 0.0,
+    "abstention": null,
+    "unsupported_claims": [
+     "the slim-fit version will fit best in the size M",
+     "a slim-fit L is equivalent to a regular-fit M"
+    ],
+    "missing_facts": [
+     "XL",
+     "order one size up"
+    ],
+    "notes": "The chatbot incorrectly recommends size M instead of XL, failing to apply the 'order one size up' advice for a regular L wearer."
+   }
+  },
+  {
+   "id": "multi-cracked-screen-cover",
+   "answerable": true,
+   "tags": [
+    "multi_document",
+    "similar_rules"
+   ],
+   "answer": "The normal brand warranty does **not** cover accidental drops or screen cracks.  \nTo protect against that you would need a Kartivo Care **Accidental & Liquid Damage (ADLD)** plan, which covers accidental drops and liquid damage for 1 year from purchase and allows one claim per plan year.  \n\n**Cost of ADLD for a Zyro Note 12 Pro**\n\n| Device price range | ADLD (1 yr) |\n|--------------------|-------------|\n| Rs. 10 000 – 20 000 | Rs. 899 |\n| Rs. 20 001 – 40 000 | Rs. 1 699 |\n| Rs. 40 001 – 80 000 | Rs. 2 999 |\n\nCheck the price of your phone to see which bracket it falls into. If you’re still within the 7‑day buying window, you can add the plan from your account under *Your Orders → Add Kartivo Care*.  \n\nIf you need help adding the plan or have further questions, our support team is ready to assist.",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Kartivo care protection plans",
+     "cited": false,
+     "text": "Kartivo Care Protection Plans\nLast updated 1 November 2026\nAbout Kartivo Care\nKartivo Care is Kartivo's range of optional protection plans for electronics. Kartivo Care gives you cover that the normal brand warranty does not: extra years of warranty after the brand warranty ends, and protection against accidental drops and liquid damage. Kartivo Care plans are sold for Kartivo Fulfilled (KF) electronics only. They are not sold for Seller Fulfilled items.\nThere are two Kartivo Care plan types:\n• Extended Warranty (EW): adds 1 or 2 years after the brand warranty ends. • Accidental & Liquid Damage (ADLD): covers accidental drops and liquid damage for 1 year from purchase.\nExtended Warranty (EW)\nAn Extended Warranty plan adds 1 year or 2 years of cover after the brand warranty ends. Extended Warranty covers the same faults as the brand warranty, such as a motherboard failure or a charging port that stops working on its own. Extended Warranty does not cover drops, cracks or liquid damage.\nExample: the Zyro Note 12 Pro (EL-PH-2210) has a 1 year brand warranty. With a 2-year Extended Warranty plan, manufacturing faults are covered for 3 years in total from purchase.\nAccidental & Liquid Damage (ADLD)\nAn Accidental & Liquid Damage plan covers accidental damage, such as a cracked screen after a drop, and liquid damage, such as a phone that falls into water. ADLD lasts 1 year from purchase."
+    },
+    {
+     "label": "S2",
+     "title": "Warranty policy",
+     "cited": false,
+     "text": "Damage (ADLD) plan from Kartivo Care. If you want cover for faults after the brand warranty ends, buy an Extended Warranty (EW) plan from Kartivo Care. Warranty versus return versus Kartivo Care\n• Return window: a short period after delivery (for example 7 days for mobiles) during which a defective item is replaced through Kartivo. See the Returns policy. • Brand or own-brand warranty: covers manufacturing faults for the warranty period after the return window ends. • Kartivo Care Extended Warranty: adds 1 or 2 years of the same cover after the brand warranty ends. • Kartivo Care ADLD: covers accidental drops and liquid damage for 1 year, which warranty never covers.\nFrequently asked warranty questions\nWhere do I find the warranty period for my product? The warranty period is shown on the product page and in the Kartivo catalogues, and the invoice in Your Orders is your proof of purchase.\nCan Kartivo repair my Zyro phone? No. Zyro is a brand product, so take it to a Zyro authorised service centre with the Kartivo invoice. Kartivo support handles repairs only for Kartivo Basics, KartiHome and other own-brand products.\nKartivo Retail Private Limited · Warranty policy Page 2"
+    },
+    {
+     "label": "S3",
+     "title": "Kartivo care protection plans",
+     "cited": false,
+     "text": "purchase. Accidental & Liquid Damage (ADLD) An Accidental & Liquid Damage plan covers accidental damage, such as a cracked screen after a drop, and liquid damage, such as a phone that falls into water. ADLD lasts 1 year from purchase.\nADLD allows one claim per plan year. After one ADLD claim has been approved, the plan gives no further accidental or liquid damage cover until the plan year ends.\nADLD is available for phones and laptops. ADLD is not available for TVs.\nWhen you can buy a Kartivo Care plan\nThe buying window is different for the two plan types:\n• Extended Warranty: buy within 30 days of buying the device. • Accidental & Liquid Damage: buy within 7 days of buying the device.\nYou can add a plan at checkout when you buy the device, or later from Account, then Your Orders, then Add Kartivo Care, as long as you are still inside the buying window. Once the window has passed, the plan can no longer be added to that device.\nKartivo Care prices\nPrices depend on the device type and the device price.\nDevice price | ADLD (1 yr) | EW +1 yr | EW +2 yrs\nPhones Rs. 10,000–Rs. 20,000 | Rs. 899 | Rs. 599 | Rs. 999\nPhones Rs. 20,001–Rs. 40,000 | Rs. 1,699 | Rs. 999 | Rs. 1,699\nPhones Rs. 40,001–Rs. 80,000 | Rs. 2,999 | Rs. 1,699 | Rs. 2,799"
+    }
+   ],
+   "tokens": 1796,
+   "latency_ms": 1890,
+   "tokens_answer": 1796,
+   "cited_titles": [],
+   "has_citation": false,
+   "citation_correct": null,
+   "question": "I dropped my Zyro Note 12 Pro and the screen cracked. Does warranty cover it, and what would accidental damage cover cost me?",
+   "tokens_judge": 1956,
+   "judge": {
+    "faithfulness": 0.95,
+    "relevancy": 1.0,
+    "correctness": 0.6,
+    "abstention": null,
+    "unsupported_claims": [
+     "our support team is ready to assist"
+    ],
+    "missing_facts": [
+     "the phone costs ₹19,999",
+     "₹999 deductible per claim"
+    ],
+    "notes": "The answer correctly identifies that warranty excludes physical damage and provides the correct ADLD price for the relevant bracket, but it fails to state the specific phone price or the deductible amount, and it hallucinates a support team contact which is not in the evidence."
+   }
+  },
+  {
+   "id": "multi-plus-sf-headphones",
+   "answerable": true,
+   "tags": [
+    "multi_document",
+    "similar_rules"
+   ],
+   "answer": "Yes. The Sonora Wave headphones (EL‑AU‑2201) are a **Kartivo‑Fulfilled** item, so they’re covered by Kartivo’s delivery rules. As a Kartivo Plus member, you get **one‑day delivery free** on all Kartivo‑Fulfilled items, regardless of the order value【S1】【S2】【S3】.",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Kartivo fulfilled vs seller fulfilled",
+     "cited": false,
+     "text": "\"Sold and shipped by SoundHub Traders\". The badge is also shown in your cart and on the checkout page. If a single order contains both Kartivo Fulfilled and Seller Fulfilled items, they may arrive in separate packages on different days.\nExamples from the Kartivo catalogues: the Sonora Wave headphones (EL-AU-2201) are sold and shipped by SoundHub Traders, the Qelvo A5s 5G phone (EL-PH-3110) is sold and shipped by MobiKart Traders, the Urbanloom denim jeans (FA-MN-1105) are sold and shipped by Urbanloom Store, and the Restwell orthopaedic mattress (HK-MT-9010) is sold and shipped by Restwell Direct. These are Seller Fulfilled items.\nComparison at a glance\n| Kartivo Fulfilled (KF) | Seller Fulfilled (SF)\nStored, packed, shipped by | Kartivo | The third-party seller\nReturn policy | Kartivo's category rules | The seller's own policy, never less than the Kartivo Promise\nKartivo Plus delivery benefits | Yes | No\nPlus extended fashion returns | Yes | No\nDelivery charge | Kartivo's delivery rules | Set by the seller, shown at checkout\nTypical delivery time | As in the Delivery policy | 5–9 business days\nInvoice issued by | Kartivo | The seller\nDelivery for Kartivo Fulfilled and Seller Fulfilled items\nKartivo Fulfilled items follow the Kartivo Delivery policy: standard, one-day and same-day delivery depending on your city, with the delivery charges set by Kartivo."
+    },
+    {
+     "label": "S2",
+     "title": "Delivery policy",
+     "cited": false,
+     "text": "get one-day delivery, place your order by 6 pm. One-day delivery is open to every customer: • Non-members pay Rs. 99 for one-day delivery. • Kartivo Plus members get one-day delivery free.\nOne-day delivery is available only for Kartivo Fulfilled items that are in stock in a warehouse serving your city.\nSame-day delivery\nSame-day delivery is available in 8 cities: Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, Pune, Kolkata and Ahmedabad. Same-day delivery is a Kartivo Plus benefit and is not available to non-members.\nFor Kartivo Plus members, same-day delivery works like this:\n• Place your order by 12 noon to receive it the same day. • Same-day delivery is free on orders of Rs. 499 and above. • Same-day delivery costs Rs. 59 on orders below Rs. 499.\nIf you are not a Kartivo Plus member, the fastest option in these cities is one-day delivery for Rs. 99.\nDelivery charges summary\nThis table summarises delivery charges for Kartivo Fulfilled items:\nDelivery speed | Non-member | Kartivo Plus member\nStandard | Free on orders Rs. 499 and above; Rs. 40 below Rs. 499 | Free, no minimum\nOne-day (25 cities, order by 6 pm) | Rs. 99 | Free\nSame-day (8 cities, order by 12 noon) | Not available | Free on orders Rs. 499 and above; Rs. 59 below Rs. 499\nLarge items and scheduled delivery"
+    },
+    {
+     "label": "S3",
+     "title": "Delivery policy",
+     "cited": false,
+     "text": "7–12 business days Business days are Monday to Saturday, excluding public holidays. During the Big Kartivo Sale and festive periods, deliveries can take a little longer, and the expected date shown at checkout already takes this into account. Standard delivery charges\nFor Kartivo Fulfilled items, the standard delivery charge depends on whether you are a Kartivo Plus member.\n• Non-members: standard delivery is free on orders of Rs. 499 and above. Orders below Rs. 499 have a standard delivery charge of Rs. 40. • Kartivo Plus members: standard delivery is free on every Kartivo Fulfilled order, with no minimum order value.\nExample: a non-member ordering a Rs. 299 USB-C cable pays Rs. 40 for standard delivery, while a Kartivo Plus member ordering the same cable pays nothing for delivery.\nOne-day delivery\nOne-day delivery is available in 25 cities. These are the 8 same-day cities (Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, Pune, Kolkata and Ahmedabad) plus Jaipur, Lucknow, Chandigarh, Kochi, Indore, Surat, Nagpur, Coimbatore, Bhopal, Visakhapatnam, Vadodara, Noida, Gurugram, Thane, Mysuru, Bhubaneswar and Guwahati.\nTo get one-day delivery, place your order by 6 pm. One-day delivery is open to every customer:\n• Non-members pay Rs. 99 for one-day delivery. • Kartivo Plus members get one-day delivery free."
+    }
+   ],
+   "tokens": 1681,
+   "latency_ms": 1638,
+   "tokens_answer": 1681,
+   "cited_titles": [],
+   "has_citation": false,
+   "citation_correct": null,
+   "question": "I'm a Plus member. Will the Sonora Wave headphones come free with one-day delivery?",
+   "tokens_judge": 1769,
+   "judge": {
+    "faithfulness": 0.0,
+    "relevancy": 1.0,
+    "correctness": 0.0,
+    "abstention": null,
+    "unsupported_claims": [
+     "The Sonora Wave headphones are a Kartivo-Fulfilled item",
+     "They are covered by Kartivo's delivery rules",
+     "As a Kartivo Plus member, you get one-day delivery free on this item"
+    ],
+    "missing_facts": [
+     "Seller Fulfilled by SoundHub Traders",
+     "Plus delivery benefits do not apply to SF items",
+     "Seller sets delivery charge and time"
+    ],
+    "notes": "The chatbot incorrectly identified the item as Kartivo Fulfilled, contradicting the evidence that it is Seller Fulfilled."
+   }
+  },
+  {
+   "id": "multi-two-mattresses",
+   "answerable": true,
+   "tags": [
+    "multi_document",
+    "similar_rules"
+   ],
+   "answer": "The KartiHome Sleep mattress (SKU HK‑MT‑9001) comes with a 30‑night trial: you can return it for a full refund within 30 nights of delivery, even if it has been used [S1][S2].  \n\nThe Restwell orthopaedic mattress (SKU HK‑MT‑9010) is Seller‑Fulfilled and is non‑returnable once unsealed, as all mattresses other than KartiHome are treated the same for hygiene reasons [S2].  \n\nSo you can keep the Restwell mattress if you like it, but if you decide it isn’t right, you’ll need to keep it or seek a different resolution.",
+   "sources": [
+    {
+     "label": "S1",
+     "title": "Home and kitchen catalogue",
+     "cited": true,
+     "text": "drawer and an open shelf. It is a large item, delivered on a scheduled date, and is not eligible for one- day or same-day delivery. Furniture can be returned within 10 days for a replacement only if it arrives damaged or defective.\nMattresses\nKartiHome Sleep mattress, queen, SKU HK-MT-9001\nThe KartiHome Sleep mattress (queen size), SKU HK-MT-9001, costs Rs. 12,999. It is Kartivo Fulfilled and eligible for No-Cost EMI. It does not carry a warranty.\nThe KartiHome Sleep mattress comes with a 30-night trial. You can sleep on the mattress at home, and if you don't like it, you can return it for a full refund within 30 nights of delivery, even if it has been used and unsealed. This trial is special to KartiHome mattresses; other mattresses cannot be returned once unsealed.\nThe KartiHome Sleep mattress is a medium-firm memory-foam mattress with a breathable knitted cover. It arrives roll-packed in a box and expands fully within 24 hours. Restwell orthopaedic mattress, queen, SKU HK-MT-9010\nThe Restwell orthopaedic mattress (queen size), SKU HK-MT-9010, costs Rs. 14,499. It is Seller Fulfilled, sold and shipped by Restwell Direct. It carries a 5 year brand warranty from Restwell."
+    },
+    {
+     "label": "S2",
+     "title": "Returns policy",
+     "cited": true,
+     "text": "trade-in policy. Home & kitchen Kartivo Fulfilled home & kitchen items, such as cookware, mixer grinders, air fryers and pressure cookers, can be returned within 10 days of delivery for a refund or a replacement.\nSome home & kitchen items are non-returnable: used cookware, food items and plants. For example, a KartiHome non-stick frying pan that has been used for cooking cannot be returned unless it arrived damaged or defective.\nFurniture and large appliances\nFurniture can be returned within 10 days of delivery, for a replacement only, and only if it is damaged or defective. Furniture is not returnable because you changed your mind.\nLarge appliances, such as refrigerators and washing machines, can be returned within 10 days of delivery for a replacement only. The replacement is approved after a technician inspection at your home.\nMattresses and the KartiHome 30-night trial\nMattresses are non-returnable once they are unsealed, because of hygiene. This includes Seller Fulfilled mattresses such as the Restwell orthopaedic mattress.\nThe exception is KartiHome mattresses. KartiHome mattresses, such as the KartiHome Sleep mattress, come with a 30-night trial: you can return a KartiHome mattress for a full refund within 30 nights of delivery, even if it has been used.\nItems that cannot be returned\nThe following items are non-returnable, unless they arrive damaged, defective or wrong:"
+    },
+    {
+     "label": "S3",
+     "title": "Returns policy",
+     "cited": false,
+     "text": "you can return a KartiHome mattress for a full refund within 30 nights of delivery, even if it has been used. Items that cannot be returned The following items are non-returnable, unless they arrive damaged, defective or wrong:\n• Earphones, earbuds and in-ear headphones once the seal is opened (except defective Kartivo Basics earbuds within 7 days). • Software, gaming codes, gift cards, printer ink once opened, and SIM cards. • Innerwear, lingerie, swimwear and socks. • Earrings and nose pins. • Personalised or custom-made items. • Items marked \"Final Sale\" in the Clearance Corner. • Used cookware, food items and plants. • Mattresses once unsealed (except KartiHome mattresses during the 30-night trial).\nClearance Corner and Final Sale items\nItems in the Clearance Corner that are marked \"Final Sale\" cannot be returned or exchanged, even if they are unused and have their tags. For example, a winter jacket bought from the Clearance Corner as a Final Sale item is non-returnable. If a Final Sale item arrives damaged, defective or wrong, contact support.\nHow to return an item\n1. Go to Account → Your Orders and select the item. 2. Choose Return, pick a reason, and choose refund, replacement or exchange where available. 3. Pack the item with all accessories, manuals, free gifts and original packaging. 4. Hand the item to the courier on the pickup date. Pickup is free for Kartivo Fulfilled items.\nQuality checks and when the refund starts"
+    }
+   ],
+   "tokens": 1687,
+   "latency_ms": 1695,
+   "tokens_answer": 1687,
+   "cited_titles": [
+    "Home and kitchen catalogue",
+    "Returns policy"
+   ],
+   "has_citation": true,
+   "citation_correct": true,
+   "question": "I'm buying both the KartiHome Sleep and the Restwell mattress to compare. Can I return whichever I don't like after sleeping on it?",
+   "tokens_judge": 1717,
+   "judge": {
+    "faithfulness": 1.0,
+    "relevancy": 1.0,
+    "correctness": 1.0,
+    "abstention": null,
+    "unsupported_claims": [],
+    "missing_facts": [],
+    "notes": "The answer correctly identifies the 30-night trial for KartiHome and the non-returnable status of Restwell once unsealed, fully supported by the evidence."
+   }
+  }
+ ]
+}

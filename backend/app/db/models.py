@@ -303,6 +303,13 @@ class LlmCall(Base):
     retrieval_ms: Mapped[int | None] = mapped_column(Integer)
     evidence_tokens: Mapped[int | None] = mapped_column(Integer)
     sources_count: Mapped[int | None] = mapped_column(Integer)
+    # V6 routing and version records (decision #92): `model` is the model that answered; `requested_model`
+    # the one asked for; `route` primary/fallback; `task` what the call was for (chat, summary, rewrite,
+    # memory_extract); `prompt_version` a hash of the fixed instructions (app/core/versions.py).
+    requested_model: Mapped[str | None] = mapped_column(String(128))
+    task: Mapped[str | None] = mapped_column(String(24))
+    route: Mapped[str | None] = mapped_column(String(16))
+    prompt_version: Mapped[str | None] = mapped_column(String(16))
     created_at: Mapped[datetime] = _created_at()
 
 

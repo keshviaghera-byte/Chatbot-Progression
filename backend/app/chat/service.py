@@ -40,6 +40,7 @@ from app.conversations.tokens import estimate_message_tokens
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.core.logging import get_logger
+from app.core.versions import prompt_version
 from app.db.models import (
     Conversation,
     Document,
@@ -70,7 +71,9 @@ from app.providers.base import (
     UsageEvent,
 )
 from app.providers.registry import ModelInfo, ModelRegistry
+from app.providers.routing import for_model
 from app.retrieval import citations, masking, prompt, search
+from app.retrieval.rewrite import INSTRUCTIONS as REWRITE_INSTRUCTIONS
 from app.retrieval.rewrite import Rewrite, rewrite_query
 from app.retrieval.trace import retrieval_trace
 from app.tools import base as tools_base
@@ -87,6 +90,8 @@ _PUBLIC_ERRORS: dict[str, tuple[str, bool]] = {
         "The AI service is busy right now (rate limit). Please try again shortly.",
         True,
     ),
+    # V6: every model that could answer is rate limited or failing (app/providers/routing.py).
+    "service_busy": ("All AI models are busy right now. Please try again in a minute.", True),
     "provider_unavailable": ("The AI service is temporarily unavailable. Please try again.", True),
     "provider_timeout": ("The AI service took too long to respond. Please try again.", True),
     "provider_stream_interrupted": ("The response was interrupted. You can retry it.", True),
@@ -141,6 +146,8 @@ class Turn:
     memory_extract: str | None = None
     memory_through_seq: int | None = None
     limit_exempt: bool = False
+    # V6: version of the fixed instructions sent with this turn (app/core/versions.py).
+    prompt_version: str | None = None
 
 
 class ChatService:
@@ -387,7 +394,11 @@ class ChatService:
                 user_id=user_id,
                 conversation_id=conversation_id,
                 provider=self.provider.name,
-                model=self.runtime.default_model,
+                model=plan.rewrite.model or self.runtime.default_model,
+                requested_model=self.runtime.default_model,
+                task="rewrite",
+                route=plan.rewrite.route,
+                prompt_version=prompt_version("rewrite", REWRITE_INSTRUCTIONS),
                 input_tokens=u.input_tokens if u else None,
                 output_tokens=u.output_tokens if u else None,
                 total_tokens=u.total_tokens if u else None,
@@ -570,7 +581,21 @@ class ChatService:
             "tools": tools,
             "tool_tokens": tools_base.spec_tokens(specs),
             "token_ceiling": model.per_request_token_ceiling,
+            "prompt_version": self._chat_prompt_version(bool(specs)),
         }
+
+    def _chat_prompt_version(self, tools_offered: bool) -> str:
+        """V6: the instructions of a chat turn without anything customer-specific."""
+        system = prompt.system_message(
+            business_name=self.runtime.business_name,
+            instructions=self.runtime.instructions,
+            customer_preferences=None,
+            support_contact=self.runtime.support_contact,
+            general_answers=self.runtime.general_answers_enabled,
+        )
+        return prompt_version(
+            "chat", system, prompt.TOOL_RULES if tools_offered else "", prompt.MEMORY_HEADER
+        )
 
     # ------------------------------------------------------------------ phase 2: generate
 
@@ -591,6 +616,8 @@ class ChatService:
         content, cited, checked = "", [], False
         outcomes: list[tuple[int, tools_base.ToolOutcome]] = []
         notes: list[str] = []
+        # V6: the model that actually answered (a fallback may take over before the first output).
+        served_model, route = turn.request.model, "primary"
 
         try:
             if turn.user_message:
@@ -616,8 +643,15 @@ class ChatService:
                     if offer and not self._fits(turn, messages):
                         offer = False  # results so far + the tools would exceed one request's limit
                     request = dataclasses.replace(
-                        turn.request, messages=messages, tools=turn.request.tools if offer else ()
+                        turn.request,
+                        messages=messages,
+                        tools=turn.request.tools if offer else (),
+                        # V6: no switching models once a tool has run in this turn.
+                        allow_fallback=not outcomes,
                     )
+                    if served_model != request.model:
+                        # A fallback answered an earlier step: later steps stay on it.
+                        request = for_model(request, self.registry.get(served_model))
                     parts = []  # the reply is the last step's text; earlier text is a progress note
                     calls: list[ToolCall] = []
                     try:
@@ -636,6 +670,9 @@ class ChatService:
                                     attempts = max(attempts, event.attempts)
                                     finish_reason = event.reason
                                     _log_rate_limit(event.rate_limit)
+                                    served_model = event.model or served_model
+                                    if event.route == "fallback":
+                                        route = "fallback"
                     except ProviderToolUseFailed:
                         if not offer:
                             raise
@@ -691,6 +728,9 @@ class ChatService:
             except ProviderError as exc:
                 error = exc
                 attempts = exc.attempts
+                served_model = getattr(exc, "model", None) or served_model
+                if served_model != turn.request.model:
+                    route = "fallback"
                 status = "partial" if parts or isinstance(exc, ProviderStreamInterrupted) else "failed"
             except Exception:
                 internal_failure = True
@@ -750,6 +790,8 @@ class ChatService:
                     latency_ms=_ms_since(start),
                     tool_outcomes=outcomes,
                     notes=notes,
+                    served_model=served_model,
+                    route=route,
                 )
             if status == "complete" and turn.summarize_through_seq is not None:
                 self._schedule_summary(turn)
@@ -882,6 +924,7 @@ class ChatService:
                         max_tokens=self.settings.summary_max_tokens,
                         temperature=0.2,
                         reasoning_effort=model.reasoning_effort if model.reasoning else None,
+                        task="summary",
                     )
                 )
                 summary = result.text.strip()
@@ -901,7 +944,11 @@ class ChatService:
                         user_id=user_id,
                         conversation_id=conversation_id,
                         provider=self.provider.name,
-                        model=model.id,
+                        model=result.model or model.id,
+                        requested_model=model.id,
+                        task="summary",
+                        route=result.route,
+                        prompt_version=prompt_version("summary", SUMMARY_INSTRUCTIONS),
                         input_tokens=usage.input_tokens if usage else None,
                         output_tokens=usage.output_tokens if usage else None,
                         total_tokens=usage.total_tokens if usage else None,
@@ -1162,6 +1209,8 @@ class ChatService:
         cited: list[str] | None = None,
         tool_outcomes: list[tuple[int, tools_base.ToolOutcome]] | None = None,
         notes: list[str] | None = None,
+        served_model: str | None = None,
+        route: str = "primary",
     ) -> None:
         cited = cited or []
         tool_outcomes = tool_outcomes or []
@@ -1189,7 +1238,11 @@ class ChatService:
                         conversation_id=turn.conversation_id,
                         message_id=turn.assistant_message_id,
                         provider=self.provider.name,
-                        model=turn.request.model,
+                        model=served_model or turn.request.model,
+                        requested_model=turn.request.model,
+                        task="chat",
+                        route=route,
+                        prompt_version=turn.prompt_version,
                         input_tokens=usage.input_tokens if usage else None,
                         output_tokens=usage.output_tokens if usage else None,
                         total_tokens=usage.total_tokens if usage else None,

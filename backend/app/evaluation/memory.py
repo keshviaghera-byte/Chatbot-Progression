@@ -377,6 +377,7 @@ async def evaluate_memory(
         daily_token_limit_per_user=0,
         knowledge_gap_log_enabled=False,
         context_summarization=False,
+        model_fallback_enabled=False,  # V6: an evaluation measures one model, never a silent fallback
     )
     rows: list[dict[str, Any]] = []
     stopped = None
