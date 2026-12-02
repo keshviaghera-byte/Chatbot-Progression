@@ -4,9 +4,18 @@
 
 default_model = "qwen/qwen3.8-27b"
 
+# V6 cost estimates (decision #93): Groq's paid-tier prices in USD per million tokens, as listed on
+# https://console.groq.com/docs/models when checked. The free tier actually costs 0; these numbers estimate what
+# the same traffic would cost on a paid plan. Prices change: re-check and update the date.
+pricing_checked = "2026-12-02"
+pricing_source = "https://console.groq.com/docs/models"
+
 [models."qwen/qwen3.8-27b"]
 provider = "groq"
 display_name = "Qwen 3.8 27B (fast, default)"
+preview = true                    # Groq: "preview models ... should not be used in production" (2026-12-02)
+price_input_per_m = 0.80
+price_output_per_m = 4.00
 context_window = 131072
 max_output_tokens = 4096          # app-side cap; provider max not yet probed
 default_max_tokens = 800
@@ -23,6 +32,8 @@ input_tokens_per_minute = 7000
 [models."openai/gpt-oss-20b"]
 provider = "groq"
 display_name = "GPT-OSS 20B (reasoning)"
+price_input_per_m = 0.17
+price_output_per_m = 0.36
 context_window = 131072
 max_output_tokens = 4096
 default_max_tokens = 1000         # reasoning tokens count against this
@@ -39,6 +50,8 @@ tokens_per_minute = 8000
 [models."openai/gpt-oss-120b"]
 provider = "groq"
 display_name = "GPT-OSS 120B (reasoning, slower)"
+price_input_per_m = 0.33
+price_output_per_m = 0.71
 context_window = 131072
 max_output_tokens = 4096
 default_max_tokens = 1000

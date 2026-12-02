@@ -128,4 +128,13 @@ test("admin sees users and usage; customers can't open the admin area", async ({
   await expect(page.getByTestId("usage-tiles")).toContainText("Total tokens");
   await expect(page.getByTestId("usage-by-user")).toContainText(customerEmail);
   await page.screenshot({ path: shots("23-admin-usage"), fullPage: true });
+
+  // V6: Operations shows latency percentiles, the route table and the cost estimate (numbers only).
+  await page.getByRole("link", { name: "Operations" }).click();
+  await expect(page.getByTestId("ops-tiles")).toContainText("First token (chat)");
+  await expect(page.getByTestId("ops-tasks")).toContainText("Chat replies");
+  await expect(page.getByTestId("ops-http")).toContainText("/api/conversations/{conversation_id}/messages");
+  await expect(page.getByTestId("ops-models")).toContainText("checked 2026-12-02");
+  await expect(page.locator("body")).not.toContainText(customerEmail);
+  await page.screenshot({ path: shots("40-admin-operations"), fullPage: true });
 });

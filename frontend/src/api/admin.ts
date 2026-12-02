@@ -27,6 +27,7 @@ import type {
   SettingsResponse,
   TechniquesResponse,
   UsageReport,
+  OperationsReport,
 } from "./types";
 
 const qs = (params: Record<string, string | number | undefined | null>) => {
@@ -66,6 +67,7 @@ export const adminApi = {
     request<AdminUser>("PATCH", `/api/admin/users/${id}`, body),
   usage: (p: { from?: string; to?: string; group_by?: "day" | "model" | "user" }) =>
     request<UsageReport>("GET", `/api/admin/usage${qs(p)}`),
+  operations: (hours: number) => request<OperationsReport>("GET", `/api/admin/operations${qs({ hours })}`),
   gaps: (status?: "open" | "resolved") => request<KnowledgeGap[]>("GET", `/api/admin/knowledge-gaps${qs({ status })}`),
   updateGap: (id: string, status: "open" | "resolved") =>
     request<KnowledgeGap>("PATCH", `/api/admin/knowledge-gaps/${id}`, { status }),

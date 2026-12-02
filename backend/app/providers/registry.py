@@ -33,6 +33,17 @@ class ModelInfo(BaseModel):
     reasoning_effort: str | None = None
     tokens_per_minute: int | None = None
     input_tokens_per_minute: int | None = None
+    # V6: paid-tier price in USD per million tokens (None = unknown) and the provider's preview flag.
+    price_input_per_m: float | None = None
+    price_output_per_m: float | None = None
+    preview: bool = False
+
+    def cost_usd(self, input_tokens: int | None, output_tokens: int | None) -> float | None:
+        if self.price_input_per_m is None or self.price_output_per_m is None:
+            return None
+        return (
+            (input_tokens or 0) * self.price_input_per_m + (output_tokens or 0) * self.price_output_per_m
+        ) / 1e6
 
     @property
     def per_request_token_ceiling(self) -> int | None:
@@ -58,12 +69,17 @@ class ModelRegistry:
         self.default_model = default_model
         # V6: task -> models allowed to answer it, in order of preference (models.toml [routes]).
         self.routes: dict[str, list[str]] = {t: list(ids) for t, ids in (routes or {}).items()}
+        self.pricing_checked: str | None = None
+        self.pricing_source: str | None = None
 
     @classmethod
     def load(cls, path: Path = MODELS_FILE, default_override: str = "") -> ModelRegistry:
         data = tomllib.loads(path.read_text(encoding="utf-8"))
         models = {mid: ModelInfo(id=mid, **cfg) for mid, cfg in (data.get("models") or {}).items()}
-        return cls(models, default_override or data["default_model"], data.get("routes") or {})
+        registry = cls(models, default_override or data["default_model"], data.get("routes") or {})
+        registry.pricing_checked = data.get("pricing_checked")
+        registry.pricing_source = data.get("pricing_source")
+        return registry
 
     def get(self, model_id: str) -> ModelInfo:
         try:

@@ -5,6 +5,7 @@ Run in Docker: scripts/dev.ps1 up (or dev for hot reload).
 
 from __future__ import annotations
 
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -21,6 +22,7 @@ from app.core.csrf import OriginCheckMiddleware
 from app.core.errors import install_error_handlers
 from app.core.generations import GenerationRegistry
 from app.core.logging import configure_logging, get_logger
+from app.core.metrics import MetricsRecorder
 from app.core.middleware import RequestContextMiddleware
 from app.core.ratelimit import RateLimiter
 from app.db.session import Database
@@ -90,7 +92,13 @@ def create_app(settings: Settings | None = None, provider: ProviderAdapter | Non
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.db = Database(settings)
+        app.state.started_at = time.time()
         await _startup_db(app, settings)
+        # V6: request latency per route, written in batches (decision #93).
+        app.state.metrics = MetricsRecorder(
+            app.state.db.sessionmaker, retention_days=settings.metrics_retention_days
+        )
+        app.state.metrics.start()
         inner = provider if provider is not None else build_provider(settings)
         # V6: routing, fallback and quota tracking around the provider (decision #92).
         app.state.provider = (
@@ -137,6 +145,7 @@ def create_app(settings: Settings | None = None, provider: ProviderAdapter | Non
         finally:
             await runner.stop()
             await drain_background_tasks()
+            await app.state.metrics.stop()
             if app.state.provider is not None:
                 await app.state.provider.aclose()
             await app.state.db.dispose()
@@ -147,6 +156,8 @@ def create_app(settings: Settings | None = None, provider: ProviderAdapter | Non
     app.state.runtime = RuntimeSettingsStore(settings, app.state.registry, DEFAULT_ORG_ID)
     app.state.generations = GenerationRegistry()
     app.state.quota = QuotaTracker()
+    app.state.metrics = None
+    app.state.started_at = time.time()
     app.state.provider = None
     app.state.embedder = None
     app.state.model_switch = None

@@ -641,3 +641,74 @@ export type EvalDatasetDetail = {
   documents: string[];
   tags: string[];
 };
+
+// V6 Admin -> Operations (backend app/admin/operations.py). Numbers only.
+export type Pcts = { p50: number | null; p95: number | null; p99: number | null };
+export type OperationsTask = {
+  task: string;
+  calls: number;
+  ok: number;
+  errors: number;
+  cancelled: number;
+  error_rate: number | null;
+  retried: number;
+  retry_rate: number | null;
+  fallbacks: number;
+  fallback_rate: number | null;
+  input_tokens: number;
+  output_tokens: number;
+  ttft_ms: Pcts;
+  latency_ms: Pcts;
+  retrieval_ms: Pcts;
+};
+export type OperationsQuota = {
+  model: string;
+  remaining_requests: number | null;
+  limit_requests: number | null;
+  remaining_tokens: number | null;
+  limit_tokens: number | null;
+  blocked_for_s: number;
+  blocked_reason: string | null;
+  rate_limited: number;
+  failures: number;
+  fallbacks_from: number;
+  fallbacks_to: number;
+  skipped: number;
+};
+export type OperationsReport = {
+  hours: number;
+  since: string;
+  llm: {
+    tasks: OperationsTask[];
+    models: { model: string; calls: number; input_tokens: number; output_tokens: number; cost_usd: number | null; preview: boolean }[];
+    errors_by_code: Record<string, number>;
+    cost: {
+      currency: string;
+      app_cost_usd: number;
+      successful_chat_turns: number;
+      cost_per_successful_turn_usd: number | null;
+      unpriced_tokens: number;
+      pricing_checked: string | null;
+      pricing_source: string | null;
+    };
+    peak_chat_turns_per_minute: number;
+  };
+  tools: { tool: string; calls: number; failed: number; latency_ms: Pcts }[];
+  http: {
+    routes: { method: string; route: string; requests: number; server_errors: number; client_errors: number; error_rate: number | null; duration_ms: Pcts }[];
+    requests: number;
+    server_errors: number;
+    error_rate: number | null;
+    duration_ms: Pcts;
+  };
+  live: {
+    uptime_s: number;
+    replies_in_progress: number;
+    db_pool: { size: number; checked_out: number; overflow: number };
+    memory_rss_mb: number | null;
+    fallback_enabled: boolean;
+    quota: OperationsQuota[];
+    metrics_written: number;
+    metrics_dropped: number;
+  };
+};

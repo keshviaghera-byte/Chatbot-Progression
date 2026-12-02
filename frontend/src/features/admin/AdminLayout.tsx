@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, Brain, FileSearch, FlaskConical, HelpCircle, LifeBuoy, ScrollText, Settings, Users, Workflow, Wrench } from "lucide-react";
+import { Activity, BarChart3, BookOpen, Brain, FileSearch, FlaskConical, HelpCircle, LifeBuoy, ScrollText, Settings, Users, Workflow, Wrench } from "lucide-react";
 import { NavLink, Outlet } from "react-router";
 import { cn } from "../../lib/utils";
 
@@ -12,6 +12,7 @@ const SECTIONS = [
   { to: "/admin/settings", label: "Settings", icon: Settings },
   { to: "/admin/users", label: "Users", icon: Users },
   { to: "/admin/usage", label: "Usage", icon: BarChart3 },
+  { to: "/admin/operations", label: "Operations", icon: Activity },
   { to: "/admin/gaps", label: "Knowledge gaps", icon: HelpCircle },
   { to: "/admin/tickets", label: "Tickets", icon: LifeBuoy },
   { to: "/admin/audit", label: "Audit log", icon: ScrollText },

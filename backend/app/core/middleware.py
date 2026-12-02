@@ -10,6 +10,7 @@ import structlog
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.logging import get_logger
+from app.core.metrics import route_template
 
 log = get_logger("app.request")
 
@@ -45,6 +46,7 @@ class RequestContextMiddleware:
         try:
             await self.app(scope, receive, send_wrapper)
         finally:
+            duration_ms = round((time.perf_counter() - start) * 1000, 1)
             # Container health probes run every few seconds; only log them when they fail.
             if not (scope["path"].startswith("/health/") and status < 400):
                 log.info(
@@ -52,7 +54,17 @@ class RequestContextMiddleware:
                     method=scope["method"],
                     path=scope["path"],
                     status=status,
-                    duration_ms=round((time.perf_counter() - start) * 1000, 1),
+                    duration_ms=duration_ms,
                 )
+                # V6: latency per route for Admin -> Operations (app/core/metrics.py).
+                app = scope.get("app")
+                recorder = getattr(getattr(app, "state", None), "metrics", None)
+                if recorder is not None:
+                    recorder.record(
+                        method=scope["method"],
+                        route=route_template(scope),
+                        status=status,
+                        duration_ms=duration_ms,
+                    )
             # Context is cleared at the start of the next request rather than here, so the
             # outermost 500 handler (which runs after this middleware) can still read request_id.

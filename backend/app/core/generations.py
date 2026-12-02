@@ -30,6 +30,10 @@ class GenerationRegistry:
     def active(self, user_id: uuid.UUID) -> int:
         return len(self._scopes.get(user_id, ()))
 
+    def total_active(self) -> int:
+        """V6: replies being generated right now, all users (Admin -> Operations)."""
+        return sum(len(s) for s in self._scopes.values())
+
     def cancel_user(self, user_id: uuid.UUID) -> int:
         """Cancel every reply this user is generating. Returns how many were cancelled."""
         scopes = list(self._scopes.get(user_id, ()))

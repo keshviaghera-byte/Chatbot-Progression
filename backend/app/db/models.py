@@ -177,6 +177,20 @@ class AppSettings(Base):
     )
 
 
+class RequestMetric(Base):
+    """V6 (decision #93): one row per API request: route template, status and duration. Nothing else: no
+    user, no query string, no body. Written in batches by app/core/metrics.py and kept for a few days."""
+
+    __tablename__ = "request_metrics"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    method: Mapped[str] = mapped_column(String(8), nullable=False)
+    route: Mapped[str] = mapped_column(String(160), nullable=False)
+    status: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    duration_ms: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
 class AuditEvent(Base):
     """Who did what in the admin area. Never contains document text or customer content."""
 

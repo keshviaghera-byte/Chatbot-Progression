@@ -25,6 +25,7 @@ import { SettingsPage } from "./features/admin/SettingsPage";
 import { TicketsPage } from "./features/admin/TicketsPage";
 import { ToolsPage } from "./features/admin/ToolsPage";
 import { UsageDashboard } from "./features/admin/UsageDashboard";
+import { OperationsPage } from "./features/admin/OperationsPage";
 import { UsersPage } from "./features/admin/UsersPage";
 import { MemoryPage } from "./features/memory/MemoryPage";
 import { MyFilesPage } from "./features/files/MyFilesPage";
@@ -134,6 +135,7 @@ export default function App() {
                   <Route path="settings" element={<SettingsPage />} />
                   <Route path="users" element={<UsersPage />} />
                   <Route path="usage" element={<UsageDashboard />} />
+                  <Route path="operations" element={<OperationsPage />} />
                   <Route path="gaps" element={<GapsPage />} />
                   <Route path="tickets" element={<TicketsPage />} />
                   <Route path="tools" element={<ToolsPage />} />

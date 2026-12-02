@@ -44,6 +44,8 @@ class Settings(BaseSettings):
     # V6 routing (app/providers/routing.py): another model from models.toml [routes] may answer when the
     # requested one is rate limited, down or timing out before any output.
     model_fallback_enabled: bool = True
+    # V6: how long per-request latency rows (route, status, duration only) are kept for Admin -> Operations.
+    metrics_retention_days: int = Field(default=14, ge=1, le=365)
     fake_ttft_ms: int = Field(default=0, ge=0, le=60_000)
     fake_word_delay_ms: int = Field(default=0, ge=0, le=5_000)
 
