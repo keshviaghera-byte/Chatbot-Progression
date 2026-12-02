@@ -94,9 +94,11 @@ _FAILURES: dict[str, ProviderError] = {
 class FakeProvider:
     name = "fake"
 
-    def __init__(self, chunk_delay_s: float = 0.02, slow_delay_s: float = 0.5) -> None:
+    def __init__(self, chunk_delay_s: float = 0.02, slow_delay_s: float = 0.5, ttft_s: float = 0.0) -> None:
         self.chunk_delay_s = chunk_delay_s
         self.slow_delay_s = slow_delay_s
+        # V6 load tests: wait this long before the first output, like a real model's time to first token.
+        self.ttft_s = ttft_s
         self.requests: list[ChatRequest] = []  # recorded for test assertions
         # Errors raised (once each, in order) by the next stream() calls, before any output.
         self.fail_next: list[ProviderError] = []
@@ -246,6 +248,8 @@ class FakeProvider:
             if name in markers:
                 raise type(err)(err.message, status_code=err.status_code, retry_after=err.retry_after)
         delay = self.slow_delay_s if "slow" in markers else self.chunk_delay_s
+        if self.ttft_s:
+            await asyncio.sleep(self.ttft_s)
         calls = self._tool_calls(request, markers)
         if calls:
             note = "Let me check." if "tool_note" in markers else ""

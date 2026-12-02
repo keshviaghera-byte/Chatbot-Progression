@@ -1,0 +1,48 @@
+{
+  "at": "2026-12-02T05:14:11+00:00",
+  "label": "baseline-u20",
+  "config": {
+    "users": 20,
+    "turns": 3,
+    "ramp_s": 0.0,
+    "think_s": 0.0,
+    "message": "What is your return policy for electronics?",
+    "base_url": "http://api:8000",
+    "list_every": 1
+  },
+  "knowledge_base": null,
+  "wall_s": 58.28,
+  "turns": 60,
+  "ok": 60,
+  "error_rate": 0.0,
+  "outcomes": {
+    "done": 60
+  },
+  "setup_errors": {},
+  "throughput_turns_per_s": 1.03,
+  "ttft_ms": {
+    "n": 60,
+    "p50": 9757.9,
+    "p95": 17541.3,
+    "p99": 17876.1,
+    "max": 17939.5,
+    "mean": 11207.7
+  },
+  "latency_ms": {
+    "n": 60,
+    "p50": 15395.1,
+    "p95": 24233.3,
+    "p99": 24380.9,
+    "max": 24407.4,
+    "mean": 15501.3
+  },
+  "list_conversations_ms": {
+    "n": 60,
+    "p50": 482.8,
+    "p95": 5029.2,
+    "p99": 7046.6,
+    "max": 7868.9,
+    "mean": 924.9
+  },
+  "per_turn": null
+}

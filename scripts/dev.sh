@@ -20,6 +20,8 @@
 #   ./scripts/dev.sh doctor [--live]    self-check of configuration, database and provider
 #   ./scripts/dev.sh create-admin EMAIL create an admin account (prompts for a password)
 #   ./scripts/dev.sh demo-data [--orders-for EMAIL]  V4 demo products (+ demo orders for an account)
+#   ./scripts/dev.sh load [args]        V6 load test in a separate stack (fake LLM; args: load_test.py --help)
+#   ./scripts/dev.sh load-down          remove the load-test stack and its data
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # Git Bash on Windows rewrites arguments that look like paths (e.g. `-w /app` becomes
@@ -29,6 +31,7 @@ HOST_ROOT="$(pwd -W 2>/dev/null || pwd)"
 
 DEV_FILES=(-f docker-compose.yml -f docker-compose.dev.yml)
 E2E=(-p ai-assistant-e2e -f docker-compose.e2e.yml)
+LOAD=(-p ai-assistant-load -f docker-compose.load.yml)
 
 cmd="${1:-help}"
 shift || true
@@ -48,6 +51,13 @@ case "$cmd" in
     docker compose "${E2E[@]}" down -v
     exit "$status"
     ;;
+  load)
+    # The stack stays up between runs (same data, warm caches); `load-down` removes it.
+    docker compose "${LOAD[@]}" up --build --detach --wait api
+    docker compose "${LOAD[@]}" run --rm seed >/dev/null
+    docker compose "${LOAD[@]}" run --rm loader python scripts/load_test.py "$@"
+    ;;
+  load-down) docker compose "${LOAD[@]}" --profile run down -v ;;
   eval)
     dirty=$( [ -n "$(git status --porcelain 2>/dev/null)" ] && echo yes || echo no )
     docker compose --profile test run --rm --build -e GIT_COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)" \
@@ -83,6 +93,6 @@ case "$cmd" in
     docker compose exec api python -m app.cli create-admin --email "$1"
     ;;
   demo-data) docker compose exec api python -m app.tools.demo_data "$@" ;;
-  help|-h|--help) sed -n '2,23p' "$0" ;;
-  *) echo "Unknown command: $cmd"; sed -n '2,23p' "$0"; exit 2 ;;
+  help|-h|--help) sed -n '2,25p' "$0" ;;
+  *) echo "Unknown command: $cmd"; sed -n '2,25p' "$0"; exit 2 ;;
 esac

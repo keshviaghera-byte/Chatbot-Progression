@@ -20,6 +20,8 @@ The host only needs Docker and git. First-time setup is still scripts\setup.ps1.
   .\scripts\dev.ps1 doctor [--live]    self-check of configuration, database and provider
   .\scripts\dev.ps1 create-admin EMAIL create an admin account (prompts for a password)
   .\scripts\dev.ps1 demo-data [--orders-for EMAIL]  V4 demo products (+ demo orders for an account)
+  .\scripts\dev.ps1 load [args]        V6 load test in a separate stack (fake LLM; args: load_test.py --help)
+  .\scripts\dev.ps1 load-down          remove the load-test stack and its data
 
 If script execution is blocked:  powershell -ExecutionPolicy Bypass -File .\scripts\dev.ps1 <command>
 #>
@@ -34,8 +36,9 @@ Set-Location (Split-Path -Parent $PSScriptRoot)
 
 $devFiles = @("-f", "docker-compose.yml", "-f", "docker-compose.dev.yml")
 $e2e = @("-p", "ai-assistant-e2e", "-f", "docker-compose.e2e.yml")
+$load = @("-p", "ai-assistant-load", "-f", "docker-compose.load.yml")
 
-function Show-Help { Get-Content $PSCommandPath | Select-Object -Skip 1 -First 23 }
+function Show-Help { Get-Content $PSCommandPath | Select-Object -Skip 1 -First 25 }
 
 switch ($Command) {
     "up"      { docker compose up -d --build }
@@ -59,6 +62,15 @@ switch ($Command) {
         docker run --rm -v "${frontend}:/app" -v ai-assistant-check-node-modules:/app/node_modules -w /app `
             node:22-alpine sh -c "npm ci --no-audit --no-fund --loglevel=error && npm run typecheck && npm run lint && npm run build"
     }
+    "load" {
+        # The stack stays up between runs (same data, warm caches); `load-down` removes it.
+        docker compose @load up --build --detach --wait api
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        docker compose @load run --rm seed | Out-Null
+        docker compose @load run --rm loader python scripts/load_test.py @Rest
+        exit $LASTEXITCODE
+    }
+    "load-down" { docker compose @load --profile run down -v }
     "eval" {
         $commit = git rev-parse --short HEAD 2>$null
         if (-not $commit) { $commit = "unknown" }

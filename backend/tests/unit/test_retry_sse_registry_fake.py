@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import random
 from collections.abc import AsyncIterator
 
@@ -120,6 +121,21 @@ async def test_fake_streams_echo_with_usage() -> None:
     text = "".join(e.text for e in events if isinstance(e, TextDelta))
     assert text == "(fake reply) You said: hello world"
     assert any(isinstance(e, UsageEvent) for e in events) and isinstance(events[-1], Finish)
+
+
+async def test_fake_realistic_timing_for_load_tests() -> None:
+    """V6: FAKE_TTFT_MS / FAKE_WORD_DELAY_MS give the fake provider a real model's timing."""
+    fake = build_provider(Settings(_env_file=None, provider="fake", fake_ttft_ms=120, fake_word_delay_ms=1))
+    assert isinstance(fake, FakeProvider) and fake.ttft_s == 0.12 and fake.chunk_delay_s == 0.001
+    loop = asyncio.get_running_loop()
+    start = loop.time()
+    first = None
+    async for e in fake.stream(_req("hello")):
+        if isinstance(e, TextDelta) and first is None:
+            first = loop.time() - start
+    assert first is not None and first >= 0.12
+    plain = build_provider(Settings(_env_file=None, provider="fake"))
+    assert isinstance(plain, FakeProvider) and plain.ttft_s == 0
 
 
 async def test_fake_injected_failures() -> None:

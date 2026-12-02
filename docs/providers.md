@@ -34,6 +34,12 @@ reported** by the headers, so it is unknown; long evaluation runs must stop clea
 recording failed answers as scores. One judged evaluation run (25 answers + 25 judge calls) uses ~50
 requests.
 
+**Re-probed 2026-12-02 for V6** (`probe_results/groq-20261202-051734.json`, qwen and gpt-oss-20b, 14 requests):
+everything still works (chat, streaming, tools, JSON mode, JSON schema) on both. Limits unchanged: 1000
+requests/day and 8000 TPM. **Each model has its own counters** (both showed 999 remaining requests and their
+own token reset), so falling back from qwen to gpt-oss-20b adds real capacity. TTFT this time: qwen 79–130 ms,
+gpt-oss-20b ~410–430 ms (queue time 0.37 s).
+
 ## Protocol details the adapter must handle
 
 - **Endpoint:** `POST https://api.groq.com/openai/v1/chat/completions` with Bearer auth.

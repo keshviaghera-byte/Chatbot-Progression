@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     provider_read_timeout_s: float = Field(default=30.0, gt=0)
     # Overall deadline for one generation, including retries.
     provider_total_timeout_s: float = Field(default=120.0, gt=0)
+    # V6 load tests: realistic timing for PROVIDER=fake (0 = the fast test defaults). Groq qwen measured
+    # TTFT ~0.3-0.6 s (docs/providers.md); FAKE_WORD_DELAY_MS approximates the token speed.
+    fake_ttft_ms: int = Field(default=0, ge=0, le=60_000)
+    fake_word_delay_ms: int = Field(default=0, ge=0, le=5_000)
 
     # Applied to new conversations that don't specify their own system prompt.
     default_system_prompt: str = (

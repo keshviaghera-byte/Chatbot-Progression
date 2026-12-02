@@ -1,0 +1,92 @@
+# V6 load and fault tests in a SEPARATE, throw-away compose project (docs/eval/performance.md).
+#
+#   scripts/dev.ps1 load [load_test.py args]     (or: scripts/dev.sh load ...)
+#
+# which runs (with C = docker compose -p ai-assistant-load -f docker-compose.load.yml):
+#   C up --build --detach --wait api
+#   C run --rm seed                                          # the load admin (uploads the knowledge base)
+#   C run --rm loader python scripts/load_test.py <args>     # report printed and saved in docs/eval/perf/
+#   C down -v
+#
+# The API is the production image with the same limits as docker-compose.yml (mem_limit 2g, one process).
+# By default it uses the fake provider with realistic timing (TTFT and token speed measured on Groq), so the
+# test measures OUR app (database, embedder, event loop) without using quota. LOAD_PROVIDER=groq measures the
+# real ceiling (uses quota: keep the run small). Stop the dev stack first on a small machine.
+
+name: ai-assistant-load
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: assistant
+      POSTGRES_PASSWORD: load_only_pw
+      POSTGRES_DB: assistant
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=50"]
+    volumes:
+      - load_pgdata:/var/lib/postgresql/data     # real disk, like production (removed by `down -v`)
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U assistant -d assistant"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: ./backend
+      target: runtime
+    image: ai-assistant-api:latest
+    environment:
+      ENV: test
+      PROVIDER: ${LOAD_PROVIDER:-fake}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      FAKE_TTFT_MS: ${FAKE_TTFT_MS:-450}          # Groq qwen TTFT ~0.3-0.6 s (docs/providers.md)
+      FAKE_WORD_DELAY_MS: ${FAKE_WORD_DELAY_MS:-15}
+      DATABASE_URL: postgresql+asyncpg://assistant:load_only_pw@db:5432/assistant
+      COOKIE_SECURE: "false"
+      LOG_LEVEL: WARNING
+      # The per-user limits stay realistic; registration is opened up so many test users can be created.
+      REGISTER_RATE_PER_MINUTE: "10000"
+      LOGIN_RATE_PER_MINUTE: "10000"
+      CHAT_RATE_PER_MINUTE: "${LOAD_CHAT_RATE:-20}"
+      TOOLS_ENABLED: "${LOAD_TOOLS_ENABLED:-false}"
+    mem_limit: 2g
+    stop_grace_period: 20s
+    depends_on:
+      db:
+        condition: service_healthy
+
+  loader:
+    profiles: ["run"]
+    image: ai-assistant-api-dev:latest
+    build:
+      context: ./backend
+      target: dev
+    working_dir: /app
+    volumes:
+      - ./backend:/app
+      - ./docs/eval/perf:/results
+      - ./docs/eval/kartivo/kb:/kb:ro          # --kb-dir /kb: the Kartivo knowledge base (20 files)
+    environment:
+      LOAD_ADMIN_PASSWORD: load-admin-password-1   # throw-away stack only
+    entrypoint: []
+    command: ["python", "scripts/load_test.py", "--help"]
+    depends_on:
+      api:
+        condition: service_healthy
+
+  seed:
+    # One-shot: the load admin, created with the CLI like an operator would (password on stdin).
+    profiles: ["run"]
+    image: ai-assistant-api:latest
+    environment:
+      ENV: test
+      DATABASE_URL: postgresql+asyncpg://assistant:load_only_pw@db:5432/assistant
+    command: ["sh", "-c", "echo 'load-admin-password-1' | python -m app.cli create-admin --email admin@example.com --password-stdin || true"]
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  load_pgdata:
