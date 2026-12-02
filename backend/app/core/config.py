@@ -115,7 +115,20 @@ class Settings(BaseSettings):
     # V3 step 5: cross-encoder reranking of the top candidates ("" turns it off). Bundled in the image.
     rerank_model: str = "jinaai/jina-reranker-v1-tiny-en"  # kept by measurement: docs/eval/rerank.md
     rerank_candidates: int = Field(default=10, ge=2, le=50)
-    rerank_threads: int = Field(default=2, ge=1, le=16)
+    # V6 step 3 (docs/eval/performance.md, decision #94): one rerank at a time with up to 4 threads was the
+    # best measured setting (bounded memory, no OOM under load, fastest single reply).
+    # 0 threads = min(4, CPU count).
+    rerank_threads: int = Field(default=0, ge=0, le=16)
+    rerank_concurrency: int = Field(default=1, ge=0, le=64)  # 0 = no limit (measured: OOM at 20 users)
+    # Characters of each passage the reranker reads (0 = all). Measured: shorter input costs relevance.
+    rerank_max_chars: int = Field(default=0, ge=0, le=20_000)
+
+    @property
+    def rerank_threads_effective(self) -> int:
+        import os
+
+        return self.rerank_threads or min(4, os.cpu_count() or 2)
+
     # V3 step 7 (rule-based, company knowledge only): 1.0 = plain relevance order; < 1 = MMR diversity.
     selection_mmr_lambda: float = Field(default=1.0, ge=0.0, le=1.0)
     # 0 = send whole chunks; N = trim each chunk to its N sentences most like the question.

@@ -205,10 +205,11 @@ class ChatService:
             rewrite_turns=self.runtime.query_rewrite_history_turns,
         )
 
+        prefetched = await self._prefetch(db, plan)  # V6: search + rerank without holding a connection
         conversation = await conversations.get_owned(db, user_id, conversation_id, for_update=True)
         await self._reject_duplicate(db, conversation_id, client_message_id)
         await self._reject_in_progress(db, conversation_id)
-        gathered = await self._gather(db, plan, user_id, conversation_id)
+        gathered = await self._gather(db, plan, user_id, conversation_id, prefetched)
         memory_on = await self._memory_on(db, user_id, conversation)
         recalled = await self._recall(db, user_id, conversation, plan, text, memory_on)
 
@@ -305,6 +306,7 @@ class ChatService:
                 rewrite_turns=self.runtime.query_rewrite_history_turns,
             )
 
+        prefetched = await self._prefetch(db, plan)
         conversation = await conversations.get_owned(db, user_id, conversation_id, for_update=True)
         await self._reject_in_progress(db, conversation_id)
         history = await self._history(db, conversation_id)
@@ -324,7 +326,7 @@ class ChatService:
             )
 
         prior = [m for m in history if m.seq < question.seq]
-        gathered = await self._gather(db, plan, user_id, conversation_id)
+        gathered = await self._gather(db, plan, user_id, conversation_id, prefetched)
         memory_on = await self._memory_on(db, user_id, conversation)
         recalled = await self._recall(db, user_id, conversation, plan, question.content, memory_on)
         model, request, built, evidence, used = self._build_request(
@@ -410,8 +412,26 @@ class ChatService:
             )
         )
 
+    async def _prefetch(self, db: AsyncSession, plan: rag.Plan) -> rag.Prefetched | None:
+        return await rag.prefetch_knowledge(
+            db,
+            plan=plan,
+            embedder=self.embedder,
+            runtime=self.runtime,
+            retrieval_mode=self.runtime.retrieval_mode,
+            hybrid_candidates=self.runtime.hybrid_candidates,
+            rrf_k=self.runtime.rrf_k,
+            reranker=self.reranker if self.runtime.rerank_enabled else None,
+            rerank_candidates=self.runtime.rerank_candidates,
+        )
+
     async def _gather(
-        self, db: AsyncSession, plan: rag.Plan, user_id: uuid.UUID, conversation_id: uuid.UUID
+        self,
+        db: AsyncSession,
+        plan: rag.Plan,
+        user_id: uuid.UUID,
+        conversation_id: uuid.UUID,
+        prefetched: rag.Prefetched | None = None,
     ) -> rag.Gathered:
         return await rag.gather(
             db,
@@ -426,6 +446,7 @@ class ChatService:
             rrf_k=self.runtime.rrf_k,
             reranker=self.reranker if self.runtime.rerank_enabled else None,
             rerank_candidates=self.runtime.rerank_candidates,
+            prefetched=prefetched,
         )
 
     @staticmethod

@@ -158,3 +158,29 @@ async def test_playground_follows_the_runtime_techniques(
     body = (await admin.post("/api/admin/search", json={"query": "duplicate invoice"})).json()
     assert body["techniques"]["retrieval_mode"] == "hybrid" and body["reranker"] == "fake-reverse"
     assert any(h["keyword_rank"] is not None for h in body["hits"])
+
+
+async def test_no_database_connection_is_held_while_reranking(
+    app: FastAPI, admin: httpx.AsyncClient, alice: httpx.AsyncClient, fixture_files: dict[str, Path]
+) -> None:
+    """V6 step 3 (docs/eval/performance.md): the CPU-heavy rerank runs with its connection back in the
+    pool and outside the conversation lock, so other requests don't queue behind it."""
+    await knowledge_base(app, admin, fixture_files, "refund-policy.md", "shipping-faq.md")
+    pool = app.state.db.engine.pool
+    seen: list[int] = []
+
+    class Watching(ReverseReranker):
+        name = "fake-watching"
+
+        def rerank(self, query: str, candidates: list) -> list:
+            seen.append(pool.checkedout())
+            return super().rerank(query, candidates)
+
+    app.state.reranker = Watching()
+    cid = await new_chat(alice)
+    resp = await ask(alice, cid, "How long does standard delivery take?")
+    assert resp.status_code == 200 and "done" in resp.text
+    assert seen == [0]
+    async with app.state.db.sessionmaker() as db:
+        call = (await db.scalars(select(LlmCall).order_by(LlmCall.created_at.desc()))).first()
+    assert call is not None and call.retrieval_ms is not None and call.sources_count

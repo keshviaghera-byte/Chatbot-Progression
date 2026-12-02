@@ -87,7 +87,8 @@ async def apply_reranker(out: Gathered, reranker: Any, query: str, n: int) -> li
     head, rest = out.kb_candidates[:n], out.kb_candidates[n:]
     started = time.perf_counter()
     try:
-        head = await anyio.to_thread.run_sync(reranker.rerank, query, head)
+        limiter = reranker.limiter() if hasattr(reranker, "limiter") else None  # V6: bounded concurrency
+        head = await anyio.to_thread.run_sync(reranker.rerank, query, head, limiter=limiter)
     except Exception as exc:
         log.warning("retrieval.rerank_failed", error_type=type(exc).__name__)
         return out.kb_candidates
@@ -177,6 +178,61 @@ async def _any_kb(db: AsyncSession) -> bool:
     ) is not None
 
 
+@dataclass
+class Prefetched:
+    """V6 step 3: company-knowledge candidates found (and reranked) before the conversation lock."""
+
+    kb_candidates: list[search.Candidate]
+    reranker: str | None
+    rerank_ms: int | None
+    ms: int
+
+
+async def prefetch_knowledge(
+    db: AsyncSession,
+    *,
+    plan: Plan,
+    embedder: Embedder | None,
+    runtime: RuntimeSettings,
+    retrieval_mode: str = "vector",
+    hybrid_candidates: int = 20,
+    rrf_k: int = 60,
+    reranker: Any = None,
+    rerank_candidates: int = 10,
+) -> Prefetched | None:
+    """Search the knowledge base, then give the database connection back BEFORE the CPU-heavy rerank.
+
+    Measured in V6 (docs/eval/performance.md): reranking inside the conversation lock kept a pool connection
+    for the whole rerank, so under load every connection waited on the reranker and even cheap requests
+    queued. The knowledge base is shared and read-only here, so it doesn't need the conversation's lock;
+    attachments (which do) are still read under it in `gather`. Callers must have nothing unsaved in `db`.
+    """
+    if not plan.searched or not plan.kb or plan.query_vec is None or embedder is None:
+        return None
+    started = time.perf_counter()
+    kb = await search.search_knowledge_base(
+        db,
+        organization_id=DEFAULT_ORG_ID,
+        query_vec=plan.query_vec,
+        model=embedder.name,
+        k=max(runtime.retrieval_top_k, rerank_candidates) if reranker else runtime.retrieval_top_k,
+        mode=retrieval_mode,
+        query_text=plan.query_text,
+        candidates=hybrid_candidates,
+        rrf_k=rrf_k,
+    )
+    await db.commit()  # end the read-only transaction: the connection goes back to the pool
+    holder = Gathered(kb_candidates=kb)
+    if reranker is not None and kb:
+        kb = await apply_reranker(holder, reranker, plan.query_text, rerank_candidates)
+    return Prefetched(
+        kb_candidates=kb[: runtime.retrieval_top_k],
+        reranker=holder.reranker,
+        rerank_ms=holder.rerank_ms,
+        ms=round((time.perf_counter() - started) * 1000),
+    )
+
+
 async def gather(
     db: AsyncSession,
     *,
@@ -191,8 +247,10 @@ async def gather(
     rrf_k: int = 60,
     reranker: Any = None,
     rerank_candidates: int = 10,
+    prefetched: Prefetched | None = None,
 ) -> Gathered:
-    """Under the conversation lock: readiness rule (§7.4), then the two scoped searches (§9.2–9.3)."""
+    """Under the conversation lock: readiness rule (§7.4), then the two scoped searches (§9.2–9.3).
+    V6: company knowledge normally arrives `prefetched` (searched and reranked before the lock)."""
     out = Gathered()
     files = await search.chat_files(db, owner_user_id=user_id, conversation_id=conversation_id)
     blocking = search.blocking_files(files, wait_max_s)
@@ -218,7 +276,10 @@ async def gather(
             k=runtime.retrieval_top_k,
             exclude_documents=inlined,
         )
-    if plan.kb:
+    if plan.kb and prefetched is not None:
+        out.kb_candidates = prefetched.kb_candidates
+        out.reranker, out.rerank_ms = prefetched.reranker, prefetched.rerank_ms
+    elif plan.kb:
         out.kb_candidates = await search.search_knowledge_base(
             db,
             organization_id=DEFAULT_ORG_ID,
@@ -234,4 +295,6 @@ async def gather(
             out.kb_candidates = await apply_reranker(out, reranker, plan.query_text, rerank_candidates)
         out.kb_candidates = out.kb_candidates[: runtime.retrieval_top_k]
     out.retrieval_ms = plan.embed_ms + round((time.perf_counter() - started) * 1000)
+    if prefetched is not None:
+        out.retrieval_ms += prefetched.ms
     return out

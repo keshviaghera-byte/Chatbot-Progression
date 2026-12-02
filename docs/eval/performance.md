@@ -61,3 +61,68 @@ day per model**, separately for each model. A chat turn uses ~1.7k input tokens 
 evidence) plus the reply, so one model serves about **3–4 turns per minute**; a second model as fallback
 roughly doubles that. Real capacity is therefore ~0.06 turns/s, far below the app's own ~1 turn/s: on the
 free tier the provider quota, not the app, is the limit.
+
+## Step 3: optimisation (2026-12-02), one change at a time
+
+### 3a. Shorter reranker input: rejected
+
+The reranker's cost grows with passage length (chunks are ~350 tokens). Measured with the retrieval
+evaluation (122 cases, no LLM; `results/*-v6-rerank-*.json`):
+
+| Reranker reads | hit@5 | MRR | sent_relevant | sent_recall | Retrieval P50 |
+|---|---|---|---|---|---|
+| whole passage (current) | 0.902 | 0.704 | **0.830** | **0.789** | 920 ms |
+| first 800 characters | 0.839 | 0.622 | 0.705 | 0.667 | 527 ms |
+| first 500 characters | 0.732 | 0.519 | 0.580 | 0.551 | 329 ms |
+| top 8 instead of 10 | 0.884 | 0.705 | 0.813 | 0.780 | 704 ms |
+| top 6 instead of 10 | 0.866 | 0.689 | 0.804 | 0.766 | 526 ms |
+
+Truncating loses far more relevance than it saves time: rejected (`RERANK_MAX_CHARS` stays 0). Reranking
+8 candidates is within the 0.02 regression limit for −24% time: **not adopted** as the default (quality
+first; real traffic is capped by the provider long before the reranker), but documented as the first lever
+if a server ever needs more turns per second (`RERANK_CANDIDATES=8`).
+
+### 3b. Where the time and memory went under load
+
+The step 0 symptoms (cheap requests waiting seconds, memory near the limit) had two causes:
+
+1. **The rerank ran inside the conversation lock, holding its database connection.** The API's pool has
+   5 + 5 connections; with 20 users each waiting for the reranker, every connection was held by a request
+   that was only waiting for CPU, so listing chats waited for a free connection.
+   **Fix:** the knowledge-base search runs before the lock, its read-only transaction is committed (the
+   connection goes back to the pool), and only then is it reranked (`rag.prefetch_knowledge`).
+   Attachments, which belong to the chat, are still read under the lock. Test:
+   `test_no_database_connection_is_held_while_reranking`.
+2. **Unbounded concurrent reranks.** Each concurrent rerank allocates its own buffers. With the pool no
+   longer accidentally limiting them, 20 simultaneous reranks **ran the API out of memory (OOM kill, all
+   60 turns failed: `perf/s3b-conc0-u20.json`)**. **Fix:** `RERANK_CONCURRENCY` (a thread limiter around
+   the reranker).
+
+| 20 users × 3 turns | Turns/s | TTFT P50 / P95 | Whole reply P95 | List chats P95 | API memory |
+|---|---|---|---|---|---|
+| step 0 code, no limit (`s3-conc0`) | 0.97 | 11.1 / 22.3 s | 30.6 s | 0.85 s | **1.98 GB of 2** |
+| step 0 code, ≤ 2 reranks (`s3-conc2`) | 1.15 | 11.1 / 14.7 s | 18.7 s | 3.3 s | 0.98 GB |
+| connection fix, no limit (`s3b-conc0`) | 0 | — | — | — | **OOM killed** |
+| connection fix, ≤ 2 reranks × 2 threads | 1.19 | 15.2 / 15.7 s | 15.9 s | 0.047 s | 1.0 GB |
+| **connection fix, 1 rerank × 4 threads** | **1.25** | 14.5 / 14.8 s | **15.0 s** | **0.056 s** | **0.73 GB** |
+
+### 3c. Adopted (decision #94)
+
+`RERANK_CONCURRENCY=1`, `RERANK_THREADS=0` (= min(4, CPU count)), connection released before reranking.
+
+| | Step 0 baseline | After step 3 |
+|---|---|---|
+| 1 user, TTFT P50 | 1.43 s | **1.23 s** |
+| 20 users, whole reply P95 | 24.2 s | **15.0 s** |
+| 40 users, list chats P95 | 11.9 s | **0.066 s** |
+| 40 users, API memory after the run | 1.93 GB | **0.72 GB** |
+| 40 users, errors | 0 | 0 |
+| Capacity (fake LLM, this machine) | ~1.0–1.2 turns/s | 1.22–1.25 turns/s |
+
+Retrieval quality unchanged (`results/*-v6-step3-final.json`: hit@5 0.902, sent_relevant 0.830, MRR +0.004).
+Evidence and prompts are identical, so no LLM evaluation was spent on this step.
+
+**Remaining bottleneck:** the reranker, now one at a time: ~0.8 s of CPU per turn caps this machine at
+~1.2 turns/s and makes waits grow linearly with simultaneous users (40 users at once: ~31 s each). That is
+~70 turns per minute, about 20× what the Groq free tier allows (~3–4 per model per minute), so it is not the
+limit in practice. On a server with more cores, raise `RERANK_CONCURRENCY` only together with the memory limit.

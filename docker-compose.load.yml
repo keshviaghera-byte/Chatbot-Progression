@@ -51,6 +51,10 @@ services:
       LOGIN_RATE_PER_MINUTE: "10000"
       CHAT_RATE_PER_MINUTE: "${LOAD_CHAT_RATE:-20}"
       TOOLS_ENABLED: "${LOAD_TOOLS_ENABLED:-false}"
+      # V6 step 3: the reranker settings under test (defaults = the app's defaults).
+      RERANK_CONCURRENCY: "${RERANK_CONCURRENCY:-1}"
+      RERANK_THREADS: "${RERANK_THREADS:-0}"
+      RERANK_CANDIDATES: "${RERANK_CANDIDATES:-10}"
     mem_limit: 2g
     stop_grace_period: 20s
     depends_on:

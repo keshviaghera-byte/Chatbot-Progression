@@ -76,7 +76,9 @@ async def _load_reranker(settings: Settings):
             lambda: CrossEncoderReranker(
                 settings.rerank_model,
                 cache_dir=settings.fastembed_cache_path,
-                threads=settings.rerank_threads,
+                threads=settings.rerank_threads_effective,
+                max_chars=settings.rerank_max_chars,
+                concurrency=settings.rerank_concurrency,
             )
         )
     except Exception as exc:

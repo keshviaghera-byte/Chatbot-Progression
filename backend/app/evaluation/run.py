@@ -553,6 +553,7 @@ async def evaluate_retrieval(
     rerank_model: str | None = None,
     progress: Any = no_progress,
     dataset: dict[str, Any] | None = None,
+    rerank_chars: int | None = None,
 ) -> dict[str, Any]:
     """Index the documents into the throw-away `assistant_eval` database, run every case through search and
     selection with these technique settings, and return the result document (run, config, summary, cases).
@@ -577,6 +578,7 @@ async def evaluate_retrieval(
         login_rate_per_minute=1000,
         register_rate_per_minute=1000,
         rerank_model=base.rerank_model,
+        rerank_max_chars=base.rerank_max_chars if rerank_chars is None else rerank_chars,
     )
     app = create_app(settings, provider=FakeProvider(chunk_delay_s=0))
     async with app.router.lifespan_context(app):
@@ -603,6 +605,7 @@ async def evaluate_retrieval(
             **technique_config(runtime),
             "rerank_model": getattr(reranker, "name", None),
             "rerank_candidates": runtime.rerank_candidates if reranker else None,
+            "rerank_max_chars": getattr(reranker, "max_chars", None),
             "search_k": SEARCH_K,
             "embedding_model": app.state.embedder.name,
             "chunk_target_tokens": settings.chunk_target_tokens,
@@ -673,6 +676,7 @@ async def main(args: argparse.Namespace) -> int:
         techniques=techniques,
         query_mode=args.query,
         rerank_model=args.rerank,
+        rerank_chars=args.rerank_chars,
         dataset={
             "name": "Kartivo",
             "dataset_sha": sha(KARTIVO / "dataset.yaml"),
@@ -713,6 +717,9 @@ def cli() -> None:
         "--rerank-n", type=int, help="how many search results to rerank (default: RERANK_CANDIDATES)"
     )
     parser.add_argument("--no-rerank", action="store_true", help="measure without the reranker")
+    parser.add_argument(
+        "--rerank-chars", type=int, help="V6: characters of each passage the reranker reads (0 = all)"
+    )
     parser.add_argument(
         "--query", choices=["v2", "standalone", "llm"], default="v2", help="how follow-ups are searched"
     )
