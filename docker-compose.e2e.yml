@@ -48,6 +48,8 @@ services:
       LOGIN_RATE_PER_MINUTE: "1000"
       REGISTER_RATE_PER_MINUTE: "1000"
       SOURCE_URL: https://example.com/source
+      # V6: an injected outage must stay an outage here (error and Retry UI); routing has its own tests.
+      MODEL_FALLBACK_ENABLED: "false"
     volumes:
       - ./docs/eval:/docs/eval:ro
     depends_on:

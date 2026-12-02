@@ -167,7 +167,7 @@ It also proves that a broken release is rolled back automatically. Results: `doc
 
 - **Add an admin:**
   - `$C exec api python -m app.cli create-admin --email someone@example.com`; or
-  - add the e-mail to `ADMIN_EMAILS` and redeploy; or
+  - list an existing account's e-mail in `ADMIN_EMAILS` and redeploy; or
   - Admin → Users.
 - **Lock someone out:** Admin → Users → disable (their sessions end at once).
 - **Delete a customer's data on request:**

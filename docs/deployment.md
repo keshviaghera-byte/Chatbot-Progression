@@ -68,7 +68,7 @@ The important lines:
 | `COMPOSE_PROJECT_NAME` | keep `ai-assistant-prod` (keeps its data apart from a development stack on the same machine) |
 | `WEB_PORT`, `WEB_BIND` | the port people open (default 8080); `0.0.0.0` = reachable from other machines |
 | `PUBLIC_URL` | the address people type, e.g. `http://203.0.113.5:8080`; leave empty for localhost only |
-| `ADMIN_EMAILS` | your e-mail: that account becomes an admin when it registers |
+| `ADMIN_EMAILS` | optional: accounts that are always admins (they're created with the CLI in step 5, not on the sign-up page) |
 | `BUSINESS_NAME`, `SUPPORT_CONTACT` | first values for Admin → Settings |
 
 ### 4. Deploy
@@ -91,13 +91,15 @@ See `app/core/prodcheck.py`.
 
 ### 5. First admin and a check
 
-1. Open `http://localhost:8080` (or your `PUBLIC_URL`) and register with the e-mail from `ADMIN_EMAILS`.
-   Without `ADMIN_EMAILS`, run:
+1. Create the first admin with the CLI. It asks for the password. E-mails listed in `ADMIN_EMAILS` can
+   only be created this way, not on the sign-up page:
 
    ```bash
    docker compose -p ai-assistant-prod --env-file deploy/production.env \
      -f docker-compose.yml -f docker-compose.prod.yml exec api python -m app.cli create-admin --email you@example.com
    ```
+
+   Then sign in at `http://localhost:8080` (or your `PUBLIC_URL`).
 
 2. Admin → Knowledge base: upload your documents. Admin → Settings: business name, instructions, tools,
    memory.

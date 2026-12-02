@@ -1,4 +1,4 @@
-# Test matrix (V1, V2 and V3.5)
+# Test matrix (V1, V2, V3.5, V4, V5 and V6)
 
 ## V1
 
@@ -156,3 +156,42 @@ scripts/dev.sh e2e            # browser tests (fake LLM, real embedder)
 scripts/dev.sh memory-eval    # memory evaluation with the real model (uses quota; --only, --merge, --compare)
 ```
 
+
+## V6
+
+Roadmap §40. V6 adds system-level tests besides pytest and Playwright: the load stack
+(`docker-compose.load.yml`), `scripts/fault-tests.sh` and `scripts/backup-restore-test.sh`. Results are in
+`docs/eval/performance.md` and `docs/v6-acceptance.md`.
+
+| # | Criterion | Automated tests | System tests |
+|---|---|---|---|
+| 1 | Deployed with documented steps | `unit/test_prodcheck.py` (startup checks, secret files, DB password) | rehearsal from a fresh clone (`docs/deployment.md`); `backup-restore-test.sh` step 1 deploys with `deploy.sh` |
+| 2 | Secrets outside source control | `test_prodcheck.py::test_secret_files_are_read_and_env_wins`; `test_v6_security.py::test_logs_never_contain_content_passwords_cookies_or_card_numbers` | `.gitignore` for `secrets/`, `deploy/production.env`; log scan of the load/e2e stacks (`scripts/scan_logs.py`) |
+| 3 | Migrations and recovery documented | the migration chain runs in every integration test (`conftest.py`) | `backup-restore-test.sh` (restore into an empty stack, migrations on start); `docs/operations.md` |
+| 4 | Load tests: capacity and bottlenecks | `test_rag_techniques.py::test_no_database_connection_is_held_while_reranking` | `dev load` baseline and step 3 runs (`docs/eval/perf/*.json`) |
+| 5 | P50/P95/P99 and error rates available | `test_operations.py::test_operations_report`, `::test_request_metrics_store_no_ids_or_query_strings`; `unit/test_metrics.py` | `admin.spec.ts` (Operations page) |
+| 6 | Routing tested | `unit/test_routing.py` (fallback rules, capabilities, quota, no capacity); `integration/test_routing.py`; `unit/test_groq_provider.py::test_429_is_not_retried_when_the_router_has_another_model` | fault tests 3 (flaky provider) and 4 (outage); the answers eval of the fallback model |
+| 7 | Cost per successful task | `test_operations.py` (cost per successful turn); `unit/test_metrics.py::test_cost_estimates_use_the_dated_price_table` | Admin → Operations |
+| 8 | Monitoring and traces | `test_operations.py` (live quota, pool, memory) | `docs/operations.md` → Monitoring |
+| 9 | Backup and restore tested | — | `scripts/backup-restore-test.sh` |
+| 10 | Security and isolation | `test_v6_security.py` (every route: admin 403/401, session 401, cross-user 404 with no change, lists); all V1–V5 security suites; `test_resilience.py` | dependency audit (`docs/v6-security.md`) |
+| 11 | Limits and procedures documented | — | `docs/v6-acceptance.md`, `docs/operations.md` |
+
+Fault scenarios (`scripts/fault-tests.sh`):
+1. a 40-user burst;
+2. the per-user limit (429);
+3. a flaky provider (30% failures, fallback);
+4. a provider outage and its recovery;
+5. Postgres stopped for 15 s (503, no API restart, replies saved after, no stuck streams);
+6. half the clients disconnect mid-reply (stored as cancelled);
+7. an API restart mid-stream;
+8. a large upload during chat traffic, and an over-limit one refused.
+
+### Running them (V6)
+```sh
+scripts/dev.sh test                       # backend; on a small machine run it in parts
+scripts/dev.sh e2e                        # browser tests (stop the app stack first)
+scripts/dev.sh load --users 20 --turns 3 --kb-dir /kb   # load test (fake LLM with real timing)
+scripts/fault-tests.sh                    # fault scenarios (Git Bash on Windows), ~20 min
+scripts/backup-restore-test.sh            # deploy, rollback, backup, destroy, restore, verify
+```

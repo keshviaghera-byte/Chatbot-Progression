@@ -1,7 +1,7 @@
 # AI Business Assistant
 
 One evolving AI business-assistant app (customer-support chatbot first). Full roadmap: `docs/ROADMAP.md`.
-Current milestone: **V5 (memory) complete and merged into `main` (2026-12-01), pending owner sign-off**: customers opt in; the assistant learns short facts from their own messages (Undo, Memory page, temporary chats) and uses them only when relevant; Admin → Memory shows numbers only (`docs/v5-acceptance.md`, `docs/v5-architecture.md`, `docs/v5-security.md`, `docs/eval/memory.md`). V4 (tool use): tools in chat (product lookup, quotes, own order status, support tickets confirmed by a click), Admin → Tools and Tickets, tool-use evaluation (`docs/v4-acceptance.md`, `docs/v4-architecture.md`, `docs/v4-security.md`, `docs/eval/tools.md`). Built on branches `v4/step-0-*` … `v4/step-9-docs`. V3.5: `docs/v3.5-acceptance.md`; V3: `docs/v3-acceptance.md` (evaluation in `docs/eval/`); V2: `docs/v2-acceptance.md`; V1: `docs/v1-acceptance.md`. Decisions in `docs/decisions.md` (V5: #83–#90); next is V6 (roadmap §35, optimisation and production readiness).
+Current milestone: **V6 (optimisation and production readiness) complete and merged into `main` (2026-12-02), pending owner sign-off**: measured and optimised (load tests, reranker/connection fixes), model routing with fallback, Admin → Operations (P50/P95/P99, errors, cost, quota), fault tests, security run over every route, and a deploy-ready production stack (secrets, startup checks, deploy with automatic rollback, backup/restore tested); not deployed to a server (owner decision) (`docs/v6-acceptance.md`, `docs/v6-architecture.md`, `docs/v6-security.md`, `docs/eval/performance.md`, `docs/deployment.md`, `docs/operations.md`). V5 (memory): `docs/v5-acceptance.md`. V4 (tool use): `docs/v4-acceptance.md`. V3.5: `docs/v3.5-acceptance.md`; V3: `docs/v3-acceptance.md`; V2: `docs/v2-acceptance.md`; V1: `docs/v1-acceptance.md`. Decisions in `docs/decisions.md` (V6: #91–#96). V6 is the last roadmap milestone; open items are the owner decisions in `docs/v6-acceptance.md`.
 
 ## Stack
 - Backend: Python 3.12 (uv) · FastAPI · Pydantic v2 · SQLAlchemy 2.0 async + asyncpg · Alembic · HTTPX · structlog
@@ -17,6 +17,8 @@ Current milestone: **V5 (memory) complete and merged into `main` (2026-12-01), p
   - `eval`, `answers`, `tools-eval`, `memory-eval` (evaluations; the last three use quota), `demo-data [--orders-for EMAIL]` (V4 demo products and orders)
   - On this machine memory is tight: never run the backend suite and e2e at the same time; stop the app stack (`down`) before e2e
   - `migrate`, `revision "msg"`, `shell`, `logs [svc]`, `doctor [--live]`
+  - `load [args]` / `load-down` (V6 load tests, separate stack, fake LLM with real timing)
+- Production (bash; Git Bash on Windows): `scripts/prod-init.sh`, `scripts/deploy.sh [--rollback|--status]`, `scripts/backup.sh`, `scripts/restore.sh <dir> --yes`; tests: `scripts/fault-tests.sh`, `scripts/backup-restore-test.sh` (stop other stacks first).
 - Database shell: `docker exec -it ai-assistant-db-1 psql -U assistant -d assistant`.
 - Inside containers the DB host is `db:5432`. `127.0.0.1:5433` is only for connecting from the host.
 - Running Python on the host is no longer required. The host `python` is 3.14 without uv, so don't rely on it.

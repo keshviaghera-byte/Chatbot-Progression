@@ -161,3 +161,19 @@ Long-running tool calls are covered by the existing tests (`test_tools.py::test_
    before every run, so the provider-failure scenarios silently tested a healthy provider and "passed".
    The loader now runs with `--no-deps`, and each scenario checks its effect (fallback answers present,
    errors present).
+
+### Real provider under load (2026-12-02, `perf/real-groq-u3.json`)
+
+3 users × 3 turns at the same moment against **real Groq** (free tier), with the Kartivo knowledge base
+(~1.6–1.9k input tokens per turn), fallback on. About 12 requests.
+
+| | Result |
+|---|---|
+| Replies | **9/9 complete** |
+| Answered by | qwen (primary) 6 · **gpt-oss-20b (fallback) 3**: qwen hit its 8000 tokens/minute limit and the router handed turns over |
+| Throughput | 0.17 turns/s ≈ **10 turns per minute** across both models (the computed ceiling was ~3–4 per model) |
+| TTFT P50 / P95 | 8.7 s / 17.1 s: turns wait for the per-minute token window |
+| Whole reply P50 / P95 | 15.5 s / 22.1 s |
+
+So on the free tier the provider, not the app, sets capacity. The fallback roughly doubles it, and beyond
+that users wait instead of failing.

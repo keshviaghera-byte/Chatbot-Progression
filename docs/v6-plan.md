@@ -1,6 +1,7 @@
 # V6 implementation plan: optimisation and production readiness
 
-Status: **planned, owner decisions taken 2026-12-02** (see the end), not started. Roadmap §35–§40. V5 is
+Status: **built** (2026-12-02, all steps; review in `docs/v6-acceptance.md`, design as built in
+`docs/v6-architecture.md`). Owner decisions taken 2026-12-02 (see the end). Roadmap §35–§40. V5 is
 complete on `main` (`docs/v5-acceptance.md`). Sections marked **[owner Qn]** follow the decisions at the end.
 
 ## Goal
@@ -142,15 +143,15 @@ documented steps, the production compose, healthy stack, smoke test.
 
 | # | Step | Tests / evidence |
 |---|---|---|
-| 0 | **Baseline.** Re-probe Groq models and limits; fake-provider latency simulation; load script; first baseline (P50/95/99, bottlenecks) on this machine; `docs/eval/performance.md` | Probe (~15 requests); baseline numbers recorded |
-| 1 | **Routing registry and fallback.** Tasks, route table, capability checks, fallback rules, quota tracking, "no provider available", `task`/`route_reason`/`prompt_version` columns. | Unit + respx: fallback on 429/5xx before first token only, never after a tool ran, never on 400/413; exhausted model skipped; capability mismatch never routed |
-| 2 | **Measurement.** `request_metrics`, percentiles, cost table, Admin → Operations | Percentile maths, cost per successful task, admin-only, no content stored |
-| 3 | **Optimisation** (one measured change at a time, from the step 0 bottlenecks) | Before/after numbers; answers/tools/memory evals show no regression |
-| 4 | **Load and fault tests** (fake + small real run) | Capacity and bottleneck report; DB-restart, outage, burst, disconnect, restart-recovery tests |
-| 5 | **Security run**: isolation, injection, log/trace scan, dependency audit | All pass, or fixed; results in `docs/v6-security.md` |
-| 6 | **Production config and secrets**: prod compose, env checks, `*_FILE` secrets, optional Caddy `https` profile, amd64 + arm64 builds, `docs/domain-and-https.md` | Prod refuses dev defaults; secrets never printed; stack healthy; arm64 build checked |
-| 7 | **Deploy, rollback, backup, restore** scripts and `docs/deployment.md`; rehearsal on this machine from a fresh clone | Restore tested into a fresh stack; a failed deploy rolls back; rehearsal passes |
-| 8 | **Docs:** `docs/v6-acceptance.md`, `docs/v6-architecture.md`, `docs/operations.md`, README, test matrix, `learning/v6/` | Acceptance review against §40 |
+| 0 | ✅ **Done 2026-12-02** (decision #91). **Baseline.** Re-probe Groq models and limits; fake-provider latency simulation; load script; first baseline (P50/95/99, bottlenecks) on this machine; `docs/eval/performance.md` | Probe (~15 requests); baseline numbers recorded |
+| 1 | ✅ **Done** (decision #92). **Routing registry and fallback.** Tasks, route table, capability checks, fallback rules, quota tracking, "no provider available", `task`/`route_reason`/`prompt_version` columns. | Unit + respx: fallback on 429/5xx before first token only, never after a tool ran, never on 400/413; exhausted model skipped; capability mismatch never routed |
+| 2 | ✅ **Done** (decision #93). **Measurement.** `request_metrics`, percentiles, cost table, Admin → Operations | Percentile maths, cost per successful task, admin-only, no content stored |
+| 3 | ✅ **Done** (decision #94). **Optimisation** (one measured change at a time, from the step 0 bottlenecks) | Before/after numbers; answers/tools/memory evals show no regression |
+| 4 | ✅ **Done** (decision #95; with step 5). **Load and fault tests** (fake + small real run) | Capacity and bottleneck report; DB-restart, outage, burst, disconnect, restart-recovery tests |
+| 5 | ✅ **Done** (decision #95, `docs/v6-security.md`). **Security run**: isolation, injection, log/trace scan, dependency audit | All pass, or fixed; results in `docs/v6-security.md` |
+| 6 | ✅ **Done** (decision #96; with step 7). **Production config and secrets**: prod compose, env checks, `*_FILE` secrets, optional Caddy `https` profile, amd64 + arm64 builds, `docs/domain-and-https.md` | Prod refuses dev defaults; secrets never printed; stack healthy; arm64 build checked |
+| 7 | ✅ **Done** (decision #96). **Deploy, rollback, backup, restore** scripts and `docs/deployment.md`; rehearsal on this machine from a fresh clone | Restore tested into a fresh stack; a failed deploy rolls back; rehearsal passes |
+| 8 | ✅ **Done**. **Docs:** `docs/v6-acceptance.md`, `docs/v6-architecture.md`, `docs/operations.md`, README, test matrix, `learning/v6/` | Acceptance review against §40 |
 
 ## Acceptance (roadmap §40) → where it is proven
 

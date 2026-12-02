@@ -1,0 +1,56 @@
+{
+  "at": "2026-12-02T08:20:22+00:00",
+  "label": "real-groq-u3",
+  "config": {
+    "users": 3,
+    "turns": 3,
+    "ramp_s": 0.0,
+    "think_s": 0.0,
+    "message": "What is your return policy for electronics?",
+    "base_url": "http://api:8000",
+    "list_every": 1,
+    "abort_rate": 0.0
+  },
+  "knowledge_base": {
+    "documents": 20,
+    "states": {
+      "indexed": 20
+    },
+    "wait_s": 36.6
+  },
+  "ingestion": null,
+  "wall_s": 52.51,
+  "turns": 9,
+  "ok": 9,
+  "error_rate": 0.0,
+  "outcomes": {
+    "done": 9
+  },
+  "setup_errors": {},
+  "throughput_turns_per_s": 0.17,
+  "ttft_ms": {
+    "n": 9,
+    "p50": 8730.4,
+    "p95": 17075.6,
+    "p99": 17113.4,
+    "max": 17122.9,
+    "mean": 9601.4
+  },
+  "latency_ms": {
+    "n": 9,
+    "p50": 15480.0,
+    "p95": 22091.0,
+    "p99": 23519.1,
+    "max": 23876.1,
+    "mean": 14460.3
+  },
+  "list_conversations_ms": {
+    "n": 9,
+    "p50": 15.9,
+    "p95": 27.9,
+    "p99": 28.6,
+    "max": 28.7,
+    "mean": 18.9
+  },
+  "per_turn": null
+}

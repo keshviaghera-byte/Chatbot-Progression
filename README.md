@@ -2,8 +2,9 @@
 
 A customer-support chatbot that grows over several versions: chat → document Q&A (RAG) → evaluation → tools → memory → production readiness. See `docs/ROADMAP.md`.
 
-**Status: V5 complete, pending owner sign-off**: the assistant remembers a few useful things about each customer who opts in (preferred language, city, sizes, open issues) and uses them only when relevant; customers see every change with Undo and manage everything on their Memory page; admins see numbers only (`docs/v5-acceptance.md`). Earlier: V4 tool use (`docs/v4-acceptance.md`), V3.5 RAG pipeline and evaluations in the admin panel (`docs/v3.5-acceptance.md`), V3 advanced retrieval and evaluation (`docs/v3-acceptance.md`), V2 documents and RAG (`docs/v2-acceptance.md`), V1 chat (`docs/v1-acceptance.md`). Next: V6, optimisation and production readiness (`docs/ROADMAP.md`).
+**Status: V6 complete, pending owner sign-off**: the app is measured, faster under load, resilient (model fallback, provider and database outages, restarts) and **deploy-ready** on this machine or any Linux VM/VPS with Docker, with documented deploy, rollback, backup and restore (`docs/v6-acceptance.md`, `docs/deployment.md`, `docs/operations.md`). It is not deployed to a server yet (owner decision). V5: the assistant remembers a few useful things about each customer who opts in (preferred language, city, sizes, open issues) and uses them only when relevant; customers see every change with Undo and manage everything on their Memory page; admins see numbers only (`docs/v5-acceptance.md`). Earlier: V4 tool use (`docs/v4-acceptance.md`), V3.5 RAG pipeline and evaluations in the admin panel (`docs/v3.5-acceptance.md`), V3 advanced retrieval and evaluation (`docs/v3-acceptance.md`), V2 documents and RAG (`docs/v2-acceptance.md`), V1 chat (`docs/v1-acceptance.md`). V6 is the last roadmap milestone.
 
+- **Production readiness (V6):** Admin → Operations shows P50/P95/P99 latency, error/retry/fallback rates, per-route API times, each model's remaining quota and the estimated cost per successful reply. When a model is rate limited or down, another one answers (before any output, never after a tool ran). `scripts/deploy.sh` deploys a version with a backup first and rolls back by itself if it isn't healthy; `scripts/backup.sh` / `restore.sh`; secrets as files; startup checks that refuse unsafe production settings; optional HTTPS with Caddy. Load and fault tests (`docs/eval/performance.md`).
 - **Memory (V5, off until an admin switches it on; each customer opts in):** learns short facts from the customer's own messages ("remember…" right away, otherwise every few messages), never payment data, IDs, addresses, contact details, health, beliefs or other people; shows "Memory updated · Undo" and "Used N memories" under replies; temporary chats; a Memory page to see, edit, delete and export; Admin → Memory for settings and numbers.
 
 - **Tools (V4, off until an admin switches them on):** the assistant looks up products, works out price quotes with the shop's rules, shows a signed-in customer the status of **their own** orders and prepares support tickets that are only created when the customer clicks **Confirm**. Each step shows in the chat ("Look up order KRT-…"); Admin → Tools switches each tool on or off, shows its cost per request and its calls; Admin → Tickets lists the tickets. Demo data (Kartivo products and orders) loads from Admin → Tools.
@@ -83,6 +84,8 @@ Developer tools use the dev image:
 
 ## Tests
 `docs/test-matrix.md` maps every roadmap test scenario to the tests: `dev.ps1 test` (backend), `dev.ps1 e2e` (browser), `dev.ps1 live` (real provider).
+
+V6 adds load and fault tests in their own throw-away stack: `dev.ps1 load --users 20 --turns 3 --kb-dir /kb` (fake LLM with real timing, no quota) and `scripts/fault-tests.sh` (Git Bash: bursts, rate limits, provider and database outages, interrupted streams, API restarts, large uploads), plus `scripts/backup-restore-test.sh` (deploy, automatic rollback, backup, destroy, restore, verify). Results: `docs/eval/performance.md`, `docs/v6-acceptance.md`.
 
 The fake provider (`PROVIDER=fake`) echoes your message. Putting a marker in a message simulates provider behaviour:
 - failures: `[fake:rate_limit]`, `[fake:unavailable]`, `[fake:timeout]`, `[fake:cut]`, `[fake:fail_once]`
@@ -175,9 +178,11 @@ GNU Affero General Public License v3.0 (`LICENSE`). V2 reads PDFs with PyMuPDF, 
 - `docs/v4-plan.md`: V4 implementation plan (tool use) · `docs/v4-architecture.md`: how tools work · `docs/v4-acceptance.md`: V4 acceptance
 - `docs/v4-security.md`: tool security guarantees and their tests · `docs/eval/tools.md`: the tool-use evaluation and its first real run
 - `docs/v5-plan.md` · `docs/v5-architecture.md` · `docs/v5-acceptance.md` · `docs/v5-security.md` · `docs/eval/memory.md`: V5 memory (plan, design, acceptance, security, evaluation)
+- `docs/v6-plan.md` · `docs/v6-acceptance.md` · `docs/v6-architecture.md` · `docs/v6-security.md` · `docs/eval/performance.md`: V6 optimisation and production readiness (plan, acceptance, design, security run, load and fault tests)
+- `docs/deployment.md`: deploy on this machine or any VM/VPS · `docs/operations.md`: runbook (upgrade, rollback, backup, restore, incidents) · `docs/domain-and-https.md`: getting a free domain name and switching on HTTPS later
 - `docs/embeddings.md`: embedding benchmark and retrieval calibration · `docs/v2-live-checks.md`: real-Groq RAG checks
-- `docs/test-matrix.md`: every V1, V2, V3.5, V4 and V5 test scenario mapped to its tests
-- `learning/`: guides to how it all works, one per version: `learning/v1/` (the chat foundations), `learning/v2/` (documents, RAG and the admin area), `learning/v3/` (advanced RAG and evaluation), `learning/v4/` (tool use) and `learning/v5/` (memory)
+- `docs/test-matrix.md`: every V1, V2, V3.5, V4, V5 and V6 test scenario mapped to its tests
+- `learning/`: guides to how it all works, one per version: `learning/v1/` (the chat foundations), `learning/v2/` (documents, RAG and the admin area), `learning/v3/` (advanced RAG and evaluation), `learning/v4/` (tool use), `learning/v5/` (memory) and `learning/v6/` (measuring, optimising and running it)
 - `docs/decisions.md`: decision log with reasons
 - `docs/providers.md`: verified Groq capabilities and limits
 - `docs/v1-acceptance.md`: acceptance review and known limitations
